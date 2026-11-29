@@ -16,7 +16,7 @@ export * as presets from "./presets";
 export { PRESETS, staggerDelay } from "./presets";
 export { MotionProvider } from "./MotionProvider";
 // The only route to Framer Motion for the rest of the app (motion.test.ts enforces it).
-export { AnimatePresence, LayoutGroup, m, useMotionValue, useSpring, useTransform } from "framer-motion";
+export { AnimatePresence, LayoutGroup, m, useIsPresent, useMotionValue, useSpring, useTransform } from "framer-motion";
 export { Crossfade } from "./Crossfade";
 export { Reveal, type RevealProps } from "./Reveal";
 export { Stagger } from "./Stagger";

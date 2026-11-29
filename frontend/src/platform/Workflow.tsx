@@ -5,6 +5,7 @@ import type { Connection, Node, Edge } from "@xyflow/react";
 import "@xyflow/react/dist/style.css";
 import { call, Editor, EnterpriseCombobox, Page, Panel, percent, pretty, Status, useResource } from "./client";
 import type { Enterprise, Row, User } from "./client";
+import { useThemePalette } from "./themePalette";
 import EvidenceFiles from "./EvidenceFiles";
 import DocumentScreening from "./DocumentScreening";
 
@@ -19,6 +20,7 @@ type WorkflowState = {id:number;title:string;version:number;status:string;tasks:
 const statuses = ["pending", "in_progress", "awaiting_evidence", "awaiting_review", "completed", "skipped", "cancelled"];
 
 export default function Workflow({ enterprise, user, enterprises = [], onSelectEnterprise }: {enterprise:number;user:User;enterprises?:Enterprise[];onSelectEnterprise?:(id:number)=>void}) {
+  const palette = useThemePalette();
   const [params]=useSearchParams();
   const targetWorkflow=Number(params.get("workflow"));
   const targetTask=Number(params.get("task"));
@@ -93,7 +95,7 @@ export default function Workflow({ enterprise, user, enterprises = [], onSelectE
   ];
   const edges: Edge[] = dependencies.map(edge => ({
     id:edge.id,source:String(edge.source),target:String(edge.target),type:"smoothstep",
-    markerEnd:{type:MarkerType.ArrowClosed,color:"#34468d",width:20,height:20},
+    markerEnd:{type:MarkerType.ArrowClosed,color:palette.accent || "var(--accent)",width:20,height:20},
     style:{stroke:"var(--dag-edge)",strokeWidth:3,strokeDasharray:edge.id.startsWith("implicit-")||edge.active===false?"6 4":undefined,opacity:edge.active===false?.45:1},
   }));
   const changeSelection = (next:number) => setSelection(next);
@@ -144,7 +146,7 @@ export default function Workflow({ enterprise, user, enterprises = [], onSelectE
                       onNodeClick={(_, node) => changeSelection(+node.id)} onConnect={connect}
                       onNodeDragStop={(_, node) => {void mutate({op:"layout",task_id:+node.id,x:node.position.x,y:node.position.y}).catch(() => {});}}
                       onEdgesDelete={removed => {const edge=removed[0];if(edge)void mutate({op:"remove_edge",edge_id:+edge.id}).catch(() => {});}}>
-                      <Background color="#ccd5e5" /><Controls position="top-right" showZoom showFitView showInteractive />
+                      <Background color={palette.border || "var(--border)"} /><Controls position="top-right" showZoom showFitView showInteractive />
                     </ReactFlow>
                   </div>
                   <div className="plat-split" style={{ marginTop: 14 }}>

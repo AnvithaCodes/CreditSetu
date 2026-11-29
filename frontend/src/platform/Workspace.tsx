@@ -1,4 +1,4 @@
-import { useIsPresent } from "framer-motion";
+import { useIsPresent } from "../motion";
 import { useTranslation } from "react-i18next";
 import { CardListen } from "../components/applicant/CardListen";
 import { lazy, Suspense, useState, type ReactNode } from "react";

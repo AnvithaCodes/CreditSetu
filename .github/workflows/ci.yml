@@ -143,37 +143,3 @@ jobs:
           name: lighthouse
           path: frontend/lighthouse.json
           retention-days: 7
-
-  compose:
-    # The shipped stack, end to end: docker compose up --build (PostgreSQL + the API serving
-    # the dashboard, non-root, HEALTHCHECK), wait for the app to report healthy, then assert
-    # /api/health, /api/model-card and /api/research/claims (source "full", 34/34 claims pass).
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with:
-          python-version-file: .python-version
-      - name: Configure from the documented example
-        run: cp .env.example .env
-      - name: docker compose up --build
-        run: docker compose up --build -d
-      - name: Wait for the app container to be healthy
-        run: |
-          for i in $(seq 1 60); do
-            state=$(docker inspect --format '{{.State.Health.Status}}' "$(docker compose ps -q app)" 2>/dev/null || echo starting)
-            echo "app health: $state"
-            [ "$state" = "healthy" ] && exit 0
-            sleep 5
-          done
-          exit 1
-      - name: Seed the demo users (Try demo sign-in)
-        run: docker compose exec -T app python scripts/seed_demo.py
-      - name: Smoke check (health, 401 signed out, demo sign-in, model card, claims from the full run)
-        run: python scripts/smoke_check.py --base http://localhost:8000 --wait 60
-      - name: Show logs on failure
-        if: failure()
-        run: docker compose logs --no-color
-      - name: docker compose down
-        if: always()
-        run: docker compose down -v

@@ -385,16 +385,7 @@
 /* React Flow places its SVGs in a zero-width positioning layer. The global
    svg max-width rule collapses them and Chromium skips painting the edges. */
 .plat-flow {
-  --dag-edge: #34468d;
-  --surface: white;
-  --surface-2: #f4f6fb;
-  --ink: #17223a;
-  --border: #cbd5e1;
-  --border-strong: #8999b3;
-  --accent: #4254a8;
-  --refer: #86500f;
-  --hover: #e9edfb;
-  background: white;
-  color-scheme: light;
+  --dag-edge: var(--accent);
+  background: var(--surface);
 }
 .plat-flow .react-flow__edges svg { max-width: none; }
