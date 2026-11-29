@@ -1,0 +1,40 @@
+# Full stack: PostgreSQL + the API serving the dashboard.
+#   cp .env.example .env   # then change the secrets
+#   docker compose up --build   ->  http://localhost:8000
+# Every secret comes from .env (never committed); .env.example documents every variable.
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    env_file: .env                     # POSTGRES_USER, POSTGRES_PASSWORD, POSTGRES_DB
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U \"$${POSTGRES_USER}\" -d \"$${POSTGRES_DB}\""]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  app:
+    build: .
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      # The database URL is assembled from the same .env secrets (it overrides the file's
+      # SQLite default, which is for running without Docker).
+      DATABASE_URL: postgresql+psycopg2://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB}
+    ports:
+      - "${APP_PORT:-8000}:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "deploy/healthcheck.py"]
+      interval: 10s
+      timeout: 5s
+      start_period: 40s
+      retries: 6
+
+volumes:
+  pgdata:
+    name: creditsetu-pgdata

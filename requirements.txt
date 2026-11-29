@@ -1,0 +1,31 @@
+# Exact versions the pipeline was tested with (finding F8: pin what was run).
+# Python 3.13: the version CI, the Dockerfile and README use (see .python-version).
+
+# --- Core ML ---
+numpy==2.5.4
+pandas==3.0.6
+scikit-learn==1.9.1
+xgboost==3.4.1          # exact TreeSHAP via pred_contribs; the `shap` package is not required
+scipy==1.18.1
+joblib==1.6.0
+
+# --- Fairness ---
+fairlearn==0.15.0
+
+# --- API ---
+fastapi==0.143.5
+uvicorn[standard]==0.54.0
+pydantic==2.14.1
+python-dotenv==1.2.4
+argon2-cffi==25.1.0             # argon2id password hashes (slice 23); stdlib has no memory-hard KDF
+argon2-cffi-bindings==26.2.0
+
+# --- Database (SQLite built in; PostgreSQL driver in requirements-postgres.txt) ---
+SQLAlchemy==2.1.5
+
+# --- Figures for the report ---
+matplotlib==3.11.2
+
+# --- Official source parsing for the operational workspace ---
+beautifulsoup4==4.15.0
+pypdf==7.2.0

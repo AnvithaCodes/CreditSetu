@@ -1,0 +1,227 @@
+/* Motion styles -- the only CSS that adds transitions for interaction feedback. Durations,
+ * easings, distances and scales are tokens (tokens.css); only transform and opacity move. */
+
+/* --- press / hover microinteractions ------------------------------------------------- */
+/* Transform only: hover colours change instantly (colour, border and shadow transitions were
+ * removed everywhere -- only transform and opacity may animate). */
+.cs-btn,
+.cs-tab,
+.cs-density__btn,
+.cs-lang,
+.cs-icon-btn {
+  transition: transform var(--motion-fast) var(--ease-out);
+}
+
+.cs-btn:active:not(:disabled):not([aria-disabled="true"]),
+.cs-tab:active:not([aria-disabled="true"]),
+.cs-density__btn:active,
+.cs-lang:active,
+.cs-icon-btn:active:not(:disabled) {
+  transform: scale(var(--motion-press));
+}
+
+.cs-card {
+  transition: transform var(--motion-base) var(--ease-out);
+}
+
+.cs-switch__thumb {
+  transition: transform var(--motion-fast) var(--ease-out);
+}
+
+.cs-switch:active .cs-switch__track {
+  transform: scale(var(--motion-press));
+}
+
+.cs-switch__track {
+  transition: transform var(--motion-fast) var(--ease-out);
+}
+
+/* --- focus ring: fades and settles in (opacity + transform) ----------------------------- */
+.cs-btn,
+.cs-tab,
+.cs-lang {
+  position: relative;
+}
+
+/* The ring box sits exactly on the control (inset: 0) and draws its ring as an OUTLINE with
+ * the usual offset -- outlines never count as scrollable overflow, so the ring cannot make a
+ * clipping container scroll. It grows from --motion-scale-from (96%) to 100%, so it never
+ * pokes out while moving. */
+.cs-btn::after,
+.cs-tab::after,
+.cs-lang::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  outline: var(--focus-width) solid var(--accent);
+  outline-offset: var(--focus-offset);
+  opacity: 0;
+  transform: scale(var(--motion-scale-from));
+  pointer-events: none;
+  transition:
+    opacity var(--motion-fast) var(--ease-out),
+    transform var(--motion-fast) var(--ease-out);
+}
+
+.cs-btn:focus-visible,
+.cs-tab:focus-visible,
+.cs-lang:focus-visible {
+  outline: none;          /* the ring below replaces the outline, with the same tokens */
+}
+
+.cs-btn:focus-visible::after,
+.cs-tab:focus-visible::after,
+.cs-lang:focus-visible::after {
+  opacity: 1;
+  transform: scale(1);
+}
+
+/* --- chart draw-in curtain (src/motion/ChartReveal.tsx) -------------------------------- */
+.cs-chart-reveal {
+  position: relative;
+  min-width: 0;
+}
+
+.cs-chart-reveal__curtain {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+/* --- page transition wrapper ------------------------------------------------------------ */
+.cs-page-transition,
+.cs-page-transition__view {
+  min-width: 0;
+}
+
+/* --- number ticker ---------------------------------------------------------------------- */
+.cs-ticker {
+  font-variant-numeric: tabular-nums;
+}
+
+/* --- dev FPS overlay (import.meta.env.DEV + ?fps=1 only) ----------------------------- */
+.cs-fps {
+  position: fixed;
+  bottom: calc(var(--space-2) + env(safe-area-inset-bottom, 0px));
+  left: var(--space-2);
+  z-index: 100;
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius-1);
+  background: var(--nav-pill);
+  color: var(--on-nav-pill);
+  font-size: var(--text-12);
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+}
+
+/* --- reduced motion: in-app switch or ?motion=off (the OS setting is handled in
+ * base.css). Instant state changes, no loops (the skeleton shimmer stops). -------------- */
+[data-motion="reduce"] *,
+[data-motion="reduce"] *::before,
+[data-motion="reduce"] *::after {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
+  scroll-behavior: auto !important;
+}
+
+[data-motion="reduce"] .cs-card:hover {
+  transform: none;
+}
+
+/* --- ambient: aurora light and the passport card float (src/brand) ----------------------
+ * Slow transform-only loops. Paused while the tab is hidden (base.css [data-motion-paused])
+ * and removed entirely under reduced motion: the still frame is the design. */
+.cs-aurora__blob {
+  animation: cs-aurora-drift var(--motion-drift) var(--ease-in-out) infinite alternate;
+}
+
+.cs-aurora__blob--2 {
+  animation-delay: calc(var(--motion-drift) / -3);
+}
+
+.cs-aurora__blob--3 {
+  animation-delay: calc(var(--motion-drift) / -1.5);
+}
+
+@keyframes cs-aurora-drift {
+  from {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  to {
+    transform: translate3d(5vmax, 3vmax, 0) scale(1.1);
+  }
+}
+
+.cs-passport-card__float {
+  animation: cs-card-float calc(var(--motion-drift) / 4) var(--ease-in-out) infinite alternate;
+}
+
+@keyframes cs-card-float {
+  from {
+    transform: translate3d(0, 0, 0);
+  }
+  to {
+    transform: translate3d(0, calc(var(--card-float) * -1), 0);
+  }
+}
+
+/* While the greeting speaks: five bars breathe (scaleY). */
+.cs-voicewave--on .cs-voicewave__bar {
+  animation: cs-voicewave calc(var(--motion-slow) * 2) var(--ease-in-out) infinite alternate;
+}
+
+.cs-voicewave__bar:nth-child(2) { animation-delay: calc(var(--motion-fast) * -1); }
+.cs-voicewave__bar:nth-child(3) { animation-delay: calc(var(--motion-base) * -1); }
+.cs-voicewave__bar:nth-child(4) { animation-delay: calc(var(--motion-slow) * -1); }
+.cs-voicewave__bar:nth-child(5) { animation-delay: calc(var(--motion-page) * -1); }
+
+@keyframes cs-voicewave {
+  from {
+    transform: scaleY(.35);
+  }
+  to {
+    transform: scaleY(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cs-aurora__blob,
+  .cs-passport-card__float,
+  .cs-voicewave__bar {
+    animation: none;
+  }
+}
+
+[data-motion="reduce"] .cs-aurora__blob,
+[data-motion="reduce"] .cs-passport-card__float,
+[data-motion="reduce"] .cs-voicewave__bar {
+  animation: none;
+}
+
+/* --- officer console (slice 18): transform / opacity only --------------------------- */
+@keyframes cs-row-in {
+  from {
+    opacity: 0;
+    transform: translateY(calc(var(--motion-rise) * -1));
+  }
+}
+
+@keyframes cs-row-glow-out {
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes cs-owf-grow {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+@keyframes cs-link-pass {
+  from {
+    transform: scaleY(0);
+  }
+}

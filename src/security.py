@@ -1,0 +1,268 @@
+"""
+CreditSetu -- authentication primitives (slice 23)
+
+  * passwords: argon2id (argon2-cffi), verified in constant time; an unknown account still
+    pays for one verification against a dummy hash, so timing does not reveal which
+    identifiers exist;
+  * access tokens: JWT, HS256 only, 15 minutes, signed with SECRET_KEY. Implemented on the
+    standard library (hmac + base64): the algorithm is fixed, so the "alg: none" and
+    algorithm-confusion attacks of general-purpose JWT libraries do not apply;
+  * refresh tokens: 256-bit random strings, stored only as SHA-256, rotated on every use;
+  * cookies: httpOnly, Secure, SameSite=Strict; the refresh cookie is sent only to /api/auth;
+  * brute force: a per-client login rate limit here, account lockout in routes/auth.py;
+  * the ledger never stores a mobile number or employee id: failed attempts carry a keyed
+    hash of the identifier (subject_hash).
+"""
+
+import base64
+import hashlib
+import hmac
+import json
+import logging
+import re
+import secrets
+import threading
+import time
+from collections import deque
+
+from argon2 import PasswordHasher
+from argon2.exceptions import InvalidHashError, VerificationError, VerifyMismatchError
+
+from src import config
+
+log = logging.getLogger(__name__)
+
+ACCESS_COOKIE = "cs_access"
+REFRESH_COOKIE = "cs_refresh"
+ACCESS_PATH = "/api"
+REFRESH_PATH = "/api/auth"
+MIN_SECRET_LEN = 32
+
+
+class ConfigurationError(RuntimeError):
+    """Production started without the configuration security depends on."""
+
+
+# --- the signing key ---------------------------------------------------------------------
+_ephemeral_key = secrets.token_urlsafe(48)
+
+
+def check_production_config() -> None:
+    """Fail fast: production must have a strong SECRET_KEY and Secure cookies."""
+    if config.APP_ENV != "production":
+        if not config.SECRET_KEY:
+            log.warning("SECRET_KEY is not set: using a random per-process key (sessions end on restart)")
+        return
+    if len(config.SECRET_KEY) < MIN_SECRET_LEN:
+        raise ConfigurationError(
+            f"APP_ENV=production needs SECRET_KEY of at least {MIN_SECRET_LEN} characters "
+            "(e.g. python -c \"import secrets; print(secrets.token_urlsafe(48))\")")
+    if not config.COOKIE_SECURE:
+        raise ConfigurationError("APP_ENV=production refuses COOKIE_SECURE=0")
+
+
+def secret_key() -> bytes:
+    return (config.SECRET_KEY or _ephemeral_key).encode("utf-8")
+
+
+# --- passwords -----------------------------------------------------------------------------
+_hasher_lock = threading.Lock()
+_hasher: PasswordHasher | None = None
+_dummy_hash: str | None = None
+
+
+def _ph() -> PasswordHasher:
+    global _hasher, _dummy_hash
+    with _hasher_lock:
+        params = (config.ARGON2_TIME_COST, config.ARGON2_MEMORY_KIB, config.ARGON2_PARALLELISM)
+        if _hasher is None or (_hasher.time_cost, _hasher.memory_cost, _hasher.parallelism) != params:
+            _hasher = PasswordHasher(time_cost=params[0], memory_cost=params[1], parallelism=params[2])
+            _dummy_hash = _hasher.hash(secrets.token_urlsafe(16))
+        return _hasher
+
+
+def hash_password(password: str) -> str:
+    return _ph().hash(password)
+
+
+def verify_password(stored_hash: str | None, password: str) -> bool:
+    """True when `password` matches. `stored_hash=None` (no such account) still runs one
+    verification, so the response time does not tell the caller the account is missing."""
+    ph = _ph()
+    try:
+        return ph.verify(stored_hash or _dummy_hash, password) and stored_hash is not None
+    except (VerifyMismatchError, VerificationError, InvalidHashError):
+        return False
+
+
+PASSWORD_RULE = "at least 8 characters, with a letter and a digit"
+
+
+def password_problem(password: str) -> str | None:
+    if len(password) < 8 or not re.search(r"[A-Za-z]", password) or not re.search(r"\d", password):
+        return f"Use a password of {PASSWORD_RULE}."
+    if len(password) > 128:
+        return "Use a password of at most 128 characters."
+    return None
+
+
+# --- access tokens (JWT, HS256 only) --------------------------------------------------------
+_HEADER = {"alg": "HS256", "typ": "JWT"}
+
+
+def _b64(data: bytes) -> str:
+    return base64.urlsafe_b64encode(data).rstrip(b"=").decode("ascii")
+
+
+def _unb64(text: str) -> bytes:
+    return base64.urlsafe_b64decode(text + "=" * (-len(text) % 4))
+
+
+def encode_jwt(claims: dict) -> str:
+    head = _b64(json.dumps(_HEADER, separators=(",", ":")).encode())
+    body = _b64(json.dumps(claims, separators=(",", ":"), sort_keys=True).encode())
+    sig = hmac.new(secret_key(), f"{head}.{body}".encode("ascii"), hashlib.sha256).digest()
+    return f"{head}.{body}.{_b64(sig)}"
+
+
+class TokenError(ValueError):
+    pass
+
+
+def decode_jwt(token: str, typ: str = "access", now: float | None = None) -> dict:
+    """The verified claims, or TokenError. Only HS256 with our key; `exp` and `typ` enforced."""
+    try:
+        head, body, sig = token.split(".")
+        header = json.loads(_unb64(head))
+        if header != _HEADER:
+            raise TokenError("unsupported token header")
+        expected = hmac.new(secret_key(), f"{head}.{body}".encode("ascii"), hashlib.sha256).digest()
+        if not hmac.compare_digest(expected, _unb64(sig)):
+            raise TokenError("bad signature")
+        claims = json.loads(_unb64(body))
+    except TokenError:
+        raise
+    except Exception as exc:                       # malformed base64 / JSON / shape
+        raise TokenError("malformed token") from exc
+    if claims.get("typ") != typ:
+        raise TokenError("wrong token type")
+    if float(claims.get("exp", 0)) <= (time.time() if now is None else now):
+        raise TokenError("token expired")
+    return claims
+
+
+def access_token(user, now: float | None = None) -> str:
+    t = int(time.time() if now is None else now)
+    return encode_jwt({"typ": "access", "sub": user.public_id, "role": user.role, "org": user.org_id,
+                       "iat": t, "exp": t + config.ACCESS_TOKEN_TTL_S, "jti": secrets.token_hex(8)})
+
+
+# --- refresh tokens and keyed hashes -------------------------------------------------------
+def new_refresh_token() -> str:
+    return secrets.token_urlsafe(32)
+
+
+def sha256_hex(text: str) -> str:
+    return hashlib.sha256(text.encode("utf-8")).hexdigest()
+
+
+def subject_hash(identifier: str) -> str:
+    """Keyed hash of a login identifier for the ledger (no personal data in an append-only log)."""
+    return hmac.new(secret_key(), f"login:{identifier.strip().lower()}".encode(), hashlib.sha256).hexdigest()
+
+
+# --- cookies -------------------------------------------------------------------------------
+def set_session_cookies(response, access: str, refresh: str) -> None:
+    response.set_cookie(ACCESS_COOKIE, access, max_age=config.ACCESS_TOKEN_TTL_S, path=ACCESS_PATH,
+                        httponly=True, secure=config.COOKIE_SECURE, samesite="strict")
+    response.set_cookie(REFRESH_COOKIE, refresh, max_age=config.REFRESH_TOKEN_TTL_S, path=REFRESH_PATH,
+                        httponly=True, secure=config.COOKIE_SECURE, samesite="strict")
+
+
+def clear_session_cookies(response) -> None:
+    response.delete_cookie(ACCESS_COOKIE, path=ACCESS_PATH, httponly=True, secure=config.COOKIE_SECURE, samesite="strict")
+    response.delete_cookie(REFRESH_COOKIE, path=REFRESH_PATH, httponly=True, secure=config.COOKIE_SECURE, samesite="strict")
+
+
+# --- identifiers ---------------------------------------------------------------------------
+def normalise_mobile(raw: str) -> str | None:
+    """An Indian mobile number as E.164 (+91 and 10 digits starting 6-9), else None."""
+    digits = re.sub(r"\D", "", raw or "")
+    if len(digits) == 12 and digits.startswith("91"):
+        digits = digits[2:]
+    elif len(digits) == 11 and digits.startswith("0"):
+        digits = digits[1:]
+    if len(digits) != 10 or digits[0] not in "6789":
+        return None
+    return f"+91{digits}"
+
+
+def normalise_employee_id(raw: str) -> str:
+    return (raw or "").strip().upper()
+
+
+# --- per-client login rate limit ------------------------------------------------------------
+class SlidingWindow:
+    """At most `limit` events per `window_s` per key (in memory, per process)."""
+
+    def __init__(self, window_s: float = 60.0):
+        self.window_s = window_s
+        self.events: dict[str, deque] = {}
+        self.lock = threading.Lock()
+
+    def hit(self, key: str, limit: int, now: float | None = None) -> float:
+        """Record an attempt; returns 0 when allowed, else seconds until the next one is."""
+        now = time.monotonic() if now is None else now
+        with self.lock:
+            q = self.events.setdefault(key, deque())
+            while q and now - q[0] >= self.window_s:
+                q.popleft()
+            if len(q) >= limit:
+                return self.window_s - (now - q[0])
+            q.append(now)
+            if len(self.events) > 10_000:
+                for k in [k for k, v in self.events.items() if not v or now - v[-1] >= self.window_s]:
+                    del self.events[k]
+            return 0.0
+
+    def clear(self) -> None:
+        with self.lock:
+            self.events.clear()
+
+
+login_limiter = SlidingWindow(60.0)
+
+
+# --- registration OTP (mock) ----------------------------------------------------------------
+class OtpStore:
+    """Six-digit codes per mobile number, kept as hashes, five tries, OTP_TTL_S to live. A
+    mock for the demo: POST /api/auth/otp returns the code instead of sending an SMS."""
+
+    def __init__(self):
+        self.codes: dict[str, tuple[str, float, int]] = {}
+        self.lock = threading.Lock()
+
+    def issue(self, mobile: str) -> str:
+        code = f"{secrets.randbelow(1_000_000):06d}"
+        with self.lock:
+            self.codes[mobile] = (sha256_hex(f"{mobile}:{code}"), time.monotonic() + config.OTP_TTL_S, 0)
+        return code
+
+    def check(self, mobile: str, code: str) -> bool:
+        with self.lock:
+            entry = self.codes.get(mobile)
+            if entry is None:
+                return False
+            digest, expires, tries = entry
+            if time.monotonic() > expires or tries >= 5:
+                del self.codes[mobile]
+                return False
+            ok = hmac.compare_digest(digest, sha256_hex(f"{mobile}:{(code or '').strip()}"))
+            if ok:
+                del self.codes[mobile]
+            else:
+                self.codes[mobile] = (digest, expires, tries + 1)
+            return ok
+
+
+otp_store = OtpStore()

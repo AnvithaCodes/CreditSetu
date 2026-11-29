@@ -1,0 +1,739 @@
+{
+  "meta": {
+    "reviewed_by": "Pending native review",
+    "translation_reviewed": "pending",
+    "version": "2026-01"
+  },
+  "app": {
+    "name": "CreditSetu",
+    "tagline": "Samajhne layak credit faisle"
+  },
+  "nav": {
+    "queue": "Queue",
+    "audit": "Audit",
+    "compare": "Compare",
+    "transparency": "Transparency",
+    "settings": "Settings",
+    "myApplication": "Mera application",
+    "consent": "Consent & privacy",
+    "signIn": "Sign in",
+    "signOut": "Sign out"
+  },
+  "roles": {
+    "applicant": "Applicant",
+    "officer": "Loan officer",
+    "researcher": "Researcher"
+  },
+  "topbar": {
+    "search": "Case, reference, applicant dhundo…",
+    "searchResults": "results",
+    "theme": "Theme badlo",
+    "language": "Bhasha",
+    "role": "Role badlo",
+    "user": "Account",
+    "demoUsers": "Demo sign-in"
+  },
+  "common": {
+    "loading": "Load ho raha hai…",
+    "empty": "Abhi kuch nahi",
+    "error": "Kuch gadbad hui",
+    "retry": "Phir koshish karein",
+    "close": "Band karein",
+    "back": "Wapas",
+    "print": "Print",
+    "save": "Save",
+    "approve": "Approve",
+    "refer": "Refer",
+    "reject": "Decline",
+    "probability": "P(repay)",
+    "yes": "haan",
+    "no": "nahi"
+  },
+  "auth": {
+    "title": "CreditSetu mein sign in karein",
+    "subtitle": "Demo console — explore karne ke liye role chunein. Koi asli credential nahi.",
+    "name": "Aapka naam",
+    "continue": "Aage badhein",
+    "required": "Naam zaroori hai",
+    "signInTitle": "Sign in karein",
+    "signInLede": "Wahi mobile number aur password daalein jinse aapne register kiya tha.",
+    "mobile": "Mobile number",
+    "mobileHint": "10 digit",
+    "password": "Password",
+    "passwordRule": "Kam se kam 8 characters, ek letter aur ek digit ke saath",
+    "signIn": "Sign in karein",
+    "signingIn": "Sign in ho raha hai…",
+    "newHere": "CreditSetu par naye hain?",
+    "createAccount": "Account banayein",
+    "staff": "Bank staff? Apni employee ID se sign in karein",
+    "tryDemo": "Judge hain ya bas dekh rahe hain? Demo try karein",
+    "registerTitle": "Apna account banayein",
+    "languageTitle": "Pehle, apni bhasha chunein",
+    "languageLede": "Iske baad sab kuch isi bhasha mein hoga, bola gaya welcome bhi. Aap ise kabhi bhi badal sakte hain.",
+    "back": "Peeche",
+    "stepOf": "Step {{n}} / {{total}}",
+    "sendCode": "Code bhejein",
+    "resendCode": "Naya code bhejein",
+    "code": "One-time code",
+    "codeSent": "{{mobile}} par 6 digit ka code bheja gaya.",
+    "demoCode": "Demo: koi SMS nahi bheja jaata. Aapka code {{code}} hai.",
+    "create": "Account banayein",
+    "creating": "Aapka account ban raha hai…",
+    "haveAccount": "Pehle se registered hain?",
+    "signInInstead": "Sign in karein",
+    "synthetic": "Demo: synthetic data. Koi asli bank data nahi padha jaata."
+  },
+  "consent": {
+    "title": "Consent & data use",
+    "behavioural": "Mere behavioural signals ko scoring ke liye use karo",
+    "explanation": "Faislon ki wajah simple bhasha mein dikhao",
+    "research": "Research mein anonymised use ki ijazat do",
+    "withdraw": "Main kabhi bhi consent le sakta/ sakti hoon; purane faisle audit log mein rehte hain."
+  },
+  "applicant": {
+    "hero": "Aapka credit application",
+    "decisionTitle": "Faisla",
+    "reasonsTitle": "Is faisle ki wajah",
+    "recourseTitle": "Chance kaise behtar karein",
+    "stabilityTitle": "Score stability",
+    "synthetic": "Synthetic-data prototype — asli lending decision nahi."
+  },
+  "voice": {
+    "speak": "Padh ke sunao",
+    "stop": "Roko",
+    "noVoice": "Is device par {{lang}} awaaz nahi hai, aur CreditSetu ki awaaz ne jawab nahi diya. Thodi der mein phir try karein.",
+    "commands": "Voice commands",
+    "commandPlaceholder": "jaise: kyun kholo, bhasha Hindi, padh ke sunao",
+    "heard": "Suna: “{{text}}”",
+    "unknown": "Maaf kijiye, samajh nahi aaya. Boliye: kyun kholo · sudhar kholo · padh ke sunao · bhasha <naam>",
+    "hintOpenWhy": "kyun kholo",
+    "hintOpenImprove": "sudhar kholo",
+    "hintRead": "padh ke sunao",
+    "hintLang": "bhasha <naam>",
+    "preparing": "Awaaz taiyaar ho rahi hai…",
+    "serverVoice": "CreditSetu ki awaaz mein padha ja raha hai.",
+    "speakCommand": "Bol kar command dein",
+    "listening": "Sun rahe hain… command boliye, phir Roko dabaiye.",
+    "understanding": "Samajh rahe hain…",
+    "micUnavailable": "Is browser mein abhi bol kar command dena available nahi hai. Neeche ka koi button dabaiye, ya likhiye.",
+    "micBlocked": "Microphone band hai. Browser mein allow karein, ya neeche ka button dabaiye.",
+    "micFailed": "Sunai nahi diya. Phir try karein, ya neeche ka button dabaiye."
+  },
+  "a11y": {
+    "textSize": "Text size"
+  },
+  "reason": {
+    "recharge_interval_cv": {
+      "helps": "Aapke mobile recharge regular intervals par hote hain",
+      "hurts": "Aapke mobile recharge irregular hain"
+    },
+    "transaction_frequency": {
+      "helps": "Aap aksar digital transactions karte hain",
+      "hurts": "Aap mahine mein bahut kam digital transactions karte hain"
+    },
+    "transaction_amount_stability": {
+      "helps": "Aapke transaction amounts consistent hain",
+      "hurts": "Aapke transaction amounts kaafi badalte hain"
+    },
+    "inventory_turnover_sim": {
+      "helps": "Aapka stock jaldi bikta hai",
+      "hurts": "Aapka stock dheere bikta hai"
+    },
+    "digital_engagement_score": {
+      "helps": "Aap digital financial services ka active use karte hain",
+      "hurts": "Aap digital financial services ka shayad hi use karte hain"
+    },
+    "loan_amount_requested": {
+      "helps": "Mangi gayi rashi aapki profile ke liye modest hai",
+      "hurts": "Mangi gayi rashi aapki profile ke liye badi hai"
+    },
+    "business_vintage_months": {
+      "helps": "Aapka business kaafi samay se chal raha hai",
+      "hurts": "Aapka business kaafi naya hai"
+    }
+  },
+  "action": {
+    "recharge_interval_cv": "Regular schedule par mobile recharge karein",
+    "transaction_frequency": "Apni zyadatar sales aur khareedari digital payments se karein",
+    "transaction_amount_stability": "Transaction sizes zyada consistent rakhein (jaise chhote regular deposits)",
+    "inventory_turnover_sim": "Stock jaldi bechein (chhota, zyada baar restock)",
+    "digital_engagement_score": "Digital financial services (UPI, statements, bill pay) ka zyada use karein",
+    "loan_amount_requested": "Kam loan amount ka request karein"
+  },
+  "appNav": {
+    "application": "Application",
+    "home": "Home",
+    "result": "Mera result",
+    "improve": "Sudhar",
+    "consent": "Sahmati",
+    "help": "Madad",
+    "portal": "Applicant portal",
+    "menu": "Menu",
+    "openMenu": "Menu kholo",
+    "strip": "Demo: synthetic data"
+  },
+  "home": {
+    "eyebrow": "Applicant",
+    "title": "Home",
+    "lede": "Aapki application aasaan shabdon mein: ek range, uske kaaran, aur kya madad karega.",
+    "demoApplicant": "Demo applicant",
+    "synthetic": "Synthetic data",
+    "passport": "Credit Passport",
+    "errorTitle": "Hum aapki application load nahi kar paaye",
+    "errorBody": "Service ne jawab nahi diya. Aapki application nahi badli.",
+    "unlinkedTitle": "Aapne abhi tak application shuru nahi ki hai",
+    "unlinkedBody": "Swagat hai, {{name}}. Ek chhota setup aapki application shuru karta hai: aapki bhasha, aapki sahmati aur isme use hone wale data sources.",
+    "thisAccount": "is account",
+    "emptyTitle": "Abhi koi application nahi",
+    "emptyBody": "Application score hote hi range, kaaran aur steps yahan dikhenge.",
+    "checkAgain": "Phir check karein",
+    "tryAgain": "Phir try karein",
+    "likelihood": "Sambhavna",
+    "gaugeLabel": "Chukane ki sambhavna",
+    "noRange": "Is application ke liye abhi bharosemand range nahi dikha sakte.",
+    "rangeNote": "Model ki reliability se bani 95% range, kabhi ek exact number nahi.",
+    "status": "Aapki application kahan hai",
+    "progress": "Application ki progress",
+    "stepReceived": "Mil gayi",
+    "stepData": "Data check hua",
+    "stepDataDesc": "{{n}} data sources use mein",
+    "stepReview": "Officer review",
+    "stepReviewDesc": "Ek insaan kaaran padhta hai",
+    "stepDecision": "Faisla",
+    "stepDecisionDesc": "Model ke saath record",
+    "reviewNote": "Koi bhi faisla final hone se pehle ek officer kaaran padhta hai.",
+    "reviewNoteEarly": "Kisi insaan ke kaaran dekhe bina kuch aage nahi badhta.",
+    "reasons": "Yeh result kyun",
+    "helping": "Saath de rahe hain",
+    "holding": "Rok rahe hain",
+    "noReasons": "Is application ke liye abhi koi kaaran record nahi hua.",
+    "nothingHelps": "Abhi kuch bhi is estimate ko upar nahi le ja raha.",
+    "nothingHolds": "Abhi kuch bhi is estimate ko nahi rok raha.",
+    "chipDetail": "Aaj {{value}}. Model is factor ko {{min}} se {{max}} ke beech padhta hai.",
+    "goals": "Approval ki raah",
+    "ofTheWay": "{{pct}}% raasta tay",
+    "smallFlag": "Chhota badlav, borderline.",
+    "goalsNote": "Yeh steps model ke sujhav hain. Yeh aapka estimate behtar karenge — yahan kuch bhi kisi faisle ka vaada nahi karta.",
+    "whatif": "Badlav try karein",
+    "notSaved": "Save nahi hua",
+    "whatifIdle": "Slider khiskaiye aur dekhiye aapki range kaise badlegi.",
+    "whatifLoading": "Aapki range phir se check ho rahi hai…",
+    "whatifError": "Hum woh badlav phir se check nahi kar paaye.",
+    "consent": "Aapka data aur sahmati",
+    "consentDecision": "Is faisle ke liye mera data use karein",
+    "consentDecisionDesc": "Bank statements, bureau record aur GST returns.",
+    "consentReview": "Ek insaan ko review karne dein",
+    "consentReviewDesc": "Ek officer model ke kaaran check kar sakta hai.",
+    "consentResearch": "Model behtar banane mein saath dein",
+    "consentResearchDesc": "Optional. Anonymised, aur wapas li ja sakti hai.",
+    "consentRecorded": "Tamper-evident ledger mein record · {{time}}",
+    "consentSaving": "Aapki pasand record ho rahi hai…",
+    "consentFailed": "Record nahi hua: {{message}} Aapki pichhli pasand bani rahegi.",
+    "consentDefaults": "Yeh defaults hain. Jab tak aap koi switch nahi badalte, kuch record nahi hota.",
+    "consentSummary": "Sirf summary — Consent page par har switch aur wapas lene ka tareeka hai.",
+    "noAnswer": "Service ne jawab nahi diya.",
+    "viewReceipt": "Decision receipt dekhein",
+    "manageConsent": "Sahmati manage karein",
+    "tourRegion": "Shuruaat",
+    "tourCount": "Step {{n}} / {{total}}",
+    "tourDismiss": "Tour band karein",
+    "tourSkip": "Chhodein",
+    "tourNext": "Aage",
+    "tourDone": "Samajh gaya",
+    "tour1Title": "Ek range, ek number nahi",
+    "tour1Text": "Aapki sambhavna policy lines ke saamne ek range ke roop mein dikhti hai. Hum kabhi ek exact percentage nahi dikhate.",
+    "tour2Title": "Har kaaran, aasaan shabdon mein",
+    "tour2Text": "Koi kaaran kholiye aur uske peeche ke numbers dekhiye. Kuch bhi mushkil shabdon ke peeche chhupa nahi hai.",
+    "tour3Title": "Badlav karne se pehle try karein",
+    "tour3Text": "Slider khiskaiye aur dekhiye aapki range kaise badlegi. Submit karne tak kuch save nahi hota.",
+    "receipt": "Decision receipt",
+    "close": "Band karein",
+    "receiptApplication": "Application",
+    "receiptDemo": "Demo application",
+    "receiptScored": "Score hua",
+    "receiptModel": "Model",
+    "receiptPolicy": "Policy lines",
+    "receiptPolicyValue": "Officer review {{refer}}% par, approval {{approve}}% par",
+    "receiptSources": "Use hue sources",
+    "receiptSourcesValue": "Bank statements, credit bureau, GST returns",
+    "receiptNote": "Yeh receipt batati hai ki faisla kaise hua. Yeh loan ka offer nahi hai.",
+    "startApplication": "Apni application shuru karein"
+  },
+  "dash": {
+    "verdict": {
+      "tooClose": "Bahut kareebi maamla, ek officer review karega",
+      "above": "Approval line se upar",
+      "inBand": "Review band ke andar",
+      "below": "Review line se neeche",
+      "unavailable": "Abhi koi range nahi"
+    },
+    "summary": {
+      "tooClose": "Yeh range ek policy line ko paar karti hai, isliye ek officer iska review karega.",
+      "above": "Yeh range approval line se upar hai, isliye estimate use paar karta hai.",
+      "inBand": "Yeh range dono lines ke beech hai, isliye ek officer kaaran padhta hai.",
+      "below": "Yeh range review line se neeche hai, isliye estimate mein sudhar ki gunjaish hai.",
+      "unavailable": "Is application ke liye abhi bharosemand range nahi dikha sakte."
+    },
+    "whatifSame": "Aapki range lagbhag waisi hi rahegi.",
+    "whatifHigher": "Aapki range thodi upar jaayegi.",
+    "whatifLower": "Aapki range thodi neeche jaayegi.",
+    "ladderStep": "{{label}}: {{current}} se {{target}} tak jaane se aapka estimate behtar hoga.",
+    "ladderSmall": "{{label}}: {{current}} se {{target}} tak — chhota badlav, akele borderline.",
+    "ladderNotApplicable": "Aapka estimate pehle se model ki line ke paar hai, isliye koi step lene ki zaroorat nahi.",
+    "ladderInfeasible": "Koi bhi badlav akele line tak nahi pahunchta. Ek officer iska review kar sakta hai.",
+    "ladderNone": "Is application ke liye abhi koi steps available nahi hain.",
+    "ends": {
+      "lower": "Kam",
+      "higher": "Zyada",
+      "fewer": "Kam",
+      "more": "Zyada",
+      "steadier": "Zyada niyamit",
+      "irregular": "Zyada aniyamit",
+      "variable": "Zyada badalta",
+      "slower": "Dheema",
+      "faster": "Tez",
+      "less": "Kam",
+      "smaller": "Chhota",
+      "larger": "Bada"
+    }
+  },
+  "feature": {
+    "recharge_interval_cv": "Recharge ki aniyamitata",
+    "transaction_frequency": "Transaction kitni baar",
+    "transaction_amount_stability": "Transaction amount mein badlav",
+    "inventory_turnover_sim": "Stock bikne ki raftaar",
+    "digital_engagement_score": "Digital use",
+    "loan_amount_requested": "Maanga gaya loan amount",
+    "business_vintage_months": "Business ki umar",
+    "age": "Applicant ki umar"
+  },
+  "gauge": {
+    "label": "Chukane ki sambhavna",
+    "tooClose": "Bahut kareebi maamla",
+    "range": "lagbhag {{low}}% se {{high}}%",
+    "sample": "{{n}} milte-julte cases se 95% range",
+    "aria": "{{label}}: {{range}}. Review seema {{refer}} percent, approval seema {{approve}} percent.",
+    "unlikely": "Mushkil",
+    "borderline": "Borderline",
+    "likely": "Sambhav",
+    "why": "Range kyun?",
+    "whyTitle": "Aapko range kyun dikhti hai",
+    "why1": "Koi bhi model kisi insaan ke liye ek exact number nahi jaan sakta, isliye hum dikhate hain ki aapki chukane ki sambhavna sabse zyada kahan hai.",
+    "why1Sample": "Koi bhi model kisi insaan ke liye ek exact number nahi jaan sakta, isliye hum {{n}} milte-julte purane cases ke aadhar par dikhate hain ki aapki chukane ki sambhavna sabse zyada kahan hai.",
+    "why2": "Mushkil, Borderline aur Sambhav lender ke policy bands hain. Jab estimate Borderline mein ho, ek insaan application review karta hai. Range sirf margdarshan hai, faisla nahi."
+  },
+  "result": {
+    "title": "Mera result",
+    "lede": "Aapki application kahan hai, ek range ke roop mein, kabhi ek exact number nahi.",
+    "loading": "Aapka result load ho raha hai",
+    "unlinkedBody": "{{name}}, result dekhne ke liye apni application shuru karein.",
+    "emptyTitle": "Abhi koi result nahi",
+    "emptyBody": "Application score hote hi range aur kaaran yahan dikhenge.",
+    "errorTitle": "Hum aapka result load nahi kar paaye",
+    "range": "Aapki sambhavna ki range",
+    "stale": "Aapka pichhla load kiya result dikh raha hai: naya refresh jawab nahi de paaya ({{error}}).",
+    "helps": "Saath deta hai",
+    "holds": "Rokta hai",
+    "back": "Home par wapas",
+    "improve": "Kya madad karega"
+  },
+  "greeting": {
+    "welcome": "CreditSetu mein aapka swagat hai",
+    "morning": "Namaste, {{name}}",
+    "afternoon": "Namaste, {{name}}",
+    "evening": "Namaste, {{name}}",
+    "applicant": "Aapki application padhne ke liye taiyaar hai: range, kaaran aur kya madad karega.",
+    "applicantGeneric": "Aapki application padhne ke liye taiyaar hai: range, kaaran aur kya madad karega.",
+    "officer": "{{count}} applications aapke review ka intezaar kar rahi hain.",
+    "officerNone": "Abhi koi application review ke liye nahi ruki hai.",
+    "officerGeneric": "Aapki decision queue taiyaar hai.",
+    "researcher": "{{total}} mein se {{pass}} published claims stored results se verified hain.",
+    "researcherGeneric": "Model card, fairness audit aur claims taiyaar hain.",
+    "speaking": "Bol rahe hain…",
+    "continue": "Aage badhein"
+  },
+  "login": {
+    "welcome": "CreditSetu mein aapka swagat hai",
+    "language": "Bhasha",
+    "voice": "Awaaz mein swagat karein",
+    "voiceHint": "Sign in ke baad aapki bhasha mein chhota sa swagat.",
+    "chooseRole": "Role chunein",
+    "roleLede": "Har role sirf apna workspace, theme aur controls dekhta hai. Koi asli applicant data use nahi hota.",
+    "signInAs": "Is roop mein sign in karein",
+    "continue": "Aage badhein",
+    "demo": "Demo access",
+    "blurbApplicant": "Apni application, kaaran aur sudhar",
+    "blurbOfficer": "Decision queue aur audit trail",
+    "blurbResearcher": "Model card, fairness aur claims"
+  },
+  "page": {
+    "errorTitle": "Hum yeh page load nahi kar paaye"
+  },
+  "theater": {
+    "title": "Yeh faisla kaise bana",
+    "lede": "Aapke signals, model, range aur kaaran, aapke record kiye faisle se.",
+    "skip": "Chhodein",
+    "beatSignals": "Aapke signals",
+    "beatModel": "Model",
+    "beatRange": "Aapki range",
+    "summary": "Model mein {{n}} signals gaye. Yeh chukane ki range lagbhag {{low}}% se {{high}}% aankta hai. {{verdict}}",
+    "summaryNoRange": "Model mein {{n}} signals gaye. Is application ke liye abhi bharosemand range nahi hai."
+  },
+  "people": {
+    "title": "Aap jaise log",
+    "lede": "Har dot ek applicant hai jiski jaankari aapse milti-julti thi. Sabse kareebi 5 par number hain.",
+    "ledeImprove": "Slider khiskaiye: aapka dot wahan jaayega jahan waisi jaankari wale log hain.",
+    "mapLabel": "{{n}} synthetic applicants ka similarity map, aapki jagah aur aapke 5 sabse kareebi padosi",
+    "you": "Aap",
+    "listLabel": "Aapke 5 sabse kareebi padosi",
+    "neighbour": "Padosi {{n}}",
+    "band": {
+      "approve": "Approval line se upar",
+      "refer": "Officer ne review kiya",
+      "reject": "Review line se neeche"
+    },
+    "differs": "Padosi {{n}} aapse kaise alag hai",
+    "youThem": "aap {{you}} · woh {{them}}",
+    "same": "Unki jaankari aapse kaafi milti hai.",
+    "hint": "Kisi padosi par point karein ya chunein, dekhein unki jaankari kaise alag hai.",
+    "note": "Yeh similarity map hai, risk map nahi: paas hone ka matlab milti-julti jaankari, doori koi score nahi. Sabhi applicants synthetic hain.",
+    "loading": "Map load ho raha hai…",
+    "error": "Abhi map load nahi ho saka."
+  },
+  "improve": {
+    "title": "Sudhar",
+    "lede": "Aapka estimate approval line se kitna door hai, aur kya use badlega. Model ke sujhav, kabhi vaade nahi.",
+    "gapTitle": "Approval line tak ki doori",
+    "gap": {
+      "gap": "Approval line se lagbhag {{points}} points neeche",
+      "touching": "Aapki range ek policy line ko chhooti hai, isliye officer review karta hai",
+      "past": "Aapki range approval line ke paar hai"
+    },
+    "gapNote": "Doori kam karne se aapka estimate behtar hoga; isse nateeja tay nahi hota.",
+    "zone": "Bahut kareebi maamla",
+    "reviewLine": "Review line",
+    "approvalLine": "Approval line",
+    "ladderTitle": "Aapki goal ladder",
+    "whatifCompare": "Dashed: in badlavon ke baad aapki range kahan hogi. Kuch save nahi hota.",
+    "reset": "Reset",
+    "bridgePlanksLabel": "Recourse steps ke bridge planks",
+    "planksCount": "{{total}} mein se {{n}} planks lage"
+  },
+  "consentPage": {
+    "title": "Sahmati aur data",
+    "lede": "Aap kya allow karte hain, aapka data kahan se aata hai, aur kisne aapki application dekhi.",
+    "choices": "Aapki pasand",
+    "decisionDesc": "Aapka UPI, mobile recharge aur GST data, sirf is application ke liye.",
+    "withdrawNote": "Har badlav, wapas lena bhi, tamper-evident ledger mein record hota hai. Wapas lene se aage use rukta hai; pehle liya faisla nahi badalta.",
+    "sources": "Aapka data kahan se aata hai",
+    "sourcesError": "Abhi aapke data sources load nahi ho sake.",
+    "sourcesEmpty": "Aapki application se koi data source juda nahin hai.",
+    "inUse": "Use mein",
+    "paused": "Ruka hua",
+    "feeds": "Kis liye",
+    "retention": "Kitne samay rakha jaata hai",
+    "lastSync": "Aakhri sync",
+    "keep": {
+      "year": "{{n}} saal",
+      "years": "{{n}} saal",
+      "month": "{{n}} mahina",
+      "months": "{{n}} mahine",
+      "day": "{{n}} din",
+      "days": "{{n}} din"
+    },
+    "timeline": "Kisne aapki application dekhi",
+    "timelineError": "Abhi timeline load nahi ho saki.",
+    "timelineEmpty": "Aapki application par abhi tak kuch nahin hua hai."
+  },
+  "sources": {
+    "upi": {
+      "name": "UPI payments",
+      "purpose": "Aap kitni baar digital payment karte aur paate hain, aur amounts kitne steady hain."
+    },
+    "recharge": {
+      "name": "Mobile recharge",
+      "purpose": "Aap kitni niyamitata se phone recharge karte hain."
+    },
+    "gst": {
+      "name": "GST returns",
+      "purpose": "Aapka stock kitni jaldi bikta hai aur business kitne samay se chal raha hai."
+    }
+  },
+  "timeline": {
+    "submitted": "Aapne application jama ki",
+    "decisionRecorded": "Model ne faisla record kiya: {{decision}}",
+    "override": "Ek officer ne faisla badla: {{decision}}",
+    "consent": "Aapne sahmati badli: faisle ke liye data {{decision}}, insaan dwara review {{review}}, research {{research}}",
+    "reviewRequest": "Aapne insaan se review maanga",
+    "access": "Ek officer ne aapke kaaran dekhe",
+    "on": "on",
+    "off": "off",
+    "decision": {
+      "APPROVE": "approval line se upar",
+      "REFER": "review ke liye officer ko bheja gaya",
+      "REJECT": "review line se neeche"
+    }
+  },
+  "help": {
+    "title": "Madad",
+    "lede": "Kisi insaan se faisle ka review karwaiye, koi shabd samjhiye, ya awaaz ka use seekhiye.",
+    "reviewTitle": "Insaan se review maangein",
+    "reviewLede": "Ek officer aapke kaaran aur note padhega. Maangna tamper-evident ledger mein record hota hai, aur yeh kabhi aapke khilaaf nahi ginaa jaata.",
+    "messageLabel": "Officer ko kuch batana ho to (optional)",
+    "messagePlaceholder": "Jaise: tyohaar par dukaan band hone se March ka GST der se bhara.",
+    "send": "Review maangein",
+    "sending": "Bhej rahe hain…",
+    "sent": "{{time}} ko maanga. Ledger mein record; ek officer aapke kaaran padhega.",
+    "failed": "Nahi bheja gaya: {{message}}",
+    "blocked": "Insaan tabhi review kar sakta hai jab aap allow karein. Pehle \"Ek insaan ko review karne dein\" on karein.",
+    "lastRequest": "Aapne pichhli baar {{time}} ko review maanga tha.",
+    "voiceTitle": "Awaaz ka use",
+    "voiceLede": "Home par command boliye ya likhiye. Har card mein Padh ke sunao bhi hai.",
+    "listenTip": "Padh ke sunao aapki bhasha mein card ko vaakya-dar-vaakya padhta hai.",
+    "tryOnHome": "Home par try karein",
+    "glossaryTitle": "Hamare shabd",
+    "faqTitle": "Log kya poochte hain"
+  },
+  "glossary": {
+    "range": {
+      "term": "Range",
+      "def": "Aapki chukane ki sambhavna sabse zyada kahan hai, jaise lagbhag 71% se 78%. Hum kabhi ek exact number nahi dikhate."
+    },
+    "estimate": {
+      "term": "Estimate",
+      "def": "Model ka sabse achha andaza ki loan samay par chukaya jaayega."
+    },
+    "policyLine": {
+      "term": "Policy line",
+      "def": "Lender ki tay seema: approval line se upar sambhav, review line se neeche mushkil."
+    },
+    "tooClose": {
+      "term": "Bahut kareebi maamla",
+      "def": "Jab aapki range kisi policy line ko paar karti hai, koi faisla nahi dikhta aur officer review karta hai."
+    },
+    "reasons": {
+      "term": "Kaaran",
+      "def": "Woh jaankari jisne aapke estimate ko badhaaya ya roka, aasaan shabdon mein."
+    },
+    "steps": {
+      "term": "Steps",
+      "def": "Asli badlav jo aapka estimate behtar karenge. Salah, vaada nahi."
+    },
+    "calibration": {
+      "term": "Calibration",
+      "def": "Jab model 70% kehta hai, to lagbhag 10 mein se 7 milte-julte cases mein aisa hi hua."
+    },
+    "synthetic": {
+      "term": "Synthetic data",
+      "def": "Asli patterns jaisa banaya gaya kaalpanik data. Yahan koi asli insaan nahi dikhaya gaya."
+    }
+  },
+  "faq": {
+    "range": {
+      "q": "Mujhe ek number ke bajaay range kyun dikhti hai?",
+      "a": "Koi bhi model kisi insaan ke liye ek exact number nahi jaan sakta. Range is baare mein imaandaar hai."
+    },
+    "promise": {
+      "q": "Kya achhi range ka matlab hai ki mujhe loan milega?",
+      "a": "Nahi. Range lender aur aapke liye margdarshan hai; faisle mein policy bhi hoti hai aur, kareebi maamle mein, ek insaan bhi."
+    },
+    "who": {
+      "q": "Mera data kaun dekh sakta hai?",
+      "a": "Sirf applications review karne wale officers. Jab bhi koi aapke kaaran kholta hai, woh aapke Sahmati page par dikhta hai."
+    },
+    "withdraw": {
+      "q": "Main sahmati kaise wapas loon?",
+      "a": "Sahmati page par switch off karein. Yeh turant record hota hai aur aage data ka use rok deta hai."
+    },
+    "person": {
+      "q": "Kya main kisi insaan se baat kar sakta/sakti hoon?",
+      "a": "Haan. Isi page par Insaan se review maangein. Ek officer aapke kaaran aur note padhta hai."
+    },
+    "voice": {
+      "q": "Kya main bina padhe app use kar sakta/sakti hoon?",
+      "a": "Haan. Har card mein Padh ke sunao hai, aur Home par aap apni bhasha mein command bol sakte hain."
+    }
+  },
+  "wizard": {
+    "setup": "Applicant setup",
+    "progress": "Shuruaat ki progress",
+    "stepOf": "Step {{n}} / {{total}}",
+    "step": {
+      "language": "Bhasha",
+      "consent": "Sahmati",
+      "sources": "Data sources",
+      "result": "Nateeja"
+    },
+    "title": {
+      "language": "Apni bhasha chunein",
+      "consent": "Aap kis baat ki sahmati dete hain",
+      "sources": "Aapka data kahan se aata hai",
+      "result": "Aapke nateeje ki jhalak"
+    },
+    "lede": {
+      "language": "Jo bhasha use karni hai, chunein. Chunne par ek chhota sample sunai dega. Aap ise baad mein badal sakte hain.",
+      "consent": "Control aapke haath mein hai. Jo theek na lage use band karein; baad mein Sahmati page par badal sakte hain.",
+      "sources": "Is application ke liye sirf yeh sources model tak jaate hain. Aur kuch nahi padha jaata.",
+      "result": "Yeh aapka asli faisla hai, ek range ke roop mein. Poore kaaran Mera result par hain."
+    },
+    "read": "Padhein",
+    "listen": "Sunein",
+    "speak": "Bolein",
+    "choose": "Aage badhne ke liye ek bhasha chunein.",
+    "selected": "Chuni gayi: {{lang}}",
+    "sample": "Namaste! CreditSetu har page aapko Hinglish mein padh kar sunayega.",
+    "consentNeeded": "Aage badhne ke liye pehli sahmati zaroori hai.",
+    "sourcesNote": "Aap Sahmati page par koi bhi sahmati wapas le sakte hain. Wapas lene se aage use rukta hai; pehle liya faisla nahi badalta.",
+    "saved": "Aapki sahmati ledger mein record ho gayi.",
+    "saveFailed": "Aapki sahmati record nahi ho saki; Sahmati page par phir se set karein.",
+    "resultNote": "Aapke asli faisle ki jhalak, loan ka offer nahi. Synthetic data.",
+    "previewLater": "Application score hote hi aapka nateeja yahan dikhega.",
+    "back": "Wapas",
+    "continue": "Aage badhein",
+    "finish": "Mere Home par jaayein"
+  },
+  "platformNav": {
+    "registry": "Enterprise registry",
+    "portfolio": "Loan aur repayment",
+    "news": "Aarthik khabrein",
+    "chat": "Niyamon par chat",
+    "passport": "Credit Passport",
+    "back": "← Wapas"
+  },
+  "platformText": {
+    "Portfolio and repayments": "Loan aur repayment",
+    "Regulatory intelligence": "Niyamon ki jaankari",
+    "Register an enterprise": "Business register karein",
+    "Enterprise": "Business",
+    "Economic newsroom": "Aarthik khabrein",
+    "Enterprise registry": "Enterprise registry",
+    "Passport verification code": "Passport verification code",
+    "Passport for": "Kiska passport",
+    "My application": "Meri application",
+    "Decision": "Faisla",
+    "Model version": "Model version",
+    "Search records": "Records dhoondhein",
+    "Columns": "Columns",
+    "Open": "Kholein",
+    "No records yet.": "Abhi koi record nahi hai.",
+    "Loading…": "Load ho raha hai…",
+    "Save record": "Record save karein",
+    "Select…": "Chunein…",
+    "Your question": "Aapka sawaal",
+    "Find evidence": "Saboot dhoondhein",
+    "Loan accounts": "Loan accounts",
+    "Repayments": "Repayments",
+    "Source library": "Source library",
+    "Compare editions": "Editions compare karein"
+  },
+  "fairnessReceipt": {
+    "title": "Fairness receipt",
+    "notUsedHeading": "Kya use nahi hua",
+    "didNotUseSummary": "{{context}} (sirf context ke liye; model input kabhi nahi). Gender, religion, caste aur residence location model mein kabhi use nahi hota.",
+    "contextOnlyItem": "{{label}} (sirf context)",
+    "neverUsedItem": "Bina {{item}}",
+    "excluded": {
+      "gender": "gender",
+      "religion": "religion",
+      "caste": "caste",
+      "location of residence": "residence location"
+    },
+    "auditRuleHeading": "Audit flag rule",
+    "auditRuleFallback": "Offline fairness audit tab flag karta hai jab |DP| ya |EOD| 5 percentage points se zyada ho (95% CI bina 0), ya CAL +1 point se upar ho.",
+    "auditRuleSentence": "Offline fairness audit tab flag karta hai jab |DP| ya |EOD| 5 percentage points se zyada ho (95% CI bina 0), ya CAL +1 point se upar ho."
+  },
+  "verifyPage": {
+    "openPublic": "Public verification page",
+    "scanQr": "Public ledger par passport verify karne ke liye QR scan karein",
+    "backHome": "CreditSetu par wapas",
+    "eyebrow": "Public Passport Verification",
+    "title": "Credit Passport verify karein",
+    "lede": "64-character SHA-256 code ko ledger row aur hash chain se check karta hai, bina kisi personal data ke.",
+    "inputLabel": "Verification code (64 hex chars)",
+    "inputPlaceholder": "64-character SHA-256 code paste karein…",
+    "check": "Verify karein",
+    "invalidTitle": "Code format galat hai",
+    "invalidDesc": "Poora 64-character hexadecimal SHA-256 passport code dalein.",
+    "loadError": "Verification complete nahi ho paya.",
+    "tamperedTitle": "Tampered: ledger hash chain fail hui",
+    "tamperedDesc": "Score ledger ki hash chain verification fail ho gayi. Is record par bharosa na karein.",
+    "verifiedTitle": "Verified ledger record",
+    "verifiedDesc": "SHA-256 code sahi ledger row se match karta hai, bina kisi PII ke.",
+    "notFoundTitle": "Koi record match nahi hua",
+    "notFoundDesc": "Is SHA-256 code se koi decision record nahi mila.",
+    "ledgerStatus": "Ledger status",
+    "ledgerValid": "Ledger valid (intact hash chain)",
+    "ledgerTampered": "Tampered (chain tooti hui hai)",
+    "band": "Likelihood band",
+    "range": "95% Wilson range",
+    "modelVersion": "Model version",
+    "recordedAt": "Recorded time",
+    "noPiiNote": "Public verification mein koi personal details (naam, ID ya exact score) nahi dikhti."
+  },
+  "teachback": {
+    "title": "Samajh ki chhoti jaanch",
+    "lede": "Do asaan sawaal yeh check karne ke liye ki result ka matlab clear hai. Sirf language ke hisaab se anonymised count save hota hai.",
+    "q1": "1. Kya system ne aapko approve kiya?",
+    "q1Options": {
+      "approved": "Haan, mera estimate approval line ke upar hai (officer confirm karte hain).",
+      "review": "Nahi, mera range line ke paas hai isliye officer review karenge.",
+      "below": "Nahi, mera estimate abhi review line se neeche hai."
+    },
+    "q2": "2. Kya 'What would help' steps se loan approval ki guarantee milti hai?",
+    "q2Options": {
+      "estimate_only": "Nahi — yeh estimate behtar kar sakte hain, outcome ki guarantee nahi.",
+      "guaranteed": "Haan — in steps se approval pakka hai.",
+      "unsure": "Mujhe pakka nahi pata."
+    },
+    "submit": "Jawab check karein",
+    "saving": "Check ho raha hai…",
+    "privacyNote": "Sirf language ke saath anonymised save hota hai — koi naam ya ID nahi.",
+    "allCorrect": "Bilkul sahi samajh — dono jawab aapke result se match karte hain.",
+    "needsClarification": "Ek baat clear karte hain:",
+    "q1Correct": "Pehla jawab sahi hai.",
+    "q1Explain": {
+      "approved": "Aapka estimate approval line se upar hai, lekin final check officer hi karte hain.",
+      "review": "Yeh case review band mein hai — officer reasons padhkar decide karenge.",
+      "below": "Estimate abhi review line se neeche hai; koi automatic approval nahi hua."
+    },
+    "q2Correct": "Doosra jawab sahi hai — steps sirf estimate behtar karne ke liye hain.",
+    "q2Explain": "Recourse steps sirf batate hain ki kya karne se estimate behtar hoga; yeh loan ki guarantee nahi dete."
+  },
+  "copilot": {
+    "name": "Credit Assistant",
+    "aiLabel": "AI",
+    "modeLive": "Live AI",
+    "modeLite": "Lite mode",
+    "back": "Wapas jaayein",
+    "conversationsLabel": "Aapki baatcheet",
+    "newChat": "Nayi chat",
+    "optInLabel": "Credit Assistant chalu karein",
+    "optInShort": "Assistant opt-in",
+    "optInDesc": "Assistant ko apni application padhne dein taaki result samjha sake.",
+    "noHistory": "Abhi koi saved chat nahi hai.",
+    "deleteChat": "Meri chat delete karein",
+    "deleteAll": "Sab chats delete karein",
+    "optedOutMessage": "Opt-in band hone ki wajah se Credit Assistant ruka hua hai. Sawal poochne ke liye isse on karein.",
+    "enableOptIn": "Credit Assistant chalu karein",
+    "threadLabel": "Assistant thread",
+    "welcome": "Apni likelihood range, reasons, improvement steps, consent ya Credit Passport ke baare mein poochhein.",
+    "safetyNote": "Sirf aapki apni application tak seemit. Range ek estimate hai, guarantee nahi.",
+    "you": "Aap",
+    "thinking": "Verified jawab ban raha hai…",
+    "sourcesLabel": "Sources",
+    "feedbackLabel": "Jawab kaisa laga",
+    "thumbsUp": "Madadgar",
+    "thumbsDown": "Madadgar nahi",
+    "suggestionsTitle": "Sujhaaye gaye sawal",
+    "holdToTalk": "Bolne ke liye dabake rakhein",
+    "releaseToSend": "Bhejne ke liye chhodein",
+    "placeholder": "Apne range, reasons ya steps ke baare mein poochhein…",
+    "send": "Bhejein",
+    "contextTitle": "Live application context",
+    "contextEmpty": "Abhi koi scored decision nahi hai.",
+    "quickResult": "Mera result range samjhao",
+    "quickReasons": "Yeh reasons kyun aaye?",
+    "quickImprove": "Estimate behtar kaise hoga?",
+    "quickConsent": "Mera consent status dikhao"
+  }
+}

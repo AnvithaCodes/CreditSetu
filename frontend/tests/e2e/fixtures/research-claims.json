@@ -1,0 +1,482 @@
+{
+ "source": "full",
+ "file": "results.json",
+ "claims": [
+  {
+   "id": "CAL-1",
+   "section": "B / RQ1",
+   "strand": "B",
+   "statement": "Calibration does not change ranking (identical AUC).",
+   "status": "PASS",
+   "evidence": "AUC diff +6.08e-08",
+   "code": {
+    "file": "src/claims.py",
+    "line": 61,
+    "function": "c_cal_rank",
+    "source": "def c_cal_rank(R):\n    d = _get(R, \"B\", \"by_signal\", \"medium\", \"paired\", \"served_vs_uncalibrated\", \"auc\")\n    return abs(d[\"mean_diff\"]) < 1e-4, f\"AUC diff {d['mean_diff']:+.2e}\""
+   }
+  },
+  {
+   "id": "CAL-2",
+   "section": "B / RQ1-2",
+   "strand": "B",
+   "statement": "Time-aware calibration raises Brier skill at weak and medium signal; at strong signal the gain is not significant (reported).",
+   "status": "PASS",
+   "evidence": "weak +0.0073 [+0.0035, +0.0111]; medium +0.0053 [+0.0016, +0.0091]; strong +0.0022 [-0.0017, +0.0062]",
+   "code": {
+    "file": "src/claims.py",
+    "line": 66,
+    "function": "c_cal_bss",
+    "source": "def c_cal_bss(R):\n    ok, ev = True, []\n    for sig in (\"weak\", \"medium\", \"strong\"):\n        d = _get(R, \"B\", \"by_signal\", sig, \"paired\", \"served_vs_uncalibrated\", \"brier_skill\")\n        if sig != \"strong\":\n            ok &= d[\"lo\"] > 0\n        ev.append(f\"{sig} {_ci(d)}\")\n    return ok, \"; \".join(ev)"
+   }
+  },
+  {
+   "id": "CAL-3",
+   "section": "B / RQ1",
+   "strand": "B",
+   "statement": "Time-aware calibration lowers ECE (medium signal).",
+   "status": "PASS",
+   "evidence": "ECE diff -0.0179 [-0.0256, -0.0103]",
+   "code": {
+    "file": "src/claims.py",
+    "line": 76,
+    "function": "c_cal_ece",
+    "source": "def c_cal_ece(R):\n    d = _get(R, \"B\", \"by_signal\", \"medium\", \"paired\", \"served_vs_uncalibrated\", \"ece\")\n    return d[\"hi\"] < 0, f\"ECE diff {_ci(d)}\""
+   }
+  },
+  {
+   "id": "CAL-4",
+   "section": "B",
+   "strand": "B",
+   "statement": "The time-aware cross-fit beats v1's random 5-fold isotonic ensemble.",
+   "status": "PASS",
+   "evidence": "Brier skill diff +0.0051 [+0.0022, +0.0080]",
+   "code": {
+    "file": "src/claims.py",
+    "line": 81,
+    "function": "c_cal_beats_v1",
+    "source": "def c_cal_beats_v1(R):\n    d = _get(R, \"B\", \"by_signal\", \"medium\", \"paired\", \"served_vs_v1_random_fold\", \"brier_skill\")\n    return d[\"lo\"] > 0, f\"Brier skill diff {_ci(d)}\""
+   }
+  },
+  {
+   "id": "CAL-5",
+   "section": "B",
+   "strand": "B",
+   "statement": "Platt and centered isotonic are statistically indistinguishable, so 'isotonic is best' is not claimed.",
+   "status": "PASS",
+   "evidence": "CIR - Platt Brier skill -0.0005 [-0.0013, +0.0003] (interval includes 0)",
+   "code": {
+    "file": "src/claims.py",
+    "line": 86,
+    "function": "c_platt_tie",
+    "source": "def c_platt_tie(R):\n    d = _get(R, \"B\", \"by_signal\", \"medium\", \"paired\", \"served_vs_platt\", \"brier_skill\")\n    return d[\"lo\"] <= 0 <= d[\"hi\"], f\"CIR - Platt Brier skill {_ci(d)} (interval includes 0)\""
+   }
+  },
+  {
+   "id": "CAL-6",
+   "section": "B / drift",
+   "strand": "B",
+   "statement": "Under drift, the served model over-predicts repayment for later applicants.",
+   "status": "PASS",
+   "evidence": "calibration-in-the-large -0.179 [-0.265, -0.095]",
+   "code": {
+    "file": "src/claims.py",
+    "line": 110,
+    "function": "c_drift",
+    "source": "def c_drift(R):\n    c = _get(R, \"B\", \"primary\", \"Isotonic CIR (time-aware cross-fit) [served]\", \"ci95\", \"cal_intercept\")\n    return c[\"hi\"] < 0, f\"calibration-in-the-large {c['value']:+.3f} [{c['lo']:+.3f}, {c['hi']:+.3f}]\""
+   }
+  },
+  {
+   "id": "A-1",
+   "section": "A",
+   "strand": "A",
+   "statement": "On the synthetic data, XGBoost does not beat logistic regression.",
+   "status": "PASS",
+   "evidence": "served XGB - LR AUC -0.0038 [-0.0053, -0.0023]",
+   "code": {
+    "file": "src/claims.py",
+    "line": 91,
+    "function": "c_synth_lr",
+    "source": "def c_synth_lr(R):\n    d = _get(R, \"A\", \"XGBoost (served: monotone, regularised)\", \"auc_vs_lr_paired\")\n    return d[\"hi\"] <= 0.002, f\"served XGB - LR AUC {_ci(d)}\""
+   }
+  },
+  {
+   "id": "SPLIT-1",
+   "section": "F11",
+   "strand": "X",
+   "statement": "With drift, the chronological split gives a materially different calibration picture from a random split.",
+   "status": "PASS",
+   "evidence": "chronological - random intercept gap 95% CI [-0.325, -0.236]",
+   "code": {
+    "file": "src/claims.py",
+    "line": 105,
+    "function": "c_split_matters",
+    "source": "def c_split_matters(R):\n    lo, hi = _ms_ci(_get(R, \"F11\", \"cal_intercept_gap\"))\n    return hi < 0, f\"chronological - random intercept gap 95% CI [{lo:+.3f}, {hi:+.3f}]\""
+   }
+  },
+  {
+   "id": "REC-1",
+   "section": "C / RQ3",
+   "strand": "C",
+   "statement": "Every recourse suggestion is valid and no immutable feature is ever changed.",
+   "status": "PASS",
+   "evidence": "validity 1.000, immutable violations 0, n=1742",
+   "code": {
+    "file": "src/claims.py",
+    "line": 115,
+    "function": "c_rec_valid",
+    "source": "def c_rec_valid(R):\n    o = _get(R, \"C\", \"served\", \"overall\")\n    return o[\"validity_rate\"] == 1.0 and o[\"immutable_violations\"] == 0, \\\n        f\"validity {o['validity_rate']:.3f}, immutable violations {o['immutable_violations']}, n={o['n_non_approved']}\""
+   }
+  },
+  {
+   "id": "REC-2",
+   "section": "C / RQ3",
+   "strand": "C",
+   "statement": "At least 80% of non-approved applicants receive valid recourse.",
+   "status": "PASS",
+   "evidence": "coverage 0.837",
+   "code": {
+    "file": "src/claims.py",
+    "line": 121,
+    "function": "c_rec_cov",
+    "source": "def c_rec_cov(R):\n    o = _get(R, \"C\", \"served\", \"overall\")\n    return o[\"coverage\"] >= 0.80, f\"coverage {o['coverage']:.3f}\""
+   }
+  },
+  {
+   "id": "RQ4-1",
+   "section": "C / RQ4",
+   "strand": "C",
+   "statement": "Scenario 3: the protected group gets less recourse coverage, in every seed.",
+   "status": "PASS",
+   "evidence": "rural - urban coverage -0.056 [-0.098, -0.015]; rural higher in 0/5 seeds",
+   "code": {
+    "file": "src/claims.py",
+    "line": 130,
+    "function": "c_rq4_s3_cov",
+    "source": "def c_rq4_s3_cov(R):\n    d = _gap(R, 3, \"coverage\")\n    return d[\"hi\"] < 0 and d[\"seeds_protected_higher\"] == 0, \\\n        f\"rural - urban coverage {_ci(d, digits=3)}; rural higher in {d['seeds_protected_higher']}/{d['n_seeds']} seeds\""
+   }
+  },
+  {
+   "id": "RQ4-2",
+   "section": "C / RQ4",
+   "strand": "C",
+   "statement": "Scenario 3: a higher recourse COST for the protected group is NOT established (interval includes zero).",
+   "status": "PASS",
+   "evidence": "rural - urban cost +0.023 [-0.026, +0.071]; relative +9% (interval includes 0)",
+   "code": {
+    "file": "src/claims.py",
+    "line": 136,
+    "function": "c_rq4_s3_cost",
+    "source": "def c_rq4_s3_cost(R):\n    d = _gap(R, 3, \"mean_cost\")\n    rel = _get(R, \"C\", \"by_scenario\", 3, \"group_gaps\", \"relative_cost_gap\")\n    return d[\"lo\"] <= 0 <= d[\"hi\"], f\"rural - urban cost {_ci(d, digits=3)}; relative {rel['mean']:+.0%} (interval includes 0)\""
+   }
+  },
+  {
+   "id": "RQ4-3",
+   "section": "C / RQ4",
+   "strand": "C",
+   "statement": "Scenario 4 (equal true creditworthiness): the protected group still gets less recourse coverage.",
+   "status": "PASS",
+   "evidence": "rural - urban coverage -0.035 [-0.063, -0.007]",
+   "code": {
+    "file": "src/claims.py",
+    "line": 142,
+    "function": "c_rq4_s4_cov",
+    "source": "def c_rq4_s4_cov(R):\n    d = _gap(R, 4, \"coverage\")\n    return d[\"hi\"] < 0, f\"rural - urban coverage {_ci(d, digits=3)}\""
+   }
+  },
+  {
+   "id": "RQ4-4",
+   "section": "C / RQ4",
+   "strand": "C",
+   "statement": "Control: with no disparity (scenario 1), no recourse gap is detected.",
+   "status": "PASS",
+   "evidence": "scenario 1 coverage -0.003 [-0.038, +0.033], cost +0.002 [-0.029, +0.033]",
+   "code": {
+    "file": "src/claims.py",
+    "line": 147,
+    "function": "c_rq4_control",
+    "source": "def c_rq4_control(R):\n    d = _gap(R, 1, \"coverage\")\n    c = _gap(R, 1, \"mean_cost\")\n    return d[\"lo\"] <= 0 <= d[\"hi\"] and c[\"lo\"] <= 0 <= c[\"hi\"], \\\n        f\"scenario 1 coverage {_ci(d, digits=3)}, cost {_ci(c, digits=3)}\""
+   }
+  },
+  {
+   "id": "RQ4-5",
+   "section": "C / RQ4",
+   "strand": "C",
+   "statement": "The scenario-3 coverage gap is NOT robust: in an independent 3-seed replication it is not significant under every weight/threshold variant.",
+   "status": "PASS",
+   "evidence": "significant in 1/4 variants; documented weights, approve top 60%: -0.019 [-0.110, +0.072]; uniform weights: -0.019 [-0.110, +0.072]; approve top 70% (looser): -0.017 [-0.058, +0.023]; approve top 50% (stricter): -0.091 [-0.164, -0.018]",
+   "code": {
+    "file": "src/claims.py",
+    "line": 154,
+    "function": "c_rq4_robust",
+    "source": "def c_rq4_robust(R):\n    rob = _get(R, \"C_robustness\", 3)\n    ev, n_sig = [], 0\n    for name, v in rob.items():\n        n_sig += v[\"coverage\"][\"hi\"] < 0\n        ev.append(f\"{name}: {v['coverage']['value']:+.3f} [{v['coverage']['lo']:+.3f}, {v['coverage']['hi']:+.3f}]\")\n    return n_sig < len(rob), f\"significant in {n_sig}/{len(rob)} variants; \" + \"; \".join(ev)"
+   }
+  },
+  {
+   "id": "AUD-1",
+   "section": "D / RQ5",
+   "strand": "D",
+   "statement": "The audit raises no false alarm on the benign scenarios.",
+   "status": "PASS",
+   "evidence": "scenario 1+2 verdicts: 10/10 none",
+   "code": {
+    "file": "src/claims.py",
+    "line": 163,
+    "function": "c_audit_no_false",
+    "source": "def c_audit_no_false(R):\n    o = _get(R, \"D\", \"oracle\")\n    v = o[\"1\"][\"verdicts\"] + o[\"2\"][\"verdicts\"]\n    return all(x == \"none\" for x in v), f\"scenario 1+2 verdicts: {v.count('none')}/{len(v)} none\""
+   }
+  },
+  {
+   "id": "AUD-2",
+   "section": "D / RQ5",
+   "strand": "D",
+   "statement": "The audit flags every scenario with introduced disparity.",
+   "status": "PASS",
+   "evidence": "scenario 3+4 flagged in 10/10 runs",
+   "code": {
+    "file": "src/claims.py",
+    "line": 169,
+    "function": "c_audit_detects",
+    "source": "def c_audit_detects(R):\n    o = _get(R, \"D\", \"oracle\")\n    v = o[\"3\"][\"verdicts\"] + o[\"4\"][\"verdicts\"]\n    return all(x != \"none\" for x in v), f\"scenario 3+4 flagged in {sum(x != 'none' for x in v)}/{len(v)} runs\""
+   }
+  },
+  {
+   "id": "AUD-3",
+   "section": "D / RQ5",
+   "strand": "D",
+   "statement": "Measurement bias is attributed correctly ('indirect') in a majority of runs.",
+   "status": "PASS",
+   "evidence": "scenario 4 labelled 'indirect' in 60% of runs",
+   "code": {
+    "file": "src/claims.py",
+    "line": 175,
+    "function": "c_audit_attr",
+    "source": "def c_audit_attr(R):\n    m = _get(R, \"D\", \"oracle\", \"4\", \"match_rate\")\n    return m >= 0.6, f\"scenario 4 labelled 'indirect' in {m:.0%} of runs\""
+   }
+  },
+  {
+   "id": "E-1",
+   "section": "E",
+   "strand": "E",
+   "statement": "Top-3 explanations are stable (>= 0.9 overlap) under +/-5% perturbation.",
+   "status": "PASS",
+   "evidence": "top-3 overlap 0.934 [0.924, 0.942]",
+   "code": {
+    "file": "src/claims.py",
+    "line": 180,
+    "function": "c_stability",
+    "source": "def c_stability(R):\n    s = [x for x in _get(R, \"E\", \"stability\") if x[\"k\"] == 3 and x[\"noise_level\"] == 0.05][0]\n    return s[\"lo\"] >= 0.9, f\"top-3 overlap {s['mean']:.3f} [{s['lo']:.3f}, {s['hi']:.3f}]\""
+   }
+  },
+  {
+   "id": "E-2",
+   "section": "E",
+   "strand": "E",
+   "statement": "Negative-control noise features receive under 5% of importance.",
+   "status": "PASS",
+   "evidence": "noise share 2.2%; in top-3 7.2% vs chance 58.3%",
+   "code": {
+    "file": "src/claims.py",
+    "line": 185,
+    "function": "c_noise",
+    "source": "def c_noise(R):\n    v = _get(R, \"E\", \"negative_controls\", \"served config\")\n    return v[\"control_share_of_importance\"] < 0.05, \\\n        f\"noise share {v['control_share_of_importance']:.1%}; in top-3 {v['control_in_topk_rate']:.1%} vs chance {v['control_in_topk_chance']:.1%}\""
+   }
+  },
+  {
+   "id": "X-1",
+   "section": "Cross-regime",
+   "strand": "X",
+   "statement": "Calibration does not transfer to the shifted regime; generalisation is not claimed.",
+   "status": "PASS",
+   "evidence": "regime-B calibration-in-the-large +0.51 [+0.43, +0.59]",
+   "code": {
+    "file": "src/claims.py",
+    "line": 191,
+    "function": "c_regime",
+    "source": "def c_regime(R):\n    c = _get(R, \"X\", \"regime B (shifted)\", \"ci95\", \"cal_intercept\")\n    return c[\"lo\"] > 0, f\"regime-B calibration-in-the-large {c['value']:+.2f} [{c['lo']:+.2f}, {c['hi']:+.2f}]\""
+   }
+  },
+  {
+   "id": "MIT-1",
+   "section": "M",
+   "strand": "M",
+   "statement": "Group-aware recalibration (M1) removes the measurement-bias calibration gap (scenario 4); its approval-gap reduction is reported, not claimed.",
+   "status": "PASS",
+   "evidence": "|DP| change -0.031 [-0.084, +0.021]; |CAL| change -0.011 [-0.015, -0.007]",
+   "code": {
+    "file": "src/claims.py",
+    "line": 200,
+    "function": "c_m1_fixes_s4",
+    "source": "def c_m1_fixes_s4(R):\n    d = _mit(R, 4, \"M1_group_recalibration\")[\"vs_M0\"]\n    return d[\"abs_cal_gap\"][\"hi\"] < 0, \\\n        f\"|DP| change {_ci(d['abs_dp'], digits=3)}; |CAL| change {_ci(d['abs_cal_gap'], digits=3)}\""
+   }
+  },
+  {
+   "id": "MIT-2",
+   "section": "M",
+   "strand": "M",
+   "statement": "M1 does NOT shrink the approval gap when the outcome difference is real (scenario 3); the point estimate widens it.",
+   "status": "PASS",
+   "evidence": "|DP| change +0.039 [-0.005, +0.083] (positive = gap wider; no significant reduction)",
+   "code": {
+    "file": "src/claims.py",
+    "line": 206,
+    "function": "c_m1_widens_s3",
+    "source": "def c_m1_widens_s3(R):\n    d = _mit(R, 3, \"M1_group_recalibration\")[\"vs_M0\"][\"abs_dp\"]\n    return d[\"hi\"] > 0 and d[\"mean_diff\"] > 0, f\"|DP| change {_ci(d, digits=3)} (positive = gap wider; no significant reduction)\""
+   }
+  },
+  {
+   "id": "MIT-3",
+   "section": "M",
+   "strand": "M",
+   "statement": "Equal-opportunity thresholds (M2) shrink the EOD gap in scenarios 3 and 4.",
+   "status": "PASS",
+   "evidence": "scenario 3 |EOD| change -0.111 [-0.119, -0.102]; scenario 4 |EOD| change -0.083 [-0.095, -0.071]",
+   "code": {
+    "file": "src/claims.py",
+    "line": 211,
+    "function": "c_m2_closes",
+    "source": "def c_m2_closes(R):\n    ev, ok = [], True\n    for sc in (3, 4):\n        d = _mit(R, sc, \"M2_equal_opportunity_thresholds\")[\"vs_M0\"][\"abs_eod\"]\n        ok &= d[\"hi\"] < 0\n        ev.append(f\"scenario {sc} |EOD| change {_ci(d, digits=3)}\")\n    return ok, \"; \".join(ev)"
+   }
+  },
+  {
+   "id": "MIT-4",
+   "section": "M",
+   "strand": "M",
+   "statement": "In scenario 3, M2 raises the default rate among approved protected-group applicants.",
+   "status": "PASS",
+   "evidence": "rural default rate among approved, M2 - M0: +0.0056 [+0.0044, +0.0069]",
+   "code": {
+    "file": "src/claims.py",
+    "line": 220,
+    "function": "c_m2_cost",
+    "source": "def c_m2_cost(R):\n    d = _mit(R, 3, \"M2_equal_opportunity_thresholds\")[\"by_group\"][\"rural_proxy\"][\"default_rate_vs_M0\"]\n    return d[\"lo\"] > 0, f\"rural default rate among approved, M2 - M0: {_ci(d, digits=4)}\""
+   }
+  },
+  {
+   "id": "MIT-5",
+   "section": "M",
+   "strand": "M",
+   "statement": "Neither mitigation changes AUC by more than 0.005.",
+   "status": "PASS",
+   "evidence": "s1 M1 -0.0005; s1 M2 +0.0000; s3 M1 -0.0005; s3 M2 +0.0000; s4 M1 +0.0003; s4 M2 +0.0000",
+   "code": {
+    "file": "src/claims.py",
+    "line": 225,
+    "function": "c_mit_auc",
+    "source": "def c_mit_auc(R):\n    ev, ok = [], True\n    for sc in (1, 3, 4):\n        for m in (\"M1_group_recalibration\", \"M2_equal_opportunity_thresholds\"):\n            d = _mit(R, sc, m)[\"vs_M0\"][\"auc\"]\n            ok &= abs(d[\"mean_diff\"]) < 0.005\n            ev.append(f\"s{sc} {m[:2]} {d['mean_diff']:+.4f}\")\n    return ok, \"; \".join(ev)"
+   }
+  },
+  {
+   "id": "R-1",
+   "section": "Real data",
+   "strand": "R",
+   "statement": "On Taiwan (n = 30,000) XGBoost beats logistic regression; on German (n = 1,000) the advantage is reported but not significant.",
+   "status": "PASS",
+   "evidence": "taiwan +0.0564 [+0.0533, +0.0594]; german +0.0159 [-0.0042, +0.0360]",
+   "code": {
+    "file": "src/claims.py",
+    "line": 96,
+    "function": "c_real_xgb",
+    "source": "def c_real_xgb(R):\n    ev = []\n    for ds in (\"taiwan\", \"german\"):\n        d = _get(R, \"R\", ds, \"model_family\", \"XGBoost (served config, re-tuned)\", \"auc_vs_lr\")\n        ev.append(f\"{ds} {_ci(d)}\")\n    t = _get(R, \"R\", \"taiwan\", \"model_family\", \"XGBoost (served config, re-tuned)\", \"auc_vs_lr\")\n    return t[\"lo\"] > 0, \"; \".join(ev)"
+   }
+  },
+  {
+   "id": "R-2",
+   "section": "Real data",
+   "strand": "R",
+   "statement": "On real data, calibration leaves ranking unchanged (AUC within 1e-4; tiny differences come from ties where the calibrator clamps scores outside its fitted range).",
+   "status": "PASS",
+   "evidence": "taiwan AUC diff -1.6e-07; german AUC diff -2.2e-17",
+   "code": {
+    "file": "src/claims.py",
+    "line": 246,
+    "function": "c_real_cal_rank",
+    "source": "def c_real_cal_rank(R):\n    ev, ok = [], True\n    for ds in (\"taiwan\", \"german\"):\n        d = _get(R, \"R\", ds, \"calibration\", \"paired_served_vs_uncalibrated\", \"auc\")\n        ok &= abs(d[\"mean_diff\"]) < 1e-4\n        ev.append(f\"{ds} AUC diff {d['mean_diff']:+.1e}\")\n    return ok, \"; \".join(ev)"
+   }
+  },
+  {
+   "id": "R-3",
+   "section": "Real data",
+   "strand": "R",
+   "statement": "On German credit, the ECE improvement from calibration is NOT significant.",
+   "status": "PASS",
+   "evidence": "German ECE change -0.0092 [-0.0206, +0.0022] (interval includes 0)",
+   "code": {
+    "file": "src/claims.py",
+    "line": 255,
+    "function": "c_real_german_ece",
+    "source": "def c_real_german_ece(R):\n    d = _get(R, \"R\", \"german\", \"calibration\", \"paired_served_vs_uncalibrated\", \"ece\")\n    return d[\"lo\"] <= 0 <= d[\"hi\"], f\"German ECE change {_ci(d)} (interval includes 0)\""
+   }
+  },
+  {
+   "id": "R-4",
+   "section": "Real data",
+   "strand": "R",
+   "statement": "On Taiwan, calibration gives a small but significant Brier-skill gain.",
+   "status": "PASS",
+   "evidence": "Taiwan Brier skill change +0.0012 [+0.0007, +0.0018] (significant)",
+   "code": {
+    "file": "src/claims.py",
+    "line": 260,
+    "function": "c_real_taiwan_cal_ns",
+    "source": "def c_real_taiwan_cal_ns(R):\n    d = _get(R, \"R\", \"taiwan\", \"calibration\", \"paired_served_vs_uncalibrated\", \"brier_skill\")\n    return d[\"lo\"] > 0, \\\n        f\"Taiwan Brier skill change {_ci(d)} ({'significant' if d['lo'] > 0 else 'not significant'})\""
+   }
+  },
+  {
+   "id": "R-5",
+   "section": "Real data",
+   "strand": "R",
+   "statement": "SHAP explains the served model exactly on real data.",
+   "status": "PASS",
+   "evidence": "max |sum(SHAP)+base - margin| = 1.9e-06",
+   "code": {
+    "file": "src/claims.py",
+    "line": 235,
+    "function": "c_real_fidelity",
+    "source": "def c_real_fidelity(R):\n    e = _get(R, \"R\", \"taiwan_primary\", \"shap_fidelity_max_abs_error\")\n    return e < 1e-4, f\"max |sum(SHAP)+base - margin| = {e:.1e}\""
+   }
+  },
+  {
+   "id": "R-6",
+   "section": "Real data",
+   "strand": "R",
+   "statement": "Recourse on real data is always valid and never changes an immutable feature.",
+   "status": "PASS",
+   "evidence": "validity 1.000, coverage 0.597, n=1000",
+   "code": {
+    "file": "src/claims.py",
+    "line": 240,
+    "function": "c_real_rec",
+    "source": "def c_real_rec(R):\n    o = _get(R, \"R\", \"taiwan_primary\", \"recourse\", \"overall\")\n    return o[\"validity_rate\"] == 1.0 and o[\"immutable_violations\"] == 0, \\\n        f\"validity {o['validity_rate']:.3f}, coverage {o['coverage']:.3f}, n={o['n_non_approved']}\""
+   }
+  },
+  {
+   "id": "R-7",
+   "section": "Real data",
+   "strand": "R",
+   "statement": "Taiwan applicants under 26 are approved less often than older applicants.",
+   "status": "PASS",
+   "evidence": "under-26 minus 26+ approval rate -0.147, 95% CI [-0.158, -0.136]; verdicts ['disparity', 'disparity', 'disparity', 'disparity', 'disparity', 'disparity', 'disparity', 'disparity', 'disparity', 'disparity']",
+   "code": {
+    "file": "src/claims.py",
+    "line": 266,
+    "function": "c_real_age",
+    "source": "def c_real_age(R):\n    a = _get(R, \"R\", \"taiwan\", \"audit\", \"age_group\")\n    lo, hi = _ms_ci(a[\"dp\"])\n    return hi < 0, f\"under-26 minus 26+ approval rate {a['dp']['mean']:+.3f}, 95% CI [{lo:+.3f}, {hi:+.3f}]; verdicts {a['verdicts']}\""
+   }
+  },
+  {
+   "id": "R-8",
+   "section": "Real data",
+   "strand": "R",
+   "statement": "On Taiwan age groups, M2 shrinks the approval gap while M1 does not (replicates the synthetic pattern).",
+   "status": "PASS",
+   "evidence": "M1 |DP| change +0.037 [-0.014, +0.088]; M2 |DP| change -0.122 [-0.135, -0.109]",
+   "code": {
+    "file": "src/claims.py",
+    "line": 272,
+    "function": "c_real_m1_age",
+    "source": "def c_real_m1_age(R):\n    d = _get(R, \"R\", \"taiwan\", \"mitigation\", \"age_group\", \"M1_group_recalibration\", \"vs_M0\", \"abs_dp\")\n    e = _get(R, \"R\", \"taiwan\", \"mitigation\", \"age_group\", \"M2_equal_opportunity_thresholds\", \"vs_M0\", \"abs_dp\")\n    return d[\"hi\"] > 0 and e[\"hi\"] < 0, f\"M1 |DP| change {_ci(d, digits=3)}; M2 |DP| change {_ci(e, digits=3)}\""
+   }
+  }
+ ]
+}

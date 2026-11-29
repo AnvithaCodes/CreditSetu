@@ -1,0 +1,179 @@
+name: ci
+
+on:
+  push:
+    branches: [main, ui-v3]
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      update_visual_baselines:
+        description: "Write the Linux visual baselines (upload them as an artifact to commit)"
+        type: boolean
+        default: false
+
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version-file: .python-version
+          cache: pip
+      - run: pip install -r requirements-dev.txt
+      - run: python -m src.cli train
+      - run: python -m pytest -q
+
+  frontend:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      # Python + a trained model for the integration project (the real API, no stubs).
+      - uses: actions/setup-python@v5
+        with:
+          python-version-file: .python-version
+          cache: pip
+      - run: pip install -r requirements-dev.txt && python -m src.cli train
+        working-directory: .
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run check:contrast
+      - run: npx tsc -b
+      - run: npm run test
+      - run: npm run build
+      # Bundle budgets: initial JS <= 250 KB gzip, every route chunk <= 120 KB gzip.
+      - run: npm run check:budgets
+      - run: npx playwright install --with-deps chromium
+      # Visual regression runs in its own job (baselines are per platform).
+      # Stubbed specs plus the integration project (register -> wizard -> home, officer
+      # sign-in -> queue, logout) against FastAPI on a fresh seeded database.
+      - run: npm run test:e2e -- --grep-invert @visual
+        env:
+          E2E_INTEGRATION: "1"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: screenshots
+          path: screenshots
+          retention-days: 7
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: playwright-report
+          path: frontend/playwright-report
+          retention-days: 7
+
+  visual:
+    # Playwright toHaveScreenshot per route x theme x viewport (?motion=off) plus gauge,
+    # waterfall and ledger elements; fails on > 0.2% differing pixels. Baselines are per
+    # platform: run this workflow once with update_visual_baselines to create the Linux set.
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - if: ${{ !inputs.update_visual_baselines }}
+        run: npm run test:visual
+      - if: ${{ inputs.update_visual_baselines }}
+        run: npm run test:visual -- --update-snapshots
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: visual
+          path: |
+            frontend/tests/e2e/visual.spec.ts-snapshots
+            frontend/test-results
+          retention-days: 7
+
+  lighthouse:
+    # Lighthouse on /, /home and /officer/queue (mobile and desktop) against the production
+    # setup: FastAPI serving the built dashboard on the seeded demo database.
+    # Performance >= 90 desktop / >= 80 mobile, Accessibility >= 95, Best practices >= 95.
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version-file: .python-version
+          cache: pip
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: pip install -r requirements-dev.txt
+      - run: python -m src.cli train
+      - run: npm ci && npm run build
+        working-directory: frontend
+      - run: npx playwright install --with-deps chromium
+        working-directory: frontend
+      - name: Serve the seeded demo
+        env:
+          DATABASE_URL: sqlite:///./lighthouse.db
+          DEMO_MODE: "1"
+          RATE_LIMIT_PER_MIN: "0"
+        run: |
+          python scripts/seed_demo.py --reset
+          nohup python -m uvicorn src.api.main:app --port 8018 > uvicorn.log 2>&1 &
+          for i in $(seq 1 60); do curl -sf http://127.0.0.1:8018/api/health && break; sleep 2; done
+      - run: npm run lighthouse -- --json lighthouse.json
+        working-directory: frontend
+        env:
+          BASE: http://127.0.0.1:8018
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: lighthouse
+          path: frontend/lighthouse.json
+          retention-days: 7
+
+  compose:
+    # The shipped stack, end to end: docker compose up --build (PostgreSQL + the API serving
+    # the dashboard, non-root, HEALTHCHECK), wait for the app to report healthy, then assert
+    # /api/health, /api/model-card and /api/research/claims (source "full", 34/34 claims pass).
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version-file: .python-version
+      - name: Configure from the documented example
+        run: cp .env.example .env
+      - name: docker compose up --build
+        run: docker compose up --build -d
+      - name: Wait for the app container to be healthy
+        run: |
+          for i in $(seq 1 60); do
+            state=$(docker inspect --format '{{.State.Health.Status}}' "$(docker compose ps -q app)" 2>/dev/null || echo starting)
+            echo "app health: $state"
+            [ "$state" = "healthy" ] && exit 0
+            sleep 5
+          done
+          exit 1
+      - name: Seed the demo users (Try demo sign-in)
+        run: docker compose exec -T app python scripts/seed_demo.py
+      - name: Smoke check (health, 401 signed out, demo sign-in, model card, claims from the full run)
+        run: python scripts/smoke_check.py --base http://localhost:8000 --wait 60
+      - name: Show logs on failure
+        if: failure()
+        run: docker compose logs --no-color
+      - name: docker compose down
+        if: always()
+        run: docker compose down -v

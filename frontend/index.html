@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en" data-theme="day">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta
+      name="description"
+      content="CreditSetu: calibrated, explainable alternative-credit decision support (research prototype)"
+    />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <title>CreditSetu · explainable credit decisions</title>
+  </head>
+  <body>
+    <div id="root"></div>
+    <!--prerender-landing-->
+    <script>
+      // First paint without waiting for the bundle: on "/" for a signed-out visitor, show the
+      // prerendered landing (injected at build time) in its night-first theme. React then
+      // renders the same markup over it. Other routes and signed-in visitors skip this
+      // ("creditsetu-signed-in" is only a UI hint; the session is an httpOnly cookie).
+      (function () {
+        var tpl = document.getElementById("cs-prerender");
+        var root = document.getElementById("root");
+        var session = null, theme = null;
+        try {
+          session = localStorage.getItem("creditsetu-signed-in");
+          theme = localStorage.getItem("creditsetu-theme");
+        } catch (e) {}
+        if (!tpl || !root || session || location.pathname !== "/") return;
+        document.documentElement.setAttribute("data-theme", theme === "day" ? "day" : "night");
+        root.appendChild(tpl.content.cloneNode(true));
+      })();
+    </script>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

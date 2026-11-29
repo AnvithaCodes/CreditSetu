@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" role="img" aria-label="CreditSetu">
+  <defs>
+    <linearGradient id="setu" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#5B3DF5" />
+      <stop offset="100%" stop-color="#0A7C99" />
+    </linearGradient>
+  </defs>
+  <rect width="48" height="48" rx="13" fill="url(#setu)" />
+  <g fill="none" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M13 31 Q24 17 35 31" />
+    <path d="M10 31 H38" />
+    <path d="M13.5 31 V37" />
+    <path d="M34.5 31 V37" />
+  </g>
+</svg>

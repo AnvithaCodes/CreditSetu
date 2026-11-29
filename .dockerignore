@@ -1,0 +1,18 @@
+.venv
+**/node_modules
+frontend/dist
+models
+# Only the committed full-run results go into the image (research pages: source "full").
+outputs/*
+!outputs/results.json
+*.db
+.git
+.pytest_cache
+**/__pycache__
+*.log
+run-logs
+screenshots
+screenshots.zip
+frontend/test-results
+frontend/playwright-report
+.env

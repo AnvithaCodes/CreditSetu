@@ -1,0 +1,39 @@
+# Line endings. Text is stored with LF in git; checkouts use the platform default, except:
+* text=auto
+
+# Files a Linux container or POSIX shell reads must stay LF on every checkout (a CRLF
+# deploy/start.sh breaks `sh`; a CRLF .env gives compose values a trailing carriage return).
+*.sh            text eol=lf
+Dockerfile      text eol=lf
+.dockerignore   text eol=lf
+*.yml           text eol=lf
+*.yaml          text eol=lf
+.env.example    text eol=lf
+*.env           text eol=lf
+# Windows scripts keep CRLF.
+*.ps1           text eol=crlf
+*.bat           text eol=crlf
+*.cmd           text eol=crlf
+
+# Left out of `git archive` (scripts/make_slim_zip.ps1): regenerable or bulky test baselines.
+frontend/tests/e2e/visual.spec.ts-snapshots/** export-ignore
+frontend/tests/e2e/charts.spec.ts-snapshots/** export-ignore
+frontend/tests/e2e/gauge-popover.spec.ts-snapshots/** export-ignore
+
+# Binary files - never modify line endings
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.ico binary
+*.pdf binary
+*.db binary
+*.sqlite3 binary
+*.parquet binary
+*.pkl binary
+*.joblib binary
+*.gz binary
+*.zip binary
+*.woff binary
+*.woff2 binary
+*.ttf binary

@@ -1,0 +1,230 @@
+/* CreditSetu design tokens — the single source of truth for colour.
+ *
+ * Two themes only: `day` (Applicant default) and `night` (Officer / Researcher
+ * default). The active theme is toggled on <html data-theme="day|night"> and
+ * persisted in localStorage under `creditsetu-theme`.
+ *
+ * No colour may be written anywhere else in the app. Every component must
+ * reference one of the custom properties below.
+ *
+ * Contrast contract (enforced by scripts/check-contrast.ts):
+ *   - every listed text / background pair is >= 4.5:1
+ *   - every input / control border (--border-strong) is >= 3:1
+ *   - text on --accent-soft MUST use --ink (accent text on accent-soft is only
+ *     4.2:1 in night, so it is banned)
+ *   - the aurora gradient is decoration only: page background and hero cards,
+ *     never behind body text
+ */
+
+:root,[data-theme="day"]{
+ --bg:#F4F1FB; --surface:#FFFFFF; --surface-2:#F8F6FD; --border:#E4E0F2; --border-strong:#7D7899;
+ --ink:#14112B; --ink-muted:#55506F; --ink-subtle:#6A6585;
+ --accent:#5B3DF5; --on-accent:#FFFFFF; --accent-soft:#ECE7FF; --cyan:#0A7C99; --pink-soft:#F9D5F0;
+ --approve:#0F7B4F; --approve-bg:#E3F6EC; --refer:#8F5200; --refer-bg:#FFF1D6;
+ --reject:#B42318; --reject-bg:#FDE8E6; --nav-pill:#14112B; --on-nav-pill:#FFFFFF;
+ /* Glass card over the hero canvas: translucent surface. Text on it is checked composited
+    over --bg (check-contrast.ts); without backdrop-filter the card falls back to --surface. */
+ --glass:#FFFFFFE0;
+ /* Fintech surfaces. Aurora stops are decoration (blurred light behind glass, never under bare
+    text); glass cards carry all text and are checked composited over every aurora stop. */
+ --aurora-1:#7C5CFF12; --aurora-2:#22D3EE1F; --aurora-3:#E879F917;
+ --glass-card:#FFFFFFD9; --glass-border:#E4E0F2;
+ /* Second accent: the far stop of gradient buttons (on-accent text checked on both stops). */
+ --accent-2:#7A2FE0;
+ /* Credit Passport card: a bank-card gradient, the same in both themes; --on-card text is
+    checked against every stop. */
+ --card-1:#4A2FD6; --card-2:#2B3FB8; --card-3:#0B6F8F; --on-card:#FFFFFF;
+ /* The 90-second demo (src/demo): the scrim around the spotlight, and a QR code drawn dark on
+    light in both themes (scanners expect it). The same in both themes. */
+ --tour-scrim:#0A0E1FB3; --qr-ink:#0A0E1F; --qr-bg:#FFFFFF;
+ --aurora: radial-gradient(60% 50% at 15% 0%,rgba(91,61,245,.16),transparent 60%),
+           radial-gradient(50% 45% at 90% 10%,rgba(10,124,153,.12),transparent 60%);
+}
+[data-theme="night"]{
+ --bg:#0A0E1F; --surface:#121830; --surface-2:#1A2142; --border:#27305A; --border-strong:#6A75B8;
+ --ink:#EEF1FF; --ink-muted:#A9B1D6; --ink-subtle:#8F98C2;
+ --accent:#8B7BFF; --on-accent:#0A0E1F; --accent-soft:#232A55; --cyan:#35D0F5;
+ --approve:#4ADE9A; --approve-bg:#0F2E26; --refer:#F5B94A; --refer-bg:#33260B;
+ --reject:#FF8A80; --reject-bg:#3A1517; --nav-pill:#EEF1FF; --on-nav-pill:#0A0E1F;
+ --glass:#121830D1;
+ --aurora-1:#7C5CFF2E; --aurora-2:#22D3EE24; --aurora-3:#E879F926;
+ --glass-card:#121830D1; --glass-border:#FFFFFF1F;
+ --accent-2:#B07BFF;
+}
+
+/* -------------------------------------------------------------------------
+ * Non-colour tokens. These are theme independent; colour values live ONLY in
+ * the two blocks above.
+ * ---------------------------------------------------------------------- */
+
+:root {
+  /* Typography — self-hosted via @fontsource, no CDN. */
+  --font-display: "Sora", "Noto Sans Devanagari", "Noto Sans Tamil",
+    "Noto Sans Telugu", "Noto Sans Kannada", system-ui, sans-serif;
+  --font-body: "Inter", "Noto Sans Devanagari", "Noto Sans Tamil",
+    "Noto Sans Telugu", "Noto Sans Kannada", system-ui, sans-serif;
+  /* Hashes and ids in the audit ledger (system monospace, nothing to download). */
+  --font-mono: ui-monospace, "Cascadia Mono", "SFMono-Regular", Consolas, monospace;
+
+  --weight-regular: 400;
+  --weight-medium: 500;
+  --weight-semibold: 600;
+  --weight-bold: 700;
+
+  --text-12: 12px;
+  --text-14: 14px;
+  --text-16: 16px;
+  --text-18: 18px;
+  --text-24: 24px;
+  --text-32: 32px;
+  --text-48: 48px;
+  --text-64: 64px;
+
+  --leading-applicant: 1.6;
+  --leading-officer: 1.5;
+  --leading-tight: 1.2;
+
+  /* Spacing scale */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-12: 48px;
+  --space-16: 64px;
+
+  /* Radii */
+  --radius-1: 8px;
+  --radius-2: 12px;
+  --radius-3: 20px;
+  --radius-4: 28px;
+  --radius-pill: 999px;
+
+  /* Controls — one height per density (see [data-density] below). */
+  --control-h: 48px;
+  --control-radius: var(--radius-2);
+  --control-font-size: var(--text-16);
+
+  /* Overlay sizes: popovers never drop below 280px wide (or the viewport
+   * minus its 16px gutters on very narrow screens). */
+  --popover-min-w: 280px;
+  --popover-max-w: 360px;
+
+  /* Motion -- the ONLY source of motion values. src/motion/tokens.ts mirrors these for
+   * JS (Framer Motion needs numbers) and motion.test.ts fails if the two drift apart.
+   * Budgets: every UI motion < 400ms, chart draw-in <= 800ms, hero motion <= 1.2s. */
+  --motion-fast: 150ms;
+  --motion-base: 250ms;
+  --motion-slow: 400ms;
+  --motion-page: 220ms;      /* route change: fade + rise */
+  --motion-shared: 360ms;    /* shared element between routes (the gauge) */
+  --motion-stagger: 40ms;    /* max delay between siblings (total capped below 400ms) */
+  --motion-chart: 700ms;     /* chart draw-in (budget 800ms) */
+  --motion-hero: 1200ms;     /* hero budget (gauge sweep + count-up) */
+  --motion-shimmer: 1400ms;  /* skeleton shimmer loop; stopped under reduced motion */
+  --motion-drift: 24000ms;   /* hero constellation: one slow drift cycle (ambient; static under reduced motion) */
+  --motion-step: 700ms;      /* cadence of a user-started replay (one step each); not an animation */
+  --motion-rise: var(--space-2);   /* 8px entrance rise */
+  --motion-lift: 2px;        /* hover lift for cards */
+  --motion-press: .97;       /* press scale for buttons, tabs, switches */
+  --motion-scale-from: .96;  /* scale-in start (popovers, toast, focus ring) */
+  --ease: cubic-bezier(.2, .8, .2, 1);
+  --ease-out: cubic-bezier(.16, 1, .3, 1);
+  --ease-in-out: cubic-bezier(.65, 0, .35, 1);
+  /* Springs (Framer Motion): snappy for toasts and presses, gentle for shared layout. */
+  --spring-snappy-stiffness: 520;
+  --spring-snappy-damping: 34;
+  --spring-gentle-stiffness: 260;
+  --spring-gentle-damping: 30;
+
+  /* Hero constellation (landing + /login). Node colour = band token at this alpha; the
+   * pointer moves the scene by at most --hero-parallax; the glass card blurs what is behind. */
+  --hero-node-alpha: .6;
+  --hero-parallax: 12px;
+  --hero-drift: 3px;         /* how far a node wanders from its place */
+  --glass-blur: 18px;
+
+  /* Splash + greeting (src/brand). The splash runs inside the hero budget (--motion-hero). */
+  --splash-logo: 88px;
+  --card-tilt: 8deg;         /* passport card: largest pointer tilt */
+  --card-float: 6px;         /* passport card: idle float distance */
+
+  /* Focus ring */
+  --focus-width: 2px;
+  --focus-offset: 2px;
+
+  /* Derived colours — always resolve from the theme's own tokens. */
+  --scrim: color-mix(in srgb, var(--ink) 48%, transparent);
+  --hover: color-mix(in srgb, var(--ink) 6%, transparent);
+  --pressed: color-mix(in srgb, var(--ink) 12%, transparent);
+  --shimmer: color-mix(in srgb, var(--ink) 9%, var(--surface-2));
+
+  /* The bridge glyph is white in both themes. */
+  --logo-arch: #FFFFFF;
+
+  /* Print / paper. The memo and the credit passport are documents: they print
+   * on white paper with ink text regardless of the active screen theme. These
+   * are the only raw values the print pipeline may use. */
+  --print-bg: #FFFFFF;
+  --print-ink: #141414;
+  --print-muted: #4A4A4A;
+  --print-rule: #9A9A9A;
+}
+
+/* Density is orthogonal to theme. Comfortable = applicant, compact = officer. */
+[data-density="comfortable"] {
+  --control-h: 48px;
+  --control-font-size: var(--text-16);
+  font-size: 17px;
+  line-height: var(--leading-applicant);
+}
+
+[data-density="compact"] {
+  --control-h: 36px;
+  --control-font-size: var(--text-14);
+  font-size: var(--text-14);
+  line-height: var(--leading-officer);
+}
+
+:root,
+[data-theme="day"] {
+  /* Day: soft drop shadow. (The transparent layer keeps the list valid.) */
+  --shadow: 0 8px 30px rgba(20, 17, 43, .08), 0 0 0 0 transparent;
+  --primary-glow: 0 0 0 0 transparent;
+}
+
+[data-theme="night"] {
+  /* Night: no drop shadow — a 1px inset highlight instead. */
+  --shadow: inset 0 0 0 1px rgba(255, 255, 255, .06);
+  /* Restrained futuristic finish: 24px accent glow at 35%. */
+  --primary-glow: 0 0 24px color-mix(in srgb, var(--accent) 35%, transparent);
+}
+
+/* Reduced motion: the OS setting, the in-app "Reduce motion" switch, or ?motion=off
+ * (src/motion/preferences.ts sets data-motion="reduce" on <html>). Instant state changes. */
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --motion-fast: 0ms;
+    --motion-base: 0ms;
+    --motion-slow: 0ms;
+    --motion-page: 0ms;
+    --motion-shared: 0ms;
+    --motion-stagger: 0ms;
+    --motion-chart: 0ms;
+    --motion-hero: 0ms;
+    --motion-drift: 0ms;
+  }
+}
+
+[data-motion="reduce"] {
+  --motion-fast: 0ms;
+  --motion-base: 0ms;
+  --motion-slow: 0ms;
+  --motion-page: 0ms;
+  --motion-shared: 0ms;
+  --motion-stagger: 0ms;
+  --motion-chart: 0ms;
+  --motion-hero: 0ms;
+  --motion-drift: 0ms;
+}

@@ -1,0 +1,62 @@
+# Byte-compiled / optimized / DLL files
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Data files
+# (data/ and *.csv are allowed to be tracked so sample data can be pushed)
+*.db
+*.sqlite3
+
+# Saved models & outputs (generated artifacts — do not commit)
+models/
+outputs/*
+# ...except the full experiment run, which the image and the research pages need.
+!outputs/results.json
+
+# Environment files
+.env
+.venv
+env/
+venv/
+ENV/
+env.bak/
+venv.bak/
+
+# Jupyter Notebook
+.ipynb_checkpoints
+
+# VS Code / IDEs
+.vscode/
+.idea/
+*.swp
+
+# OS generated files
+.DS_Store
+Thumbs.db
+
+# Frontend
+node_modules/
+frontend/dist/
+*.tsbuildinfo
+
+# Test / tooling caches
+.pytest_cache/
+frontend/playwright-report/
+frontend/test-results/
+screenshots/
+
+# Downloaded public datasets (re-fetched by src/real_data.py)
+data/external/
+
+# Generated logs and archives: never tracked
+*.log
+run-logs/
+screenshots.zip
+
+# Local voice tools (eSpeak NG extracted by the setup step; see README)
+tools/
+frontend/dist-ssr/
+
+# Slim source zips (scripts/make_slim_zip.ps1)
+creditsetu-slim-*.zip

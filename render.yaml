@@ -1,0 +1,19 @@
+# Render blueprint: the public, read-only CreditSetu demo (one container: the static dashboard
+# is served by the API process). `render blueprint launch` or "New > Blueprint" in the Render
+# dashboard. See docs/DEPLOY.md.
+services:
+  - type: web
+    name: creditsetu-demo
+    runtime: docker
+    dockerfilePath: ./Dockerfile
+    plan: free
+    healthCheckPath: /api/health
+    envVars:
+      - key: DEMO_MODE          # seed on start, POST /api/demo/reset, read-only, rate-limited
+        value: "1"
+      - key: RATE_LIMIT_PER_MIN # per client IP (first X-Forwarded-For hop)
+        value: "120"
+      - key: LIVE_SIM           # no background writes on a public demo
+        value: "0"
+      - key: VITE_PUBLIC_DEMO_URL # set to the service URL so the in-app QR points at it
+        sync: false

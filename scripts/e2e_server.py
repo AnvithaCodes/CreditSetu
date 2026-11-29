@@ -1,0 +1,70 @@
+"""
+The real API for the Playwright integration project (frontend/tests/e2e/integration.spec.ts):
+a fresh temporary SQLite database seeded with the 12-applicant demo and the three demo users,
+served by FastAPI -- which also serves the built dashboard (frontend/dist) -- on one port.
+
+    python scripts/e2e_server.py [--port 8019] [--wait-for http://localhost:4173]
+
+--wait-for: the Playwright preview server builds frontend/dist first; this waits until it
+answers so the dashboard it serves is the finished build. Plain http on localhost, so the
+session cookies are not Secure here (COOKIE_SECURE=0); sign-in rate limits are raised so the
+suite's repeated sign-ins from one address are not throttled.
+"""
+import argparse
+import os
+import sys
+import tempfile
+import time
+import urllib.request
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+def wait_for(url: str, timeout_s: float = 600) -> None:
+    deadline = time.monotonic() + timeout_s
+    while time.monotonic() < deadline:
+        try:
+            with urllib.request.urlopen(url, timeout=5):
+                return
+        except Exception:  # noqa: BLE001 - not up yet
+            time.sleep(1)
+    raise SystemExit(f"{url} did not answer within {timeout_s:.0f} s")
+
+
+def main(argv=None) -> int:
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--port", type=int, default=8019)
+    ap.add_argument("--wait-for", default=None)
+    a = ap.parse_args(argv)
+    if a.wait_for:
+        wait_for(a.wait_for)
+
+    tmp = Path(tempfile.mkdtemp(prefix="creditsetu-e2e-"))
+    os.environ.update({
+        "DATABASE_URL": f"sqlite:///{(tmp / 'e2e.db').as_posix()}",
+        "APP_ENV": "development", "COOKIE_SECURE": "0", "OTP_MOCK": "1", "DEMO_LOGIN": "1",
+        "DEMO_MODE": "0", "READ_ONLY": "0", "RATE_LIMIT_PER_MIN": "0",
+        "LOGIN_RATE_PER_MIN": "1000", "ARGON2_TIME_COST": "1", "ARGON2_MEMORY_KIB": "8192",
+    })
+    sys.path.insert(0, str(ROOT))
+    os.chdir(ROOT)
+
+    from src.api.service import get_service
+    from src.db.session import SessionLocal, init_db
+    from src.demo_seed import seed
+
+    init_db()
+    db = SessionLocal()
+    try:
+        seed(db, get_service(), reset=True)
+    finally:
+        db.close()
+
+    import uvicorn
+    uvicorn.run("src.api.main:app", host="127.0.0.1", port=a.port, log_level="warning")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

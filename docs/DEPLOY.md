@@ -1,0 +1,70 @@
+# Deploying the public demo
+
+The public demo is **one container**: the API serves the static dashboard (`frontend/dist`) and
+`/api`. With `DEMO_MODE=1` it is safe to put on the internet:
+
+| Setting | Effect |
+|---|---|
+| `DEMO_MODE=1` | Seeds the 12 demo applicants on every start (`deploy/start.sh` → `scripts/seed_demo.py --reset`); enables `POST /api/demo/reset` (at most once per `DEMO_RESET_COOLDOWN_S`, default 30 s). |
+| `READ_ONLY` (default `1` in demo mode) | Every write to `/api` answers **403**, except the side-effect-free ones: `/api/whatif`, `/api/voice/tts`, `/api/voice/asr`, `/api/demo/reset`. |
+| `RATE_LIMIT_PER_MIN` (default `120` in demo mode) | Token bucket per client (first `X-Forwarded-For` hop behind the platform's proxy); **429** with `Retry-After`. |
+| `LIVE_SIM=0` | No background writes. |
+| `VITE_PUBLIC_DEMO_URL` (build arg) | Where the in-app QR code points (defaults to the page's own origin). |
+
+`GET /api/health` reports `demo: {mode, read_only, rate_limit_per_min}`.
+
+## Render (blueprint, free plan)
+
+1. Push the repository to GitHub.
+2. Render dashboard → **New → Blueprint** → pick the repo. `render.yaml` creates `creditsetu-demo`
+   (Docker, health check `/api/health`, `DEMO_MODE=1`, `RATE_LIMIT_PER_MIN=120`, `LIVE_SIM=0`).
+3. After the first deploy, set `VITE_PUBLIC_DEMO_URL` to the service URL
+   (e.g. `https://creditsetu-demo.onrender.com`) and redeploy, so the QR code points at it.
+4. Check: `curl https://<url>/api/health` shows `"demo": {"mode": true, "read_only": true, ...}`.
+
+The free plan sleeps when idle; the first request after a sleep takes ~30 s. If the API does
+not answer within 3 s, the dashboard switches to **Offline demo data** (below), so the demo
+still runs.
+
+## Any Docker host (Fly.io, Railway, a VM)
+
+```
+docker build -t creditsetu --build-arg VITE_PUBLIC_DEMO_URL=https://demo.example.org .
+docker run -p 8000:8000 -e DEMO_MODE=1 creditsetu
+```
+
+The platform's `PORT` variable is honoured. Put it behind HTTPS (every platform above does).
+
+## Static frontend + API on separate hosts
+
+The dashboard calls relative `/api/...` URLs, so a static host only needs a rewrite to the API:
+
+```
+# Netlify  (frontend/public/_redirects)
+/api/*  https://creditsetu-demo.onrender.com/api/:splat  200
+/*      /index.html                                         200
+```
+
+Build with `npm run build` and publish `frontend/dist`. Server-Sent Events pass through
+rewrites on Netlify and Vercel. If the API is down, the static site still serves
+`/demo/fixtures.json`, and the dashboard runs the demo from it.
+
+## Offline demo data (resilient mode)
+
+`scripts/record_demo_fixtures.py` seeds a temporary database, calls every endpoint the
+90-second demo reads through the real app and the served model, and writes
+`frontend/public/demo/fixtures.json` (~400 KB, not part of the JS bundle). When `/api/health`
+fails (or `?offline=1`), the dashboard answers `/api/*` from that file, shows an
+**Offline demo data** badge, and refuses every write. Re-record after retraining the model.
+
+## The QR code
+
+* In the app: avatar menu → **Demo → Open on your phone**.
+* For slides: `cd frontend && node scripts/make-demo-qr.mjs https://<url>` writes `docs/demo-qr.svg`.
+
+Both open `<url>/?tour=1`, which starts the 90-second demo.
+
+## What is not done for you
+
+Creating the hosting account and pressing deploy: that needs your credentials. Everything
+else (image, seed, read-only mode, rate limit, health check, QR) is in the repository.

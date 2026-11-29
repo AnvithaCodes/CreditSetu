@@ -1,0 +1,739 @@
+{
+  "meta": {
+    "reviewed_by": "CreditSetu team",
+    "translation_reviewed": "approved",
+    "version": "2026-01"
+  },
+  "app": {
+    "name": "CreditSetu",
+    "tagline": "Explainable credit decisions"
+  },
+  "nav": {
+    "queue": "Queue",
+    "audit": "Audit",
+    "compare": "Compare",
+    "transparency": "Transparency",
+    "settings": "Settings",
+    "myApplication": "My application",
+    "consent": "Consent & privacy",
+    "signIn": "Sign in",
+    "signOut": "Sign out"
+  },
+  "roles": {
+    "applicant": "Applicant",
+    "officer": "Loan officer",
+    "researcher": "Researcher"
+  },
+  "topbar": {
+    "search": "Search cases, references, applicants…",
+    "searchResults": "results",
+    "theme": "Toggle theme",
+    "language": "Language",
+    "role": "Switch role",
+    "user": "Account",
+    "demoUsers": "Demo sign-in"
+  },
+  "common": {
+    "loading": "Loading…",
+    "empty": "Nothing here yet",
+    "error": "Something went wrong",
+    "retry": "Try again",
+    "close": "Close",
+    "back": "Back",
+    "print": "Print",
+    "save": "Save",
+    "approve": "Approve",
+    "refer": "Refer",
+    "reject": "Decline",
+    "probability": "P(repay)",
+    "yes": "yes",
+    "no": "no"
+  },
+  "auth": {
+    "title": "Sign in to CreditSetu",
+    "subtitle": "Demo console — pick a role to explore. No real credentials are used.",
+    "name": "Your name",
+    "continue": "Continue",
+    "required": "Name is required",
+    "signInTitle": "Sign in",
+    "signInLede": "Use the mobile number and password you registered with.",
+    "mobile": "Mobile number",
+    "mobileHint": "10 digits",
+    "password": "Password",
+    "passwordRule": "At least 8 characters, with a letter and a digit",
+    "signIn": "Sign in",
+    "signingIn": "Signing in…",
+    "newHere": "New to CreditSetu?",
+    "createAccount": "Create an account",
+    "staff": "Bank staff? Sign in with your employee ID",
+    "tryDemo": "Judging or just looking? Try the demo",
+    "registerTitle": "Create your account",
+    "languageTitle": "First, choose your language",
+    "languageLede": "Everything after this follows it, including the spoken welcome. You can change it any time.",
+    "back": "Back",
+    "stepOf": "Step {{n}} of {{total}}",
+    "sendCode": "Send code",
+    "resendCode": "Send a new code",
+    "code": "One-time code",
+    "codeSent": "A 6-digit code was sent to {{mobile}}.",
+    "demoCode": "Demo: no SMS is sent. Your code is {{code}}.",
+    "create": "Create account",
+    "creating": "Creating your account…",
+    "haveAccount": "Already registered?",
+    "signInInstead": "Sign in",
+    "synthetic": "Demo: synthetic data. No real bank data is read."
+  },
+  "consent": {
+    "title": "Consent & data use",
+    "behavioural": "Use my behavioural signals for scoring",
+    "explanation": "Show plain-language reasons for decisions",
+    "research": "Allow anonymised use in research",
+    "withdraw": "I can withdraw consent at any time; past decisions remain in the audit log."
+  },
+  "applicant": {
+    "hero": "Your credit application",
+    "decisionTitle": "Decision",
+    "reasonsTitle": "Why this decision",
+    "recourseTitle": "How to improve your chances",
+    "stabilityTitle": "Score stability",
+    "synthetic": "Synthetic-data prototype — not a real lending decision."
+  },
+  "voice": {
+    "speak": "Read aloud",
+    "stop": "Stop",
+    "noVoice": "No {{lang}} voice is available on this device, and the CreditSetu voice did not answer. Try again in a moment.",
+    "commands": "Voice commands",
+    "commandPlaceholder": "e.g. open why, change language Hindi, read aloud",
+    "heard": "Heard: “{{text}}”",
+    "unknown": "Sorry, I didn't get that. Try: open why · open improve · read aloud · language <name>",
+    "hintOpenWhy": "open why",
+    "hintOpenImprove": "open improve",
+    "hintRead": "read aloud",
+    "hintLang": "language <name>",
+    "preparing": "Preparing audio…",
+    "serverVoice": "Reading with the CreditSetu voice.",
+    "speakCommand": "Speak a command",
+    "listening": "Listening… say a command, then tap Stop.",
+    "understanding": "Understanding…",
+    "micUnavailable": "Speaking a command is not available in this browser yet. Tap one of the buttons below, or type.",
+    "micBlocked": "The microphone is blocked. Allow it in your browser, or tap a button below.",
+    "micFailed": "I could not hear that. Try again, or tap a button below."
+  },
+  "a11y": {
+    "textSize": "Text size"
+  },
+  "reason": {
+    "recharge_interval_cv": {
+      "helps": "Your mobile recharges happen at regular intervals",
+      "hurts": "Your mobile recharges are irregular"
+    },
+    "transaction_frequency": {
+      "helps": "You make digital transactions frequently",
+      "hurts": "You make few digital transactions per month"
+    },
+    "transaction_amount_stability": {
+      "helps": "Your transaction amounts are consistent",
+      "hurts": "Your transaction amounts vary a lot"
+    },
+    "inventory_turnover_sim": {
+      "helps": "Your stock turns over quickly",
+      "hurts": "Your stock turns over slowly"
+    },
+    "digital_engagement_score": {
+      "helps": "You use digital financial services actively",
+      "hurts": "You use digital financial services rarely"
+    },
+    "loan_amount_requested": {
+      "helps": "The amount requested is modest for your profile",
+      "hurts": "The amount requested is large for your profile"
+    },
+    "business_vintage_months": {
+      "helps": "Your business has been running for a good while",
+      "hurts": "Your business is relatively new"
+    }
+  },
+  "action": {
+    "recharge_interval_cv": "Recharge your mobile on a more regular schedule",
+    "transaction_frequency": "Route more of your sales and purchases through digital payments",
+    "transaction_amount_stability": "Keep transaction sizes more consistent (e.g. regular smaller deposits)",
+    "inventory_turnover_sim": "Turn stock over faster (smaller, more frequent restocking)",
+    "digital_engagement_score": "Use digital financial services (UPI, statements, bill pay) more actively",
+    "loan_amount_requested": "Request a smaller loan amount"
+  },
+  "appNav": {
+    "application": "Application",
+    "home": "Home",
+    "result": "My result",
+    "improve": "Improve",
+    "consent": "Consent",
+    "help": "Help",
+    "portal": "Applicant portal",
+    "menu": "Menu",
+    "openMenu": "Open menu",
+    "strip": "Demo: synthetic data"
+  },
+  "home": {
+    "eyebrow": "Applicant",
+    "title": "Home",
+    "lede": "Your application in plain words: a range, the reasons behind it, and what would help.",
+    "demoApplicant": "Demo applicant",
+    "synthetic": "Synthetic data",
+    "passport": "Credit Passport",
+    "errorTitle": "We could not load your application",
+    "errorBody": "The service did not answer. Your application is unchanged.",
+    "unlinkedTitle": "You have not started an application yet",
+    "unlinkedBody": "Welcome, {{name}}. A short setup starts your application: your language, your consent and the data sources it uses.",
+    "thisAccount": "this account",
+    "emptyTitle": "No application yet",
+    "emptyBody": "Once an application is scored, the range, the reasons and the steps appear here.",
+    "checkAgain": "Check again",
+    "tryAgain": "Try again",
+    "likelihood": "Likelihood",
+    "gaugeLabel": "Repayment likelihood",
+    "noRange": "We cannot show a reliable range for this application yet.",
+    "rangeNote": "A 95% range from the model's reliability, never one exact number.",
+    "status": "Where your application is",
+    "progress": "Application progress",
+    "stepReceived": "Received",
+    "stepData": "Data checked",
+    "stepDataDesc": "{{n}} data sources in use",
+    "stepReview": "Officer review",
+    "stepReviewDesc": "A person reads the reasons",
+    "stepDecision": "Decision",
+    "stepDecisionDesc": "Recorded with the model",
+    "reviewNote": "An officer reads the reasons before any decision is final.",
+    "reviewNoteEarly": "Nothing moves without a person seeing the reasons.",
+    "reasons": "Why this result",
+    "helping": "Helping",
+    "holding": "Holding back",
+    "noReasons": "No reasons were recorded for this application yet.",
+    "nothingHelps": "Nothing is lifting this estimate right now.",
+    "nothingHolds": "Nothing is holding this estimate back.",
+    "chipDetail": "{{value}} today. The model reads this factor between {{min}} and {{max}}.",
+    "goals": "Path to approval",
+    "ofTheWay": "{{pct}}% of the way",
+    "smallFlag": "Small change, borderline.",
+    "goalsNote": "Steps are suggestions from the model. They would improve your estimate — nothing here promises a decision.",
+    "whatif": "Try changes",
+    "notSaved": "Not saved",
+    "whatifIdle": "Move a slider to see how your range would shift.",
+    "whatifLoading": "Re-checking your range…",
+    "whatifError": "We could not re-check that change.",
+    "consent": "Your data and consent",
+    "consentDecision": "Use my data for this decision",
+    "consentDecisionDesc": "Bank statements, bureau record and GST returns.",
+    "consentReview": "Allow a person to review",
+    "consentReviewDesc": "An officer can check the model's reasons.",
+    "consentResearch": "Help improve the model",
+    "consentResearchDesc": "Optional. Anonymised, and withdrawable.",
+    "consentRecorded": "Recorded in the tamper-evident ledger · {{time}}",
+    "consentSaving": "Recording your choice…",
+    "consentFailed": "Not recorded: {{message}} Your previous choice still stands.",
+    "consentDefaults": "These are the defaults. Nothing is recorded until you change a switch.",
+    "consentSummary": "A summary only — the Consent page has every switch and how to withdraw.",
+    "noAnswer": "The service did not answer.",
+    "viewReceipt": "View decision receipt",
+    "manageConsent": "Manage consent",
+    "tourRegion": "Getting started",
+    "tourCount": "Step {{n}} of {{total}}",
+    "tourDismiss": "Dismiss tour",
+    "tourSkip": "Skip",
+    "tourNext": "Next",
+    "tourDone": "Got it",
+    "tour1Title": "A range, not a single number",
+    "tour1Text": "Your likelihood is shown as a range against the policy lines. We never show one exact percentage.",
+    "tour2Title": "Every reason, in plain words",
+    "tour2Text": "Open a reason to see the numbers behind it. Nothing is hidden behind jargon.",
+    "tour3Title": "Try a change before you make it",
+    "tour3Text": "Move a slider to see how your range would shift. Nothing is saved until you submit.",
+    "receipt": "Decision receipt",
+    "close": "Close",
+    "receiptApplication": "Application",
+    "receiptDemo": "Demo application",
+    "receiptScored": "Scored",
+    "receiptModel": "Model",
+    "receiptPolicy": "Policy lines",
+    "receiptPolicyValue": "Officer review at {{refer}}%, approval at {{approve}}%",
+    "receiptSources": "Sources used",
+    "receiptSourcesValue": "Bank statements, credit bureau, GST returns",
+    "receiptNote": "This receipt records how the decision was reached. It is not a credit offer.",
+    "startApplication": "Start your application"
+  },
+  "dash": {
+    "verdict": {
+      "tooClose": "Too close to call, an officer will review",
+      "above": "Above the approval line",
+      "inBand": "Inside the review band",
+      "below": "Below the review line",
+      "unavailable": "No range yet"
+    },
+    "summary": {
+      "tooClose": "This range crosses a policy line, so an officer will review it.",
+      "above": "This range sits above the approval line, so the estimate clears it.",
+      "inBand": "This range sits between the two lines, so an officer reads the reasons.",
+      "below": "This range sits below the review line, so the estimate has room to improve.",
+      "unavailable": "We cannot show a reliable range for this application yet."
+    },
+    "whatifSame": "Your range would stay about the same.",
+    "whatifHigher": "Your range would move a little higher.",
+    "whatifLower": "Your range would move a little lower.",
+    "ladderStep": "{{label}}: from {{current}} to {{target}} would improve your estimate.",
+    "ladderSmall": "{{label}}: a small change, borderline on its own, from {{current}} to {{target}}.",
+    "ladderNotApplicable": "Your estimate already sits past the line the model uses, so there are no steps to take.",
+    "ladderInfeasible": "No set of changes reaches the line on its own. An officer can review it.",
+    "ladderNone": "No steps are available for this application yet.",
+    "ends": {
+      "lower": "Lower",
+      "higher": "Higher",
+      "fewer": "Fewer",
+      "more": "More",
+      "steadier": "Steadier",
+      "irregular": "More irregular",
+      "variable": "More variable",
+      "slower": "Slower",
+      "faster": "Faster",
+      "less": "Less",
+      "smaller": "Smaller",
+      "larger": "Larger"
+    }
+  },
+  "feature": {
+    "recharge_interval_cv": "Recharge irregularity",
+    "transaction_frequency": "Transaction frequency",
+    "transaction_amount_stability": "Transaction amount variability",
+    "inventory_turnover_sim": "Inventory turnover",
+    "digital_engagement_score": "Digital engagement",
+    "loan_amount_requested": "Loan amount requested",
+    "business_vintage_months": "Business age",
+    "age": "Applicant age"
+  },
+  "gauge": {
+    "label": "Repayment probability",
+    "tooClose": "Too close to call",
+    "range": "about {{low}}% to {{high}}%",
+    "sample": "95% range from {{n}} similar cases",
+    "aria": "{{label}}: {{range}}. Refer threshold {{refer}} percent, approve threshold {{approve}} percent.",
+    "unlikely": "Unlikely",
+    "borderline": "Borderline",
+    "likely": "Likely",
+    "why": "Why a range?",
+    "whyTitle": "Why you see a range",
+    "why1": "No model can know one exact number for a person, so we show where your repayment likelihood most plausibly sits.",
+    "why1Sample": "No model can know one exact number for a person, so we show where your repayment likelihood most plausibly sits, based on {{n}} similar past cases.",
+    "why2": "Unlikely, Borderline and Likely are the lender’s policy bands. When the estimate sits in Borderline, a person reviews the application. The range is guidance, not a decision."
+  },
+  "result": {
+    "title": "My result",
+    "lede": "Where your application stands, shown as a range, never one exact number.",
+    "loading": "Loading your result",
+    "unlinkedBody": "{{name}}, start your application to see a result here.",
+    "emptyTitle": "No result yet",
+    "emptyBody": "Once your application is scored, the range and the reasons appear here.",
+    "errorTitle": "We could not load your result",
+    "range": "Your likelihood range",
+    "stale": "Showing your last loaded result: the latest refresh did not answer ({{error}}).",
+    "helps": "Helps",
+    "holds": "Holds back",
+    "back": "Back to home",
+    "improve": "What would help"
+  },
+  "greeting": {
+    "welcome": "Welcome to CreditSetu",
+    "morning": "Good morning, {{name}}",
+    "afternoon": "Good afternoon, {{name}}",
+    "evening": "Good evening, {{name}}",
+    "applicant": "Your application is ready to read: the range, the reasons and what would help.",
+    "applicantGeneric": "Your application is ready to read: the range, the reasons and what would help.",
+    "officer": "{{count}} applications are waiting for your review.",
+    "officerNone": "No applications are waiting for review right now.",
+    "officerGeneric": "Your decision queue is ready.",
+    "researcher": "{{pass}} of {{total}} published claims are verified against the stored results.",
+    "researcherGeneric": "The model card, fairness audit and claims are ready.",
+    "speaking": "Speaking…",
+    "continue": "Continue"
+  },
+  "login": {
+    "welcome": "Welcome to CreditSetu",
+    "language": "Language",
+    "voice": "Greet me by voice",
+    "voiceHint": "A short spoken welcome in your language after you sign in.",
+    "chooseRole": "Choose a role",
+    "roleLede": "Each role sees only its own workspace, theme and controls. No live applicant data is used.",
+    "signInAs": "Sign in as",
+    "continue": "Continue",
+    "demo": "Demo access",
+    "blurbApplicant": "Own application, reasons and recourse",
+    "blurbOfficer": "Decision queue and audit trail",
+    "blurbResearcher": "Model card, fairness and claims"
+  },
+  "page": {
+    "errorTitle": "We could not load this page"
+  },
+  "theater": {
+    "title": "How this decision was made",
+    "lede": "Your signals, the model, the range and the reasons, from your recorded decision.",
+    "skip": "Skip",
+    "beatSignals": "Your signals",
+    "beatModel": "The model",
+    "beatRange": "Your range",
+    "summary": "{{n}} signals went into the model. It estimates a repayment range of about {{low}}% to {{high}}%. {{verdict}}",
+    "summaryNoRange": "{{n}} signals went into the model. There is no reliable range for this application yet."
+  },
+  "people": {
+    "title": "People like you",
+    "lede": "Each dot is an applicant whose inputs were similar to yours. The 5 closest are numbered.",
+    "ledeImprove": "Move a slider: your dot moves to where people with those inputs sit.",
+    "mapLabel": "Similarity map of {{n}} synthetic applicants with your position and your 5 closest neighbours",
+    "you": "You",
+    "listLabel": "Your 5 closest neighbours",
+    "neighbour": "Neighbour {{n}}",
+    "band": {
+      "approve": "Above the approval line",
+      "refer": "Reviewed by an officer",
+      "reject": "Below the review line"
+    },
+    "differs": "How neighbour {{n}} differs from you",
+    "youThem": "you {{you}} · them {{them}}",
+    "same": "Their inputs match yours closely.",
+    "hint": "Point at or select a neighbour to see how their inputs differ from yours.",
+    "note": "A similarity map, not a risk map: nearby means similar inputs, and distance is not a score. All applicants here are synthetic.",
+    "loading": "Loading the map…",
+    "error": "The map could not be loaded right now."
+  },
+  "improve": {
+    "title": "Improve",
+    "lede": "How far your estimate is from the approval line, and what would move it. Suggestions from the model, never promises.",
+    "gapTitle": "Gap to the approval line",
+    "gap": {
+      "gap": "About {{points}} points below the approval line",
+      "touching": "Your range touches a policy line, so an officer reviews it",
+      "past": "Your range sits past the approval line"
+    },
+    "gapNote": "Closing the gap would improve your estimate; it does not decide the outcome.",
+    "zone": "Too close to call",
+    "reviewLine": "Review line",
+    "approvalLine": "Approval line",
+    "ladderTitle": "Your goal ladder",
+    "whatifCompare": "Dashed: where your range would sit after these changes. Nothing is saved.",
+    "reset": "Reset",
+    "bridgePlanksLabel": "Bridge planks from recourse steps",
+    "planksCount": "{{n}} of {{total}} planks placed"
+  },
+  "consentPage": {
+    "title": "Consent & data",
+    "lede": "What you allow, where your data comes from, and everyone who has looked at your application.",
+    "choices": "Your choices",
+    "decisionDesc": "Your UPI, mobile recharge and GST data, for this application only.",
+    "withdrawNote": "Every change, including withdrawing, is recorded in the tamper-evident ledger. Withdrawing stops future use; it does not change a decision already made.",
+    "sources": "Where your data comes from",
+    "sourcesError": "Your data sources could not be loaded right now.",
+    "sourcesEmpty": "No data sources are connected to your application.",
+    "inUse": "In use",
+    "paused": "Paused",
+    "feeds": "Used for",
+    "retention": "Kept for",
+    "lastSync": "Last synced",
+    "keep": {
+      "year": "{{n}} year",
+      "years": "{{n}} years",
+      "month": "{{n}} month",
+      "months": "{{n}} months",
+      "day": "{{n}} day",
+      "days": "{{n}} days"
+    },
+    "timeline": "Who looked at your application",
+    "timelineError": "The timeline could not be loaded right now.",
+    "timelineEmpty": "Nothing has happened to your application yet."
+  },
+  "sources": {
+    "upi": {
+      "name": "UPI payments",
+      "purpose": "How often you pay and get paid digitally, and how steady the amounts are."
+    },
+    "recharge": {
+      "name": "Mobile recharges",
+      "purpose": "How regularly you recharge your phone."
+    },
+    "gst": {
+      "name": "GST returns",
+      "purpose": "How fast your stock sells and how long your business has run."
+    }
+  },
+  "timeline": {
+    "submitted": "You submitted your application",
+    "decisionRecorded": "The model recorded a decision: {{decision}}",
+    "override": "An officer changed the decision: {{decision}}",
+    "consent": "You updated your consent: data for decisions {{decision}}, human review {{review}}, research {{research}}",
+    "reviewRequest": "You asked for a person to review your decision",
+    "access": "An officer viewed your reasons",
+    "on": "on",
+    "off": "off",
+    "decision": {
+      "APPROVE": "above the approval line",
+      "REFER": "sent to an officer for review",
+      "REJECT": "below the review line"
+    }
+  },
+  "help": {
+    "title": "Help",
+    "lede": "Ask a person to review your decision, look up a word, or learn to use your voice.",
+    "reviewTitle": "Ask a person to review",
+    "reviewLede": "An officer will read your reasons and your note. Asking is recorded in the tamper-evident ledger, and it never counts against you.",
+    "messageLabel": "Anything the officer should know (optional)",
+    "messagePlaceholder": "For example: my GST filings for March were late because of a festival closure.",
+    "send": "Ask for a review",
+    "sending": "Sending…",
+    "sent": "Asked {{time}}. Recorded in the ledger; an officer will read your reasons.",
+    "failed": "Not sent: {{message}}",
+    "blocked": "A person can review only if you allow it. Turn on \"Allow a person to review\" first.",
+    "lastRequest": "You last asked for a review {{time}}.",
+    "voiceTitle": "Using your voice",
+    "voiceLede": "Say or type a command on Home. Every card also has Read aloud.",
+    "listenTip": "Read aloud speaks a card in your language, sentence by sentence.",
+    "tryOnHome": "Try it on Home",
+    "glossaryTitle": "Words we use",
+    "faqTitle": "Questions people ask"
+  },
+  "glossary": {
+    "range": {
+      "term": "Range",
+      "def": "Where your repayment likelihood most plausibly sits, for example about 71% to 78%. We never show one exact number."
+    },
+    "estimate": {
+      "term": "Estimate",
+      "def": "The model's best guess that a loan would be repaid on time."
+    },
+    "policyLine": {
+      "term": "Policy line",
+      "def": "A cut-off the lender sets: above the approval line is likely, below the review line is unlikely."
+    },
+    "tooClose": {
+      "term": "Too close to call",
+      "def": "When your range crosses a policy line, no verdict is shown and an officer reviews it."
+    },
+    "reasons": {
+      "term": "Reasons",
+      "def": "The inputs that helped or held back your estimate, in plain words."
+    },
+    "steps": {
+      "term": "Steps",
+      "def": "Realistic changes that would improve your estimate. Advice, not a promise."
+    },
+    "calibration": {
+      "term": "Calibration",
+      "def": "When the model says 70%, about 7 in 10 similar cases turned out that way."
+    },
+    "synthetic": {
+      "term": "Synthetic data",
+      "def": "Made-up data built to look like real patterns. No real person is shown here."
+    }
+  },
+  "faq": {
+    "range": {
+      "q": "Why do I see a range, not one number?",
+      "a": "No model can know one exact number for a person. A range is honest about that."
+    },
+    "promise": {
+      "q": "Does a good range mean I will get the loan?",
+      "a": "No. The range is guidance for the lender and for you; a decision also involves policy and, when it is close, a person."
+    },
+    "who": {
+      "q": "Who can see my data?",
+      "a": "Only the officers who review applications. Every time one opens your reasons, it appears on your Consent page."
+    },
+    "withdraw": {
+      "q": "How do I withdraw consent?",
+      "a": "Turn the switch off on the Consent page. It is recorded at once and stops future use of your data."
+    },
+    "person": {
+      "q": "Can I talk to a person?",
+      "a": "Yes. Use Ask a person to review on this page. An officer reads your reasons and your note."
+    },
+    "voice": {
+      "q": "Can I use the app without reading?",
+      "a": "Yes. Every card has Read aloud, and on Home you can speak commands in your language."
+    }
+  },
+  "wizard": {
+    "setup": "Applicant setup",
+    "progress": "Onboarding progress",
+    "stepOf": "Step {{n}} of {{total}}",
+    "step": {
+      "language": "Language",
+      "consent": "Consent",
+      "sources": "Data sources",
+      "result": "Result"
+    },
+    "title": {
+      "language": "Choose your language",
+      "consent": "What you consent to",
+      "sources": "Where your data comes from",
+      "result": "Your result preview"
+    },
+    "lede": {
+      "language": "Pick the language you want to use. Choosing one plays a short sample. You can change it later.",
+      "consent": "You stay in control. Turn off anything you are not comfortable with; you can change it later on the Consent page.",
+      "sources": "Only these sources feed the model for this application. Nothing else is read.",
+      "result": "This is your real decision, as a range. Your full reasons live on My result."
+    },
+    "read": "Read",
+    "listen": "Listen",
+    "speak": "Speak",
+    "choose": "Choose one language to continue.",
+    "selected": "Selected: {{lang}}",
+    "sample": "Hello! CreditSetu will read every page to you in English.",
+    "consentNeeded": "The first consent is needed to continue.",
+    "sourcesNote": "You can withdraw any consent on the Consent page. Withdrawing stops future use; it does not change a decision already made.",
+    "saved": "Your consent choices were recorded in the ledger.",
+    "saveFailed": "Your consent could not be recorded; set it again on the Consent page.",
+    "resultNote": "A preview of your real decision, not a credit offer. Synthetic data.",
+    "previewLater": "Your result will appear here once your application is scored.",
+    "back": "Back",
+    "continue": "Continue",
+    "finish": "Go to my home"
+  },
+  "platformNav": {
+    "registry": "Enterprise Registry",
+    "portfolio": "Loans & repayments",
+    "news": "Economic newsroom",
+    "chat": "Regulatory chat",
+    "passport": "Credit Passport",
+    "back": "← Back"
+  },
+  "platformText": {
+    "Portfolio and repayments": "Portfolio and repayments",
+    "Regulatory intelligence": "Regulatory intelligence",
+    "Register an enterprise": "Register an enterprise",
+    "Enterprise": "Enterprise",
+    "Economic newsroom": "Economic newsroom",
+    "Enterprise registry": "Enterprise registry",
+    "Passport verification code": "Passport verification code",
+    "Passport for": "Passport for",
+    "My application": "My application",
+    "Decision": "Decision",
+    "Model version": "Model version",
+    "Search records": "Search records",
+    "Columns": "Columns",
+    "Open": "Open",
+    "No records yet.": "No records yet.",
+    "Loading…": "Loading…",
+    "Save record": "Save record",
+    "Select…": "Select…",
+    "Your question": "Your question",
+    "Find evidence": "Find evidence",
+    "Loan accounts": "Loan accounts",
+    "Repayments": "Repayments",
+    "Source library": "Source library",
+    "Compare editions": "Compare editions"
+  },
+  "fairnessReceipt": {
+    "title": "Fairness receipt",
+    "notUsedHeading": "What we did not use",
+    "didNotUseSummary": "{{context}} (context only; never a model input). Gender, religion, caste and location of residence are never collected or used by the scoring model.",
+    "contextOnlyItem": "{{label}} (context only)",
+    "neverUsedItem": "No {{item}}",
+    "excluded": {
+      "gender": "gender",
+      "religion": "religion",
+      "caste": "caste",
+      "location of residence": "location of residence"
+    },
+    "auditRuleHeading": "Audit flag rule",
+    "auditRuleFallback": "Offline fairness audit flags disparity if |DP| or |EOD| exceeds 5 percentage points (95% CI excluding 0), or indirect under-scoring if CAL exceeds +1 percentage point above zero.",
+    "auditRuleSentence": "Offline fairness audit flags disparity if |DP| or |EOD| exceeds 5 percentage points (95% CI excluding 0), or indirect under-scoring if CAL exceeds +1 percentage point above zero."
+  },
+  "verifyPage": {
+    "openPublic": "Public verification page",
+    "scanQr": "Scan QR to verify this passport on the public ledger",
+    "backHome": "Back to CreditSetu",
+    "eyebrow": "Public Passport Verification",
+    "title": "Verify a Credit Passport",
+    "lede": "Matches a 64-character SHA-256 verification code against the score ledger and confirms hash-chain integrity with no PII.",
+    "inputLabel": "Verification code (64 hex characters)",
+    "inputPlaceholder": "Paste the 64-character SHA-256 verification code…",
+    "check": "Verify code",
+    "invalidTitle": "Invalid verification code format",
+    "invalidDesc": "Enter a complete 64-character hexadecimal SHA-256 passport code.",
+    "loadError": "Verification could not be completed.",
+    "tamperedTitle": "Tampered: hash chain verification failed",
+    "tamperedDesc": "The score ledger hash chain did not pass verification. Do not rely on this record as unaltered.",
+    "verifiedTitle": "Verified ledger record",
+    "verifiedDesc": "The SHA-256 code matches an intact ledger row with no PII exposed.",
+    "notFoundTitle": "No matching passport record",
+    "notFoundDesc": "No recorded decision matches this SHA-256 code.",
+    "ledgerStatus": "Ledger status",
+    "ledgerValid": "Ledger valid (intact hash chain)",
+    "ledgerTampered": "Tampered (chain break detected)",
+    "band": "Likelihood band",
+    "range": "95% Wilson range",
+    "modelVersion": "Model version",
+    "recordedAt": "Recorded (minute-rounded)",
+    "noPiiNote": "No personal details (no name, applicant ID, features, or exact score) are ever revealed by public verification."
+  },
+  "teachback": {
+    "title": "Quick understanding check",
+    "lede": "Two plain questions to confirm what your result means. Only anonymised correctness counts per language are stored.",
+    "q1": "1. Did the system approve you?",
+    "q1Options": {
+      "approved": "Yes, my estimate sits above the approval line (an officer still confirms).",
+      "review": "No, my range is close to the line so a loan officer reviews it.",
+      "below": "No, my estimate is below the review line right now."
+    },
+    "q2": "2. Do the 'What would help' steps guarantee loan approval?",
+    "q2Options": {
+      "estimate_only": "No — they would improve my estimate, never promise an outcome.",
+      "guaranteed": "Yes — completing those steps guarantees approval.",
+      "unsure": "I am not sure."
+    },
+    "submit": "Check understanding",
+    "saving": "Checking…",
+    "privacyNote": "Stored anonymised by language only — no identity attached.",
+    "allCorrect": "Clear understanding — both answers match what your result says.",
+    "needsClarification": "Let's clarify one point from your result:",
+    "q1Correct": "Question 1 is right.",
+    "q1Explain": {
+      "approved": "Your estimate currently sits above the approval line, though final lending checks stay with an officer.",
+      "review": "This decision is in the review band — an officer reads your reasons before anything is decided.",
+      "below": "This estimate currently sits below the review line; no automatic approval has happened."
+    },
+    "q2Correct": "Question 2 is right — suggested steps improve the estimate only.",
+    "q2Explain": "Suggested recourse steps show changes that would improve your estimate; they never guarantee a loan."
+  },
+  "copilot": {
+    "name": "Credit Assistant",
+    "aiLabel": "AI",
+    "modeLive": "Live AI",
+    "modeLite": "Lite mode",
+    "back": "Back",
+    "conversationsLabel": "Your conversations",
+    "newChat": "New chat",
+    "optInLabel": "Allow Credit Assistant",
+    "optInShort": "Assistant opt-in",
+    "optInDesc": "Let the assistant read your own application to explain results.",
+    "noHistory": "No saved conversations yet.",
+    "deleteChat": "Delete my chat",
+    "deleteAll": "Delete all chats",
+    "optedOutMessage": "Credit Assistant is paused because opt-in is switched off. Turn it on to ask questions about your application.",
+    "enableOptIn": "Turn on Credit Assistant",
+    "threadLabel": "Assistant conversation",
+    "welcome": "Ask about your likelihood range, the reasons behind it, what steps would improve your estimate, your consent, or your Credit Passport.",
+    "safetyNote": "Scoped only to your own application. Predictions are ranges — never promises.",
+    "you": "You",
+    "thinking": "Preparing verified answer…",
+    "sourcesLabel": "Sources",
+    "feedbackLabel": "Rate this reply",
+    "thumbsUp": "Helpful",
+    "thumbsDown": "Not helpful",
+    "suggestionsTitle": "Suggested questions",
+    "holdToTalk": "Hold to talk",
+    "releaseToSend": "Release to send speech",
+    "placeholder": "Ask about your range, reasons, steps, or terms…",
+    "send": "Send message",
+    "contextTitle": "Live application context",
+    "contextEmpty": "No scored decision linked yet.",
+    "quickResult": "Explain my result range",
+    "quickReasons": "Why did I get these reasons?",
+    "quickImprove": "What steps would improve my estimate?",
+    "quickConsent": "Show my Consent status"
+  }
+}

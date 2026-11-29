@@ -1,0 +1,26 @@
+name: assistant-live-evals
+
+on:
+  workflow_dispatch:
+    inputs:
+      model:
+        description: "Anthropic model id (defaults to Haiku)"
+        required: false
+        default: "claude-3-5-haiku-latest"
+
+jobs:
+  live-evals:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version-file: .python-version
+          cache: pip
+      - run: pip install -r requirements-dev.txt
+      - run: python -m src.cli train
+      - name: Run 60 scripted conversations against live Anthropic model
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          ANTHROPIC_MODEL: ${{ github.event.inputs.model }}
+        run: python -m src.assistant.evals --mode live

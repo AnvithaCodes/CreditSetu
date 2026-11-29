@@ -1,0 +1,58 @@
+import { existsSync } from "node:fs";
+import { defineConfig, devices } from "@playwright/test";
+
+// E2E_INTEGRATION=1 adds the "integration" project: the real FastAPI (scripts/e2e_server.py,
+// a fresh seeded database) serving the built dashboard on :8019 -- no stubs. Needs Python
+// with requirements.txt and a trained model (python -m src.cli train).
+const INTEGRATION = process.env.E2E_INTEGRATION === "1";
+const PYTHON =
+  process.env.E2E_PYTHON ??
+  (process.platform === "win32" && existsSync("../.venv/Scripts/python.exe") ? "../.venv/Scripts/python.exe" : "python");
+const previewServer = {
+  // The PRODUCTION build under `vite preview`, not the dev server: the dev server
+  // transforms modules on demand per page and, with parallel workers, page loads went
+  // from ~1s to tens of seconds (spurious timeouts). The build is also what users get
+  // (code-split LazyMotion, no dev-only overlay). Own port, so a running `vite dev` on
+  // 5173 is never reused by accident.
+  command: "npm run build && npx vite preview --port 4173 --strictPort",
+  url: "http://localhost:4173",
+  reuseExistingServer: !process.env.CI,
+  timeout: 180_000,
+};
+const apiServer = {
+  // Waits for the preview server (the build) before serving frontend/dist itself.
+  command: `${PYTHON} ../scripts/e2e_server.py --port 8019 --wait-for http://localhost:4173`,
+  url: "http://127.0.0.1:8019/api/health",
+  reuseExistingServer: false,
+  timeout: 420_000,
+};
+
+export default defineConfig({
+  testDir: "./tests/e2e",
+  timeout: 60_000,
+  expect: { timeout: 10_000 },
+  fullyParallel: true,
+  retries: 1,
+  // Element-screenshot baselines are per platform (font rendering differs) and
+  // only win32 baselines are committed. Elsewhere (e.g. Linux CI) pixel
+  // comparison is skipped; size / overflow / placement assertions still run.
+  // Commit `*-linux.png` baselines to enable it there too.
+  updateSnapshots: "missing",
+  ignoreSnapshots: process.platform !== "win32",
+  reporter: process.env.CI
+    ? [["github"], ["html", { open: "never" }]]
+    : [["list"], ["html", { open: "never" }]],
+  use: {
+    baseURL: process.env.E2E_BASE_URL ?? "http://localhost:4173",
+    viewport: { width: 1440, height: 900 },
+    trace: "retain-on-failure",
+    screenshot: "only-on-failure",
+  },
+  projects: [
+    { name: "chromium", testIgnore: /integration.spec.ts/, use: { ...devices["Desktop Chrome"] } },
+    ...(INTEGRATION
+      ? [{ name: "integration", testMatch: /integration.spec.ts/, use: { ...devices["Desktop Chrome"], baseURL: "http://127.0.0.1:8019" } }]
+      : []),
+  ],
+  webServer: process.env.E2E_BASE_URL ? undefined : INTEGRATION ? [previewServer, apiServer] : previewServer,
+});

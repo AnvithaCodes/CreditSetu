@@ -1,0 +1,439 @@
+{
+  "source": "OpenStreetMap contributors · Bengaluru central area",
+  "url": "https://api.openstreetmap.org/api/0.6/map?bbox=77.585,12.966,77.603,12.983",
+  "retrieved": "2026-11-27T08:23:09.544876+00:00",
+  "points": [
+    {
+      "id": "node/4299309955",
+      "name": "Amanath Co-op Bank Ltd",
+      "kind": "bank",
+      "latitude": 12.9825997,
+      "longitude": 77.6028514,
+      "url": "https://www.openstreetmap.org/node/4299309955"
+    },
+    {
+      "id": "node/1666861677",
+      "name": "Bank of Baroda",
+      "kind": "bank",
+      "latitude": 12.9668886,
+      "longitude": 77.5993311,
+      "url": "https://www.openstreetmap.org/node/1666861677"
+    },
+    {
+      "id": "node/4294824407",
+      "name": "Bank of Baroda",
+      "kind": "bank",
+      "latitude": 12.9812314,
+      "longitude": 77.6017194,
+      "url": "https://www.openstreetmap.org/node/4294824407"
+    },
+    {
+      "id": "node/11472722081",
+      "name": "Bank of Baroda",
+      "kind": "atm",
+      "latitude": 12.966939,
+      "longitude": 77.5992826,
+      "url": "https://www.openstreetmap.org/node/11472722081"
+    },
+    {
+      "id": "node/677286841",
+      "name": "Bank of India",
+      "kind": "bank",
+      "latitude": 12.9708631,
+      "longitude": 77.6010396,
+      "url": "https://www.openstreetmap.org/node/677286841"
+    },
+    {
+      "id": "node/3237630469",
+      "name": "Bharatiya Mahila Bank",
+      "kind": "atm",
+      "latitude": 12.9669535,
+      "longitude": 77.5869415,
+      "url": "https://www.openstreetmap.org/node/3237630469"
+    },
+    {
+      "id": "node/663317713",
+      "name": "Canara Bank",
+      "kind": "bank",
+      "latitude": 12.9681567,
+      "longitude": 77.5876645,
+      "url": "https://www.openstreetmap.org/node/663317713"
+    },
+    {
+      "id": "node/3654139977",
+      "name": "Canara Bank",
+      "kind": "atm",
+      "latitude": 12.9791721,
+      "longitude": 77.5934264,
+      "url": "https://www.openstreetmap.org/node/3654139977"
+    },
+    {
+      "id": "node/9214580913",
+      "name": "Canara Bank",
+      "kind": "atm",
+      "latitude": 12.9815652,
+      "longitude": 77.5974494,
+      "url": "https://www.openstreetmap.org/node/9214580913"
+    },
+    {
+      "id": "node/9540035598",
+      "name": "Canara Bank",
+      "kind": "bank",
+      "latitude": 12.970798,
+      "longitude": 77.5973193,
+      "url": "https://www.openstreetmap.org/node/9540035598"
+    },
+    {
+      "id": "node/3455201631",
+      "name": "Citibank",
+      "kind": "atm",
+      "latitude": 12.9718609,
+      "longitude": 77.5957304,
+      "url": "https://www.openstreetmap.org/node/3455201631"
+    },
+    {
+      "id": "node/663599410",
+      "name": "Corporation Bank",
+      "kind": "bank",
+      "latitude": 12.9723026,
+      "longitude": 77.5863596,
+      "url": "https://www.openstreetmap.org/node/663599410"
+    },
+    {
+      "id": "node/4843125823",
+      "name": "Corporation Bank",
+      "kind": "atm",
+      "latitude": 12.9679992,
+      "longitude": 77.6007868,
+      "url": "https://www.openstreetmap.org/node/4843125823"
+    },
+    {
+      "id": "node/663573140",
+      "name": "Dhanlaxmi Bank",
+      "kind": "bank",
+      "latitude": 12.9751175,
+      "longitude": 77.5976204,
+      "url": "https://www.openstreetmap.org/node/663573140"
+    },
+    {
+      "id": "node/4847287229",
+      "name": "Federal Bank",
+      "kind": "bank",
+      "latitude": 12.9707944,
+      "longitude": 77.6007269,
+      "url": "https://www.openstreetmap.org/node/4847287229"
+    },
+    {
+      "id": "node/10294519331",
+      "name": "Federal Bank",
+      "kind": "atm",
+      "latitude": 12.9708195,
+      "longitude": 77.600727,
+      "url": "https://www.openstreetmap.org/node/10294519331"
+    },
+    {
+      "id": "node/9796560886",
+      "name": "HDFC Bank",
+      "kind": "bank",
+      "latitude": 12.9821258,
+      "longitude": 77.5994678,
+      "url": "https://www.openstreetmap.org/node/9796560886"
+    },
+    {
+      "id": "node/9796560894",
+      "name": "HDFC Bank",
+      "kind": "bank",
+      "latitude": 12.9807928,
+      "longitude": 77.6013547,
+      "url": "https://www.openstreetmap.org/node/9796560894"
+    },
+    {
+      "id": "node/14232167236",
+      "name": "HDFC Bank",
+      "kind": "bank",
+      "latitude": 12.9723444,
+      "longitude": 77.586593,
+      "url": "https://www.openstreetmap.org/node/14232167236"
+    },
+    {
+      "id": "way/52060141",
+      "name": "HDFC Bank",
+      "kind": "bank",
+      "latitude": 12.97343064,
+      "longitude": 77.59550686,
+      "url": "https://www.openstreetmap.org/way/52060141"
+    },
+    {
+      "id": "node/677286839",
+      "name": "ICICI Bank",
+      "kind": "bank",
+      "latitude": 12.9706824,
+      "longitude": 77.599609,
+      "url": "https://www.openstreetmap.org/node/677286839"
+    },
+    {
+      "id": "node/3862107357",
+      "name": "ICICI Bank",
+      "kind": "bank",
+      "latitude": 12.9677866,
+      "longitude": 77.6002508,
+      "url": "https://www.openstreetmap.org/node/3862107357"
+    },
+    {
+      "id": "node/12526376818",
+      "name": "ICICI Bank",
+      "kind": "bank",
+      "latitude": 12.9705248,
+      "longitude": 77.5995858,
+      "url": "https://www.openstreetmap.org/node/12526376818"
+    },
+    {
+      "id": "node/4172589989",
+      "name": "India Post ATM",
+      "kind": "atm",
+      "latitude": 12.981434,
+      "longitude": 77.5957136,
+      "url": "https://www.openstreetmap.org/node/4172589989"
+    },
+    {
+      "id": "node/3862569635",
+      "name": "Indian Overseas Bank",
+      "kind": "bank",
+      "latitude": 12.9668801,
+      "longitude": 77.599278,
+      "url": "https://www.openstreetmap.org/node/3862569635"
+    },
+    {
+      "id": "node/4308197700",
+      "name": "Indian Overseas Bank",
+      "kind": "bank",
+      "latitude": 12.9802643,
+      "longitude": 77.6022173,
+      "url": "https://www.openstreetmap.org/node/4308197700"
+    },
+    {
+      "id": "node/4314374492",
+      "name": "Indian Overseas Bank",
+      "kind": "bank",
+      "latitude": 12.9800143,
+      "longitude": 77.6023523,
+      "url": "https://www.openstreetmap.org/node/4314374492"
+    },
+    {
+      "id": "node/9929991501",
+      "name": "Indian Overseas Bank",
+      "kind": "bank",
+      "latitude": 12.9826877,
+      "longitude": 77.5977753,
+      "url": "https://www.openstreetmap.org/node/9929991501"
+    },
+    {
+      "id": "node/11215576568",
+      "name": "IndusInd Bank",
+      "kind": "bank",
+      "latitude": 12.9751851,
+      "longitude": 77.6028219,
+      "url": "https://www.openstreetmap.org/node/11215576568"
+    },
+    {
+      "id": "node/663599408",
+      "name": "Karnataka Bank",
+      "kind": "atm",
+      "latitude": 12.9686616,
+      "longitude": 77.5875127,
+      "url": "https://www.openstreetmap.org/node/663599408"
+    },
+    {
+      "id": "node/3826353778",
+      "name": "Karnataka Bank",
+      "kind": "atm",
+      "latitude": 12.9666245,
+      "longitude": 77.5919645,
+      "url": "https://www.openstreetmap.org/node/3826353778"
+    },
+    {
+      "id": "node/9532858990",
+      "name": "Karnataka Bank",
+      "kind": "bank",
+      "latitude": 12.9689056,
+      "longitude": 77.6002859,
+      "url": "https://www.openstreetmap.org/node/9532858990"
+    },
+    {
+      "id": "node/4308225753",
+      "name": "Karnataka State Co-operative Apex Bank Ltd",
+      "kind": "bank",
+      "latitude": 12.9824437,
+      "longitude": 77.6021511,
+      "url": "https://www.openstreetmap.org/node/4308225753"
+    },
+    {
+      "id": "node/661983042",
+      "name": "Kotak Mahindra Bank",
+      "kind": "bank",
+      "latitude": 12.9762175,
+      "longitude": 77.5993135,
+      "url": "https://www.openstreetmap.org/node/661983042"
+    },
+    {
+      "id": "node/9796560877",
+      "name": "Kotak Mahindra Bank",
+      "kind": "bank",
+      "latitude": 12.9822329,
+      "longitude": 77.599225,
+      "url": "https://www.openstreetmap.org/node/9796560877"
+    },
+    {
+      "id": "node/4295493029",
+      "name": "Lakshmi Vilasa Bank Ltd",
+      "kind": "atm",
+      "latitude": 12.9811084,
+      "longitude": 77.6014285,
+      "url": "https://www.openstreetmap.org/node/4295493029"
+    },
+    {
+      "id": "node/3237634150",
+      "name": "Punjab National Bank",
+      "kind": "atm",
+      "latitude": 12.9673021,
+      "longitude": 77.5871125,
+      "url": "https://www.openstreetmap.org/node/3237634150"
+    },
+    {
+      "id": "node/3237635590",
+      "name": "Punjab National Bank",
+      "kind": "bank",
+      "latitude": 12.9672272,
+      "longitude": 77.5871401,
+      "url": "https://www.openstreetmap.org/node/3237635590"
+    },
+    {
+      "id": "node/3406380502",
+      "name": "Punjab National Bank",
+      "kind": "bank",
+      "latitude": 12.967159,
+      "longitude": 77.5891728,
+      "url": "https://www.openstreetmap.org/node/3406380502"
+    },
+    {
+      "id": "node/4847297822",
+      "name": "RBL Bank",
+      "kind": "bank",
+      "latitude": 12.9683717,
+      "longitude": 77.6016294,
+      "url": "https://www.openstreetmap.org/node/4847297822"
+    },
+    {
+      "id": "node/7292436108",
+      "name": "South Indian Bank",
+      "kind": "atm",
+      "latitude": 12.9713364,
+      "longitude": 77.5867555,
+      "url": "https://www.openstreetmap.org/node/7292436108"
+    },
+    {
+      "id": "node/4151360962",
+      "name": "State Bank ATM",
+      "kind": "atm",
+      "latitude": 12.9664471,
+      "longitude": 77.5945707,
+      "url": "https://www.openstreetmap.org/node/4151360962"
+    },
+    {
+      "id": "node/661983031",
+      "name": "State Bank of India",
+      "kind": "bank",
+      "latitude": 12.9819402,
+      "longitude": 77.5955017,
+      "url": "https://www.openstreetmap.org/node/661983031"
+    },
+    {
+      "id": "node/663317714",
+      "name": "State Bank of India",
+      "kind": "bank",
+      "latitude": 12.9681499,
+      "longitude": 77.5880527,
+      "url": "https://www.openstreetmap.org/node/663317714"
+    },
+    {
+      "id": "node/2120456105",
+      "name": "State Bank of India",
+      "kind": "atm",
+      "latitude": 12.9679017,
+      "longitude": 77.5851515,
+      "url": "https://www.openstreetmap.org/node/2120456105"
+    },
+    {
+      "id": "node/3761265943",
+      "name": "State Bank of India",
+      "kind": "bank",
+      "latitude": 12.9782832,
+      "longitude": 77.5879912,
+      "url": "https://www.openstreetmap.org/node/3761265943"
+    },
+    {
+      "id": "node/7160302091",
+      "name": "State Bank of India",
+      "kind": "atm",
+      "latitude": 12.9774664,
+      "longitude": 77.5918137,
+      "url": "https://www.openstreetmap.org/node/7160302091"
+    },
+    {
+      "id": "node/12019980191",
+      "name": "State Bank of India",
+      "kind": "atm",
+      "latitude": 12.9808365,
+      "longitude": 77.5981459,
+      "url": "https://www.openstreetmap.org/node/12019980191"
+    },
+    {
+      "id": "node/12538080968",
+      "name": "State Bank of India",
+      "kind": "bank",
+      "latitude": 12.9669795,
+      "longitude": 77.5868791,
+      "url": "https://www.openstreetmap.org/node/12538080968"
+    },
+    {
+      "id": "node/3761261085",
+      "name": "Syndicate Bank",
+      "kind": "bank",
+      "latitude": 12.9775007,
+      "longitude": 77.5883584,
+      "url": "https://www.openstreetmap.org/node/3761261085"
+    },
+    {
+      "id": "node/4847294837",
+      "name": "Union bank",
+      "kind": "atm",
+      "latitude": 12.9686496,
+      "longitude": 77.6002531,
+      "url": "https://www.openstreetmap.org/node/4847294837"
+    },
+    {
+      "id": "node/3760645311",
+      "name": "Union Bank of India",
+      "kind": "bank",
+      "latitude": 12.9761842,
+      "longitude": 77.602631,
+      "url": "https://www.openstreetmap.org/node/3760645311"
+    },
+    {
+      "id": "node/12117975284",
+      "name": "Union Bank of India",
+      "kind": "bank",
+      "latitude": 12.9759215,
+      "longitude": 77.6026191,
+      "url": "https://www.openstreetmap.org/node/12117975284"
+    },
+    {
+      "id": "node/663592955",
+      "name": "Yes Bank",
+      "kind": "bank",
+      "latitude": 12.9756522,
+      "longitude": 77.597345,
+      "url": "https://www.openstreetmap.org/node/663592955"
+    }
+  ]
+}
