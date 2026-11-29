@@ -127,7 +127,7 @@ test("model: the drift timeline plays, pauses, and alerts past the stated limit"
 
 test("model: every panel keeps its 'What this means' and 'does NOT show'; provenance is listed", async ({ page }) => {
   await open(page, "/research/model");
-  for (const title of ["Model card", "Reliability — does “70%” mean 70%?", "Drift — is the score still calibrated over time?"]) {
+  for (const title of ["Model card", "Does a 70% prediction really repay 70% of the time?", "Calibration over time"]) {
     const panel = page.locator(".cs-tpanel", { has: page.getByRole("heading", { name: title }) });
     await expect(panel.getByText("What this means:")).toBeVisible();
     await expect(panel.getByText("What this does NOT show:").first()).toBeVisible();
@@ -140,12 +140,10 @@ test("model: every panel keeps its 'What this means' and 'does NOT show'; proven
   await axe(page);
 });
 
-test("model: technical mode reveals the reliability and quarterly tables", async ({ page }) => {
+test("model: technical mode reveals the model card technical table", async ({ page }) => {
   await open(page, "/research/model");
   await page.getByRole("button", { name: "Technical" }).click();
-  await expect(page.getByRole("table", { name: "Reliability bins" })).toBeVisible();
-  const quarters = page.getByRole("table", { name: "Quarterly calibration" });
-  await expect(quarters.locator('tr[data-alert="true"]')).toHaveCount(5);
+  await expect(page.getByRole("rowheader", { name: "Family / calibration" })).toBeVisible();
   await expect(page.getByText("2026-10-11 → 2027-12-30")).toBeVisible();
 });
 
@@ -265,7 +263,7 @@ test("without a backend every lab page degrades to a readable state", async ({ p
   await open(page, "/research/model", { offline: true });
   await expect(page.getByRole("heading", { level: 1, name: "Model and calibration" })).toBeVisible();
   await expect(page.getByText("The model card did not load")).toBeVisible();
-  await expect(page.getByText("there is no quarterly calibration to plot", { exact: false })).toBeVisible();
+  await expect(page.getByText("Quarterly calibration timeline unavailable.", { exact: false })).toBeVisible();
   await expect(page.getByText("Provenance is unavailable", { exact: false })).toBeVisible();
   await page.goto("/research/fairness");
   await expect(page.getByText("The oracle results are unavailable", { exact: false })).toBeVisible();

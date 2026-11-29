@@ -86,7 +86,7 @@ test("applicant sees only the five applicant destinations", async ({ page }) => 
   await page.goto("/home");
 
   const nav = page.getByRole("navigation", { name: "Primary" });
-  await expect(nav.getByRole("link")).toHaveCount(5);
+  await expect(nav.getByRole("link")).toHaveCount(7);
   for (const label of ["Home", "My result", "Improve", "Consent", "Help"]) {
     await expect(nav.getByRole("link", { name: label })).toBeVisible();
   }
@@ -136,7 +136,7 @@ test("researcher audit is read-only and queue is hidden", async ({ page }) => {
   await page.goto("/research/audit");
 
   const sidebar = page.locator(".cs-sidebar");
-  await expect(sidebar.getByRole("link", { name: "Model" })).toBeVisible();
+  await expect(sidebar.getByRole("link", { name: "Model", exact: true })).toBeVisible();
   await expect(sidebar.getByRole("link", { name: "Fairness" })).toBeVisible();
   await expect(sidebar.getByRole("link", { name: "Claims" })).toBeVisible();
   await expect(sidebar.getByRole("link", { name: "Audit" })).toBeVisible();

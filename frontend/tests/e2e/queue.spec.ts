@@ -232,7 +232,7 @@ test("rows are refer-first and selecting one opens the case inline beside the qu
   const pane = page.locator(".cs-case");
   await expect(pane).toBeVisible();
   await expect(pane.getByText("Case #000009")).toBeVisible();
-  await expect(pane.getByText("DEMO-DASH")).toBeVisible();
+  await expect(pane.getByRole("heading", { name: "DEMO-DASH" })).toBeVisible();
 
   // Inline, not a drawer: the queue is still on screen and no overlay exists.
   await expect(page.locator(".cs-queue__list")).toBeVisible();

@@ -39,8 +39,8 @@ test("A4 (Bridge Builder, Fairness Receipt, Public /verify/:code, Teach-back) & 
   await teachbackCard.getByRole("button", { name: /Check understanding/i }).click();
   await expect(teachbackCard.locator(".cs-teachback__feedback")).toBeVisible();
 
-  // Clicking Credit Assistant opens full-tab /copilot workspace with a Back option
-  const fab = page.getByRole("button", { name: "Credit Assistant" });
+  // Clicking Regulatory chat opens full-tab /copilot workspace with a Back option
+  const fab = page.getByRole("button", { name: "Regulatory chat" });
   await expect(fab).toBeVisible();
   await fab.click();
   await expect(page).toHaveURL(/\/copilot$/);

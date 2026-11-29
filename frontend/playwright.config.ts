@@ -14,7 +14,7 @@ const previewServer = {
   // from ~1s to tens of seconds (spurious timeouts). The build is also what users get
   // (code-split LazyMotion, no dev-only overlay). Own port, so a running `vite dev` on
   // 5173 is never reused by accident.
-  command: "npm run build && npx vite preview --port 4173 --strictPort",
+  command: process.env.E2E_SKIP_BUILD === "1" ? "npx vite preview --port 4173 --strictPort" : "npm run build && npx vite preview --port 4173 --strictPort",
   url: "http://localhost:4173",
   reuseExistingServer: !process.env.CI,
   timeout: 180_000,
@@ -32,6 +32,7 @@ export default defineConfig({
   timeout: 60_000,
   expect: { timeout: 10_000 },
   fullyParallel: true,
+  workers: process.env.CI ? 2 : undefined,
   retries: 1,
   // Element-screenshot baselines are per platform (font rendering differs) and
   // only win32 baselines are committed. Elsewhere (e.g. Linux CI) pixel
