@@ -28,6 +28,7 @@ import { CardListen } from "../components/applicant/CardListen";
 import { VoiceCommands } from "../components/applicant/VoiceCommands";
 import { useAuth } from "../auth";
 import { Crossfade, isMotionReduced, Reveal, SharedElement, Stagger } from "../motion";
+import { prefetchResult } from "../routes";
 import { cacheApplication } from "../lib/myApplication";
 import { useTranslation } from "react-i18next";
 import i18n, { LANGUAGES, type LangCode } from "../i18n";
@@ -135,6 +136,9 @@ function writeTourSeen(): void {
  * 95% Wilson range — and it never promises an outcome.
  */
 export function ApplicantHome() {
+  useEffect(() => {
+    prefetchResult();
+  }, []);
   const { t } = useTranslation();
   const { session } = useAuth();
   const navigate = useNavigate();
