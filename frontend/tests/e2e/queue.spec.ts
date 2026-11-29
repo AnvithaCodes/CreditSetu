@@ -143,7 +143,7 @@ async function stubApi(page: Page, state: StubState) {
       return;
     }
 
-    await route.continue();
+    await route.fallback();
   });
 }
 

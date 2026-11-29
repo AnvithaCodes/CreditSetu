@@ -3,9 +3,8 @@ import { RouteBoundary } from "./components/chrome/Resilience";
 
 /**
  * Route code-splitting. The public landing and /login are in the entry chunk (they are the
- * first paint, LCP); every signed-in page loads on demand and is prefetched while the browser
- * is idle, so moving from /login into the app (and between app pages, e.g. the shared gauge
- * hop /home -> /result) never waits on the network.
+ * first paint, LCP). Signed-in pages load on demand. Warm the result route on navigation
+ * intent, so the shared gauge can transition without loading unrelated workspaces.
  */
 const LOADERS = {
   AppShell: () => import("./components/chrome/AppShell"),
@@ -41,7 +40,7 @@ type Name = keyof typeof LOADERS;
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type AnyComponent = ComponentType<any>;
 
-const preloads: Array<() => Promise<unknown>> = [];
+const preloads: Partial<Record<Name, () => Promise<unknown>>> = {};
 
 /**
  * A route component that suspends only until its chunk has loaded *once*. React.lazy alone
@@ -56,7 +55,7 @@ function named<N extends Name>(name: N) {
       loaded = (mod as unknown as Record<N, AnyComponent>)[name];
       return loaded;
     });
-  preloads.push(load);
+  preloads[name] = load;
   const Lazy = lazy(async () => ({ default: await load() }));
   function RouteComponent(props: Record<string, unknown>) {
     const Component = loaded;
@@ -91,19 +90,8 @@ export const ClaimsPage = named("ClaimsPage");
 export const DesignPage = named("DesignPage");
 export const MotionPage = named("MotionPage");
 
-let prefetched = false;
-
-/** Fetch every route chunk once the browser is idle (no-op after the first call). */
-export function prefetchRoutes(): void {
-  if (prefetched || typeof window === "undefined") return;
-  prefetched = true;
-  const run = () => {
-    for (const load of preloads) void load().catch(() => undefined);
-  };
-  const idle = (window as unknown as { requestIdleCallback?: (cb: () => void, o?: { timeout: number }) => number })
-    .requestIdleCallback;
-  if (idle) idle(run, { timeout: 2000 });
-  else window.setTimeout(run, 1200);
+export function prefetchResult(): void {
+  void preloads.ResultPage?.().catch(() => undefined);
 }
 
 /** Whole-screen fallback while the app chrome itself loads (blank page background). */

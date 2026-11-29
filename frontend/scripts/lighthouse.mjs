@@ -32,23 +32,22 @@ const CATEGORIES = ["performance", "accessibility", "best-practices"];
 
 const MEASURE_TIMEOUT_MS = 90_000;
 const profile = mkdtempSync(join(tmpdir(), "cs-lh-"));
-let context = await chromium.launchPersistentContext(profile, {
+const launchOptions = {
   headless: true,
+  channel: process.env.LH_BROWSER_CHANNEL,
   args: [`--remote-debugging-port=${PORT}`],
-});
+};
+let context = await chromium.launchPersistentContext(profile, launchOptions);
 
 async function resetContext() {
   await context.close().catch(() => undefined);
-  context = await chromium.launchPersistentContext(profile, {
-    headless: true,
-    args: [`--remote-debugging-port=${PORT}`],
-  });
+  context = await chromium.launchPersistentContext(profile, launchOptions);
 }
 
 /** Sign in as the page's demo user (or sign out) in a throwaway tab. */
 async function prepareSession(persona) {
   const tab = await context.newPage();
-  await tab.goto(`${BASE}/demo`);
+  await tab.goto(`${BASE}/api/health`);
   const ok = await tab.evaluate(async (who) => {
     localStorage.clear();
     localStorage.setItem("creditsetu-tour", "1");
@@ -89,8 +88,9 @@ async function measure(path, formFactor) {
 /** On a busy runner Lighthouse occasionally fails to attach or navigate and returns a report
  *  with no audits at all. That is a measurement failure, not a slow page, so retry once
  *  (the same policy Playwright applies to a flaky test) and name the reason if it recurs. */
-function measurementError(lhr) {
+function measurementError(lhr, path) {
   if (lhr.runtimeError) return `${lhr.runtimeError.code}: ${lhr.runtimeError.message}`;
+  if (lhr.finalDisplayedUrl && new URL(lhr.finalDisplayedUrl).pathname !== path) return `audited ${new URL(lhr.finalDisplayedUrl).pathname} instead of ${path}`;
   if (!lhr.categories || Object.keys(lhr.audits ?? {}).length === 0) return "no audits were produced";
   return null;
 }
@@ -98,7 +98,7 @@ function measurementError(lhr) {
 async function measureOnce(path, formFactor) {
   try {
     const lhr = await measure(path, formFactor);
-    return { lhr, problem: measurementError(lhr) };
+    return { lhr, problem: measurementError(lhr, path) };
   } catch (err) {
     return { lhr: {}, problem: err instanceof Error ? err.message : String(err) };
   }

@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from "react";
+import { useState, type FormEvent } from "react";
 import { Link, Navigate, useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { ArrowRight } from "lucide-react";
@@ -6,7 +6,6 @@ import { useAuth } from "../auth";
 import { Button, Switch } from "../components/ui";
 import { greetingVoiceOn, requestGreeting, setGreetingVoice } from "../brand/Greeting";
 import { languageTag, LANGUAGES, type LangCode } from "../i18n";
-import { prefetchRoutes } from "../routes";
 import { AuthLayout, destinationFor, errorText, FormError } from "./auth/AuthLayout";
 
 export function rememberLanguage(code: string): void {
@@ -32,8 +31,6 @@ export function LoginPage() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [voice, setVoice] = useState(greetingVoiceOn);
-  // Signing in is the next step from here: fetch the app's route chunks while idle.
-  useEffect(() => prefetchRoutes(), []);
 
   if (status === "ready" && session && !busy) return <Navigate to={destinationFor(session)} replace />;
 

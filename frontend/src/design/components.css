@@ -48,7 +48,7 @@
 
 .cs-btn--primary:hover:not(:disabled),
 .cs-btn--primary:focus-visible {
-  background: color-mix(in srgb, var(--accent) 88%, var(--ink));
+  filter: brightness(1.06);
   /* Night resolves --primary-glow to a 24px accent glow; day is transparent. */
   box-shadow: var(--primary-glow);
 }

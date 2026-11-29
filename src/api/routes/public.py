@@ -57,8 +57,16 @@ def _sample_passport(svc: ScoringService) -> dict | None:
     samples = svc.bundle.samples or []
     if not samples:
         return None
-    scored = [(s, svc.score(dict(s["features"]), with_stability=False)) for s in samples]
-    sample, result = next(((s, r) for s, r in scored if r["decision"] == "REFER"), scored[0])
+    # The public card consumes only the calibrated probability and decision. Avoid
+    # explainability and counterfactual search on a visitor's first landing request.
+    sample = samples[0]
+    result = svc.decide(sample["features"])
+    if result["decision"] != "REFER":
+        for candidate in samples[1:]:
+            decision = svc.decide(candidate["features"])
+            if decision["decision"] == "REFER":
+                sample, result = candidate, decision
+                break
     bins = (svc.model_card().get("reliability") or {}).get("bins") or []
     if not bins:
         return None

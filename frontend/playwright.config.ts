@@ -1,4 +1,5 @@
 import { existsSync } from "node:fs";
+import { resolve } from "node:path";
 import { defineConfig, devices } from "@playwright/test";
 
 // E2E_INTEGRATION=1 adds the "integration" project: the real FastAPI (scripts/e2e_server.py,
@@ -7,7 +8,7 @@ import { defineConfig, devices } from "@playwright/test";
 const INTEGRATION = process.env.E2E_INTEGRATION === "1";
 const PYTHON =
   process.env.E2E_PYTHON ??
-  (process.platform === "win32" && existsSync("../.venv/Scripts/python.exe") ? "../.venv/Scripts/python.exe" : "python");
+  (process.platform === "win32" && existsSync("../.venv/Scripts/python.exe") ? resolve("../.venv/Scripts/python.exe") : "python");
 const previewServer = {
   // The PRODUCTION build under `vite preview`, not the dev server: the dev server
   // transforms modules on demand per page and, with parallel workers, page loads went
@@ -21,7 +22,7 @@ const previewServer = {
 };
 const apiServer = {
   // Waits for the preview server (the build) before serving frontend/dist itself.
-  command: `${PYTHON} ../scripts/e2e_server.py --port 8019 --wait-for http://localhost:4173`,
+  command: `"${PYTHON}" ../scripts/e2e_server.py --port 8019 --wait-for http://localhost:4173`,
   url: "http://127.0.0.1:8019/api/health",
   reuseExistingServer: false,
   timeout: 420_000,

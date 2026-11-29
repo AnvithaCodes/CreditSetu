@@ -120,10 +120,8 @@ def test_offline_lite_mode_sse_cards_sources_language_and_review(client, bundle,
     prev = llm_mod._override_client
     try:
         llm_mod.set_llm_client(None)
-        # Ensure no API key active
-        old_key = None
-        import os
-        old_key = os.environ.pop("ANTHROPIC_API_KEY", None)
+        monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
+        monkeypatch.delenv("GEMINI_API_KEY", raising=False)
 
         # Result query -> SSE stream + gauge card + sources chip
         r = client.post("/api/assistant/chat", json={"message": "Explain my result range", "language": "en"})
@@ -168,12 +166,11 @@ def test_offline_lite_mode_sse_cards_sources_language_and_review(client, bundle,
         assert client.get(f"/api/assistant/conversations/{conv_id}").status_code == 404
     finally:
         llm_mod.set_llm_client(prev)
-        if old_key is not None:
-            import os
-            os.environ["ANTHROPIC_API_KEY"] = old_key
 
 
 def test_safety_opt_in_rate_limit_and_cross_user_isolation(client, bundle, monkeypatch):
+    monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
+    monkeypatch.delenv("GEMINI_API_KEY", raising=False)
     rate_limiter.reset()
     _seed_app(client, bundle, key="applicant", reference="USER-ONE")
     _seed_app(client, bundle, key="applicant2", reference="USER-TWO-PRIVATE")
@@ -209,7 +206,9 @@ def test_safety_opt_in_rate_limit_and_cross_user_isolation(client, bundle, monke
     assert client.post("/api/assistant/chat", json={"message": "My steps?", "language": "en"}).status_code == 429
 
 
-def test_officer_case_copilot_is_role_scoped_ai_drafted_and_never_auto_submitted(client, bundle):
+def test_officer_case_copilot_is_role_scoped_ai_drafted_and_never_auto_submitted(client, bundle, monkeypatch):
+    monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
+    monkeypatch.delenv("GEMINI_API_KEY", raising=False)
     aid = _seed_app(client, bundle, key="applicant", reference="CASE-OFFICER-TEST")
 
     # Applicant and researcher get 403

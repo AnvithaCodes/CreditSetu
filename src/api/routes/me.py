@@ -70,17 +70,21 @@ def record_access(applicant_id: str, req: AccessIn, user: User = Depends(require
             responses=ME_RESPONSES)
 def my_timeline(user: User = Depends(require("applicant")), db: Session = Depends(get_db)):
     a = my_applicant(db, user)
-    items = [{"at": a.created_at, "kind": "submitted", "by": "you", "detail": {}}]
-    items += [{"at": s.scored_at, "kind": "decision", "by": "model",
-               "detail": {"decision": s.decision, "model_version": s.model_version}} for s in a.score_logs]
-    items += [{"at": e.created_at, "kind": "override", "by": "officer", "detail": {"decision": e.decision}}
-              for e in a.audit_events if e.kind == "override"]
-    items += [{"at": c.created_at, "kind": "consent", "by": "you",
-               "detail": {"decision": c.decision, "human_review": c.human_review, "research": c.research}}
-              for c in a.consent_events]
-    items += [{"at": e.created_at, "kind": e.kind, "by": "you" if e.kind == "review_request" else "officer",
-               "detail": dict(e.detail or {})} for e in a.case_events]
-    return sorted(items, key=lambda item: item["at"], reverse=True)
+    ranked = [
+        (0, {"at": a.created_at, "kind": "submitted", "by": "you", "detail": {}}),
+        *((1, {"at": c.created_at, "kind": "consent", "by": "you",
+               "detail": {"decision": c.decision, "human_review": c.human_review, "research": c.research}})
+          for c in a.consent_events),
+        *((2, {"at": s.scored_at, "kind": "decision", "by": "model",
+               "detail": {"decision": s.decision, "model_version": s.model_version}})
+          for s in a.score_logs),
+        *((3, {"at": e.created_at, "kind": "override", "by": "officer", "detail": {"decision": e.decision}})
+          for e in a.audit_events if e.kind == "override"),
+        *((4, {"at": e.created_at, "kind": e.kind, "by": "you" if e.kind == "review_request" else "officer",
+               "detail": dict(e.detail or {})})
+          for e in a.case_events),
+    ]
+    return [item for _, item in sorted(ranked, key=lambda pair: (pair[1]["at"], pair[0]), reverse=True)]
 
 
 @router.get("/me/data-sources", response_model=list[DataSourceOut],

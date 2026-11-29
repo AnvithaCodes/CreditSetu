@@ -11,6 +11,7 @@ from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
@@ -41,6 +42,21 @@ async def lifespan(app: FastAPI):
         await simulator.stop()        # never leave the demo simulator running past shutdown
 
 
+class _StreamSafeGZipMiddleware(GZipMiddleware):
+    """Compress HTML, CSS, JS and JSON without buffering SSE event streams."""
+
+    async def __call__(self, scope, receive, send):
+        if scope["type"] == "http":
+            headers = dict(scope.get("headers") or ())
+            accept = headers.get(b"accept", b"").decode("latin-1")
+            path = scope.get("path", "")
+            if "text/event-stream" in accept or path.startswith(
+                ("/api/public/stream", "/api/stream/", "/api/assistant/chat")
+            ):
+                return await self.app(scope, receive, send)
+        return await super().__call__(scope, receive, send)
+
+
 app = FastAPI(title="CreditSetu API", version="2.0",
               description="Calibrated, explainable alternative-credit decision support "
                           "(research prototype on synthetic data).", lifespan=lifespan)
@@ -48,6 +64,7 @@ app.add_middleware(demo.ReadOnlyMiddleware)
 app.add_middleware(demo.RateLimitMiddleware)      # outermost after CORS: limits every /api call
 app.add_middleware(CORSMiddleware, allow_origins=config.CORS_ORIGINS,
                    allow_methods=["*"], allow_headers=["*"])
+app.add_middleware(_StreamSafeGZipMiddleware, minimum_size=500)
 # Every /api route needs a signed-in account (cookie session), except: /api/health, the
 # sign-in endpoints (/api/auth/*), public passport verification (/api/verify/{code}) and the
 # public landing facts (/api/public/landing). Roles and ownership are checked per route

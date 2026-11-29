@@ -11,6 +11,9 @@ import { formatFeature } from "../api";
 import type { PictogramName } from "../design/pictograms";
 import { overlapsThreshold, type EstimateRange } from "./stats";
 
+/** Shared layout ID for the Home and Result gauges. */
+export const APPLICANT_GAUGE = "applicant-gauge";
+
 export type Verdict = "too-close" | "above-line" | "in-band" | "below-line" | "unavailable";
 
 /**

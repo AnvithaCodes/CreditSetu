@@ -101,7 +101,7 @@ export function ModelPage() {
                 </Stagger.Item>
                 <Stagger.Item>
                   <Section title="Calibration over time" sub="Drift monitoring">
-                    {drift ? (
+                    {drift.quarters.length > 0 ? (
                       <>
                         <DriftTimeline quarters={drift.quarters} limit={drift.limit} />
                         <Means>Tracks mean predicted probability minus observed repayment rate across quarters (limit {drift.limit !== null ? `±${(drift.limit * 100).toFixed(0)} pts` : "n/a"}).</Means>

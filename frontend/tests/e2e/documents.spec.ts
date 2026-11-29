@@ -58,7 +58,7 @@ async function stubDocuments(page: Page) {
       await route.fulfill({ json: MODEL_CARD });
       return;
     }
-    await route.continue();
+    await route.fallback();
   });
 }
 

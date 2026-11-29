@@ -144,7 +144,7 @@ async function stubApi(page: Page, stub: Stub = {}) {
       return;
     }
 
-    await route.continue();
+    await route.fallback();
   });
 }
 

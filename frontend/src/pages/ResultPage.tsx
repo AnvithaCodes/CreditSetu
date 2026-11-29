@@ -5,7 +5,7 @@ import { ArrowLeft, ArrowRight, BadgeCheck, RotateCcw } from "lucide-react";
 import { api, ApiError } from "../api";
 import { useAuth } from "../auth";
 import { BandGauge, Button, EmptyState, Pill, Skeleton } from "../components/ui";
-import { reasonText, VERDICT_LABEL, VERDICT_SUMMARY, verdictFor } from "../lib/dashboard";
+import { APPLICANT_GAUGE, reasonText, VERDICT_LABEL, VERDICT_SUMMARY, verdictFor } from "../lib/dashboard";
 import { readAlong } from "../lib/speech";
 import { CardListen } from "../components/applicant/CardListen";
 import { ConstellationMap } from "../components/applicant/ConstellationMap";
@@ -18,9 +18,6 @@ import { estimateRange } from "../lib/stats";
 import { cameFrom, Crossfade, SharedElement, Stagger } from "../motion";
 
 type Phase = "loading" | "ready" | "empty" | "unlinked" | "error";
-
-/** Layout id shared with the hero gauge on /home (src/pages/ApplicantHome.tsx). */
-export const APPLICANT_GAUGE = "applicant-gauge";
 
 /**
  * "My result": the honest range on the gauge, what it means, and the three strongest

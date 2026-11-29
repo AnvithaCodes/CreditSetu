@@ -22,7 +22,7 @@ test("A4 (Bridge Builder, Fairness Receipt, Public /verify/:code, Teach-back) & 
   await page.getByRole("button", { name: /Asha Verma/ }).click();
   await expect(page).toHaveURL(/\/(home|welcome)$/);
 
-  // 2) /result: Fairness Receipt + Teach-back + Floating Copilot Launcher & Drawer
+  // 2) /result: Fairness Receipt, Teach-back and the full-page assistant launcher
   await page.goto("/result");
   await expect(page.getByText("Fairness receipt")).toBeVisible();
   await expect(page.getByText(/Applicant age/i).first()).toBeVisible();
@@ -44,6 +44,10 @@ test("A4 (Bridge Builder, Fairness Receipt, Public /verify/:code, Teach-back) & 
   await expect(fab).toBeVisible();
   await fab.click();
   await expect(page).toHaveURL(/\/copilot$/);
+  await expect(page.getByRole("heading", { name: "Regulatory chat" })).toBeVisible();
+  await page.getByRole("button", { name: "Source library" }).click();
+  await expect(page.getByRole("heading", { name: "Official source library" })).toBeVisible();
+  await page.getByRole("button", { name: "Application assistant" }).click();
   await expect(page.locator(".cs-copilot-page .cs-copilot--workspace")).toBeVisible();
   await page.getByRole("button", { name: /^Back$/i }).click();
   await expect(page).toHaveURL(/\/result$/);
@@ -82,8 +86,10 @@ test("A4 (Bridge Builder, Fairness Receipt, Public /verify/:code, Teach-back) & 
   await page.goto(`/verify/${"0".repeat(64)}`);
   await expect(page.locator('[data-verify-status="not_found"]')).toBeVisible();
 
-  // 5) /help: Three-pane Setu Copilot workspace + streaming SSE + Sources + thumbs feedback + delete chat
+  // 5) Help links to the assistant, where application mode retains streaming and feedback.
   await page.goto("/help");
+  await page.getByRole("link", { name: "Credit Assistant" }).click();
+  await page.getByRole("button", { name: "Application assistant" }).click();
   const workspace = page.locator(".cs-copilot--workspace");
   await expect(workspace).toBeVisible();
   await expect(workspace.locator(".cs-copilot__pane--list")).toBeVisible();

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { Link, Navigate } from "react-router-dom";
 import { ArrowRight, Calculator, FileText, Gauge, PlayCircle, RotateCcw, Smartphone, UserCheck } from "lucide-react";
 import { useDemo } from "../demo/DemoTour";
@@ -12,7 +12,6 @@ import { FAIRNESS_SECTION, useLandingData, type Loadable } from "../landing/useL
 import { VERDICT_LABEL, VERDICT_SUMMARY, verdictFor } from "../lib/dashboard";
 import { estimateRange } from "../lib/stats";
 import { m, MOTION, presets, Stagger } from "../motion";
-import { prefetchRoutes } from "../routes";
 import { roleHome } from "../navigation";
 import { useTheme } from "../theme";
 
@@ -33,7 +32,6 @@ export function LandingPage() {
   const { theme } = useTheme();
   const demo = useDemo();
   const data = useLandingData();
-  useEffect(() => prefetchRoutes(), []);
   if (session) return <Navigate to={roleHome(session.role)} replace />;
 
   const points = data.constellation.state === "ready" ? data.constellation.value.points : null;

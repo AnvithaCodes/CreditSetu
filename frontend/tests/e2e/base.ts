@@ -1,4 +1,6 @@
 import { test as base, expect, type Page, type Request, type Route } from "@playwright/test";
+import { DOC } from "./fixture-api";
+import { lookup } from "../../src/demo/offline";
 
 /**
  * The Playwright `test` every stubbed spec uses. The app's session is an httpOnly cookie
@@ -65,21 +67,21 @@ async function inPage<T>(req: Request, fn: (arg: string) => T, arg: string): Pro
   }
 }
 
+async function storedSession(req: Request): Promise<StoredSession | null> {
+  try {
+    const raw = await inPage(req, (key) => localStorage.getItem(key), SESSION_KEY);
+    const s = raw ? (JSON.parse(raw) as StoredSession) : null;
+    return s && ["applicant", "officer", "researcher"].includes(s.role) ? s : null;
+  } catch {
+    return null;
+  }
+}
+
 async function authStub(route: Route) {
   const req = route.request();
   const path = new URL(req.url()).pathname;
-  const read = () => inPage(req, (key) => localStorage.getItem(key), SESSION_KEY);
-  const current = async (): Promise<StoredSession | null> => {
-    try {
-      const raw = await read();
-      const s = raw ? (JSON.parse(raw) as StoredSession) : null;
-      return s && ["applicant", "officer", "researcher"].includes(s.role) ? s : null;
-    } catch {
-      return null;
-    }
-  };
   if (path === "/api/auth/me" || path === "/api/auth/refresh") {
-    const s = await current();
+    const s = await storedSession(req);
     return s ? route.fulfill({ json: accountFor(s) }) : route.fulfill({ status: 401, json: { detail: "Sign in to continue" } });
   }
   if (path === "/api/auth/demo-login") {
@@ -97,6 +99,32 @@ async function authStub(route: Route) {
   return route.fulfill({ status: 503, json: { detail: "Not stubbed in this test" } });
 }
 
+// Serve background requests from the same recorded demo as the specialised fixtures.
+// Keep the preview project isolated from both the development API and the integration DB.
+async function recordedApi(route: Route) {
+  const req = route.request();
+  const url = new URL(req.url());
+  if (req.method() === "GET") {
+    if (url.pathname === "/api/health") {
+      return route.fulfill({ json: { status:"healthy", model_loaded:true, model_version:DOC.model_version } });
+    }
+    if (url.pathname === "/api/platform/auth/me") {
+      const session = await storedSession(req);
+      return session
+        ? route.fulfill({ json: { id:1, role:session.role, display_name:session.name } })
+        : route.fulfill({ status:401, json: { detail:"Sign in to continue" } });
+    }
+    if (url.pathname === "/api/platform/enterprises") return route.fulfill({ json:[] });
+    if (url.pathname === "/api/public/stream" || url.pathname === "/api/stream/decisions") {
+      return route.fulfill({ contentType:"text/event-stream", body:"retry: 60000\n\n" });
+    }
+  }
+  const answer = lookup(DOC, req.method(), url.pathname + url.search, req.postData());
+  return answer === null
+    ? route.fulfill({ status:404, json: { detail:"No recording for this test request" } })
+    : route.fulfill({ json:answer });
+}
+
 const AUTH = /\/api\/auth\//;
 
 function matchesAuthExplicitly(url: Parameters<Page["route"]>[0]): boolean {
@@ -110,6 +138,7 @@ export async function installAuthStub(page: Page): Promise<void> {
   const holder = page as Page & { __csRoute?: Page["route"] };
   holder.__csRoute ??= page.route.bind(page);
   const route = holder.__csRoute;
+  await route(/\/api\//, recordedApi);
   await route(AUTH, authStub);
   page.route = ((url: Parameters<Page["route"]>[0], handler: Parameters<Page["route"]>[1], options?: Parameters<Page["route"]>[2]) => {
     if (matchesAuthExplicitly(url)) return route(url, handler, options);

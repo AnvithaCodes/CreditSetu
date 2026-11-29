@@ -110,11 +110,13 @@ async def _event_source(request: Request, limit: Optional[int], max_s: Optional[
             remaining = deadline - loop.time()
             if remaining <= 0:
                 break            # bounded lifetime; the client reconnects after RETRY_MS
+            wait_s = min(PING_INTERVAL_S, remaining)
             try:
-                event = await sub.get(timeout=min(PING_INTERVAL_S, remaining))
+                event = await sub.get(timeout=wait_s)
             except TimeoutError:
-                if loop.time() < deadline:
-                    yield ": ping\n\n"
+                if remaining <= PING_INTERVAL_S:
+                    break
+                yield ": ping\n\n"
                 continue
             event = keep(event)
             if event is None:

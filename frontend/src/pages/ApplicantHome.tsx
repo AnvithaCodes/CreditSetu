@@ -29,7 +29,6 @@ import { VoiceCommands } from "../components/applicant/VoiceCommands";
 import { useAuth } from "../auth";
 import { Crossfade, isMotionReduced, Reveal, SharedElement, Stagger } from "../motion";
 import { cacheApplication } from "../lib/myApplication";
-import { APPLICANT_GAUGE } from "./ResultPage";
 import { useTranslation } from "react-i18next";
 import i18n, { LANGUAGES, type LangCode } from "../i18n";
 import { getTTS } from "../lib/tts";
@@ -37,6 +36,7 @@ import { readAlong, splitSentences } from "../lib/speech";
 import type { VoiceCommand, VoiceTarget } from "../lib/voiceCommands";
 import { estimateRange, type EstimateRange } from "../lib/stats";
 import {
+  APPLICANT_GAUGE,
   buildLadder,
   factorPictogram,
   featureEnds,
@@ -167,17 +167,17 @@ export function ApplicantHome() {
         setPhase("unlinked");
         return;
       }
-      let detail: ApplicantDetail;
-      try {
-        detail = await api.myApplicant();
-      } catch (cause) {
-        if (cause instanceof ApiError && cause.status === 404) {
+      const [application, model] = await Promise.allSettled([api.myApplicant(), api.modelCard()]);
+      if (application.status === "rejected") {
+        if (application.reason instanceof ApiError && application.reason.status === 404) {
           setPhase("unlinked");
           return;
         }
-        throw cause;
+        throw application.reason;
       }
-      const card = await api.modelCard();
+      if (model.status === "rejected") throw model.reason;
+      const detail = application.value;
+      const card = model.value;
       const score = detail.history[detail.history.length - 1];
       if (!score) {
         setPhase("empty");

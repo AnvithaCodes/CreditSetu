@@ -201,6 +201,7 @@ test("officer command palette opens on Ctrl+K and navigates", async ({ page }) =
 });
 
 test("design system is reachable only from the demo menu", async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem("creditsetu-tour", "1"));
   await asRole(page, "applicant");
   await page.goto("/home");
 

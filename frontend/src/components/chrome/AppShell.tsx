@@ -39,7 +39,7 @@ import {
 import { LANGUAGES } from "../../i18n";
 import i18n from "../../i18n";
 import { getTTS } from "../../lib/tts";
-import { prefetchRoutes, ScreenFallback } from "../../routes";
+import { prefetchResult, ScreenFallback } from "../../routes";
 import { AuroraBackdrop } from "../../brand/AuroraBackdrop";
 import { caseLabel } from "../../lib/ids";
 import { platformNav } from "../../platform/navigation";
@@ -102,8 +102,6 @@ interface Preferences {
 
 export function AppShell() {
   const { status, session } = useAuth();
-  // Deep links land here first: fetch the other pages' chunks while idle.
-  useEffect(() => prefetchRoutes(), []);
   if (status === "loading") return <ScreenFallback />;
   return <AppShellReady role={session?.role ?? "applicant"} />;
 }
@@ -242,7 +240,9 @@ function ApplicantChrome({ prefs }: { prefs: Preferences }) {
 
         <nav className="cs-nav cs-pill-nav" aria-label="Primary">
           {items.map((item) => (
-            <NavLink key={item.to} className="cs-pill-nav__link" to={item.to}>
+            <NavLink key={item.to} className="cs-pill-nav__link" to={item.to}
+              onPointerEnter={item.to === "/result" ? prefetchResult : undefined}
+              onFocus={item.to === "/result" ? prefetchResult : undefined}>
               {item.label}
             </NavLink>
           ))}
