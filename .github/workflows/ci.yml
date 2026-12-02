@@ -100,7 +100,7 @@ jobs:
       # Visual regression runs in its own job (baselines are per platform).
       # Stubbed specs plus the integration project (register -> wizard -> home, officer
       # sign-in -> queue, logout) against FastAPI on a fresh seeded database.
-      - run: npm run test:e2e -- --grep-invert @visual
+      - run: npm run test:e2e -- --grep-invert @visual --workers=2
         env:
           E2E_INTEGRATION: "1"
           E2E_SKIP_BUILD: "1"
@@ -135,9 +135,9 @@ jobs:
       - run: npm ci
       - run: npx playwright install --with-deps chromium
       - if: ${{ !inputs.update_visual_baselines }}
-        run: npm run test:visual
+        run: npm run test:visual -- --workers=2
       - if: ${{ inputs.update_visual_baselines }}
-        run: npm run test:visual -- --update-snapshots
+        run: npm run test:visual -- --update-snapshots --workers=2
       - uses: actions/upload-artifact@v4
         if: always()
         with:

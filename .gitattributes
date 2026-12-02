@@ -15,10 +15,8 @@ Dockerfile      text eol=lf
 *.bat           text eol=crlf
 *.cmd           text eol=crlf
 
-# Left out of `git archive` (scripts/make_slim_zip.ps1): regenerable or bulky test baselines.
-frontend/tests/e2e/visual.spec.ts-snapshots/** export-ignore
-frontend/tests/e2e/charts.spec.ts-snapshots/** export-ignore
-frontend/tests/e2e/gauge-popover.spec.ts-snapshots/** export-ignore
+# Visual baselines ship in every checkout AND archive (GitHub "Download ZIP" honours
+# export-ignore): without them the visual, charts and gauge specs cannot run from a ZIP.
 
 # Binary files - never modify line endings
 *.png binary

@@ -33,14 +33,16 @@ export default defineConfig({
   timeout: 60_000,
   expect: { timeout: 10_000 },
   fullyParallel: true,
-  workers: process.env.CI ? 2 : undefined,
+  // CI runners have 2 cores: more workers only add timeouts. Locally E2E_WORKERS caps it too
+  // (the full suite gets flaky on a loaded laptop at the default of half the cores).
+  workers: process.env.CI ? 2 : process.env.E2E_WORKERS ? Number(process.env.E2E_WORKERS) : undefined,
   retries: 1,
-  // Element-screenshot baselines are per platform (font rendering differs) and
-  // only win32 baselines are committed. Elsewhere (e.g. Linux CI) pixel
-  // comparison is skipped; size / overflow / placement assertions still run.
-  // Commit `*-linux.png` baselines to enable it there too.
+  // Screenshot baselines are per platform (font rendering differs): `*-win32.png` for local
+  // Windows runs and `*-linux.png` for CI (generated in the Playwright Linux image, refreshed
+  // through the CI input `update_visual_baselines`). Other platforms skip pixel comparison;
+  // size / overflow / placement assertions still run there.
   updateSnapshots: "missing",
-  ignoreSnapshots: process.platform !== "win32",
+  ignoreSnapshots: !["win32", "linux"].includes(process.platform),
   reporter: process.env.CI
     ? [["github"], ["html", { open: "never" }]]
     : [["list"], ["html", { open: "never" }]],

@@ -395,7 +395,18 @@ test("what-if sliders debounce into one /whatif call and ghost the gauge", async
   await expect(page.getByRole("status").filter({ hasText: /Move a slider/ })).toBeVisible();
 
   await slider.focus();
-  for (let index = 0; index < 5; index += 1) await page.keyboard.press("ArrowRight");
+  // Five changes inside one tick, like a key held down. Five awaited keyboard.press() calls
+  // could each take longer than the 400 ms debounce on a loaded CI runner, so the test
+  // measured runner speed rather than the debounce.
+  await slider.evaluate((input: HTMLInputElement) => {
+    const setValue = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!;
+    const step = Number(input.step) || 1;
+    for (let index = 0; index < 5; index += 1) {
+      setValue.call(input, String(Math.min(Number(input.max), Number(input.value) + step)));
+      input.dispatchEvent(new Event("input", { bubbles: true }));
+      input.dispatchEvent(new Event("change", { bubbles: true }));
+    }
+  });
 
   // The sentence appears under the gauge and beside the sliders.
   await expect(page.locator(".cs-whatif__status").getByText(/would move a little higher/)).toBeVisible();

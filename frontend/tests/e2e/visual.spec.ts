@@ -100,6 +100,12 @@ test.describe("elements @visual", () => {
         await open(page, "/officer/audit", "officer", theme);
         const ledger = page.locator(".cs-chain");
         await expect(ledger.locator(".cs-chain__item")).toHaveCount(12);
+        // The chain is taller than the viewport. Captured by scrolling, it landed at a varying
+        // offset (scrollbar present or not, sticky chrome over it), so the shot was flaky. Make
+        // the viewport as tall as the page: nothing scrolls, no scrollbar, the same pixels every run.
+        const pageHeight = await page.evaluate(() => document.documentElement.scrollHeight);
+        await page.setViewportSize({ width: viewport.width, height: Math.min(pageHeight + 16, 6000) });
+        await page.evaluate(() => window.scrollTo(0, 0));
         await expect(ledger).toHaveScreenshot(`ledger-${theme}-${viewport.width}.png`, SHOT);
       });
     }
