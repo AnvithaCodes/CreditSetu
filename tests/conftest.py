@@ -78,9 +78,22 @@ def client(bundle, tmp_path, monkeypatch):
             return c.users.get(key)
 
         def own_application(features, key="applicant", reference=None):
-            """Score an application as an applicant account (it is theirs), then switch back."""
-            login_as(key)
-            body = c.post("/api/score", json={"reference": reference, "features": dict(features)}).json()
+            """Give an applicant account its own application with these inputs, then sign in as
+            the officer. Applicants cannot score themselves over the API (their inputs come from
+            connected data sources via POST /api/me/application), so the fixture stores the
+            application server-side exactly as that path does, with chosen inputs."""
+            from src.api.schemas import ApplicantFeatures
+            from src.api.service import log_to_response, persist_score
+            from src.db.models import Applicant
+            values = ApplicantFeatures(**dict(features)).model_dump()
+            owner = c.users[key]
+            db = TestSession()
+            try:
+                a = Applicant(reference=reference, source="live", user_id=owner.id, org_id=owner.org_id, **values)
+                db.add(a)
+                body = log_to_response(persist_score(db, a, svc.score(values), source="live"))
+            finally:
+                db.close()
             login_as("officer")
             return body
 

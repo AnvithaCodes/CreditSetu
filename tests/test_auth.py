@@ -236,10 +236,15 @@ def test_register_rules(client):
 def test_new_applicants_create_their_own_application(client, bundle):
     client.cookies.clear()
     assert _register(client).status_code == 201
-    scored = client.post("/api/score", json={"reference": None, "features": _features(bundle)}).json()
+    # Applicants cannot score self-chosen inputs; they start one application from their data.
+    assert client.post("/api/score", json={"reference": None, "features": _features(bundle)}).status_code == 403
+    consent = {"consent": {"decision": True, "human_review": True, "research": False}}
+    started = client.post("/api/me/application", json=consent)
+    assert started.status_code == 201
     me = client.get("/api/auth/me").json()
-    assert me["application_id"] == scored["applicant_id"]
-    assert client.get("/api/me/applicant").json()["applicant_id"] == scored["applicant_id"]
+    assert me["application_id"] == started.json()["applicant_id"]
+    assert client.get("/api/me/applicant").json()["applicant_id"] == started.json()["applicant_id"]
+    assert client.post("/api/me/application", json=consent).status_code == 409
 
 
 def test_login_for_applicants_and_staff(client):

@@ -40,18 +40,21 @@ def _with_similarity(response: dict, result: dict) -> dict:
 @router.post("/score", response_model=ScoreResponse, responses={403: FORBIDDEN})
 def score_applicant(req: ScoreRequest, db: Session = Depends(get_db),
                     svc: ScoringService = Depends(get_service),
-                    user: User = Depends(require("applicant", "officer"))):
-    """Score a new application and append the decision to the audit log. An applicant's
-    application is their own (and goes to the default lender); an officer's is entered for
-    their organisation.
+                    user: User = Depends(require("officer"))):
+    """Staff only (officer accounts, which include the supervisor, compliance and admin
+    governance roles): score an application entered for the officer's organisation and append
+    the decision to the audit log.
+
+    Applicants cannot score themselves here: their inputs must come from their connected data
+    sources, so they start exactly one application with `POST /api/me/application` and explore
+    changes with `POST /api/whatif`, which persists nothing.
 
     `position` and `neighbours` place the applicant on the constellation -- a similarity
     map, not a risk map: neighbours had similar inputs; distance is not a score. They are
     computed live and not stored in the audit log."""
     features = req.features.model_dump()
     result = svc.score(features)
-    applicant = Applicant(reference=req.reference, source="live",
-                          user_id=user.id if user.role == "applicant" else None,
+    applicant = Applicant(reference=req.reference, source="live", user_id=None,
                           org_id=user.org_id or _default_org_id(db), **features)
     db.add(applicant)
     log = persist_score(db, applicant, result, source="live")
