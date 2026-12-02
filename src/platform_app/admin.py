@@ -248,6 +248,78 @@ TABLES = {
 }
 
 
+# --- Researcher view (read-only, privacy-preserving) -------------------------------------------
+# Researchers inspect data for analysis, not individuals. DEFAULT DENY: a table that is not
+# listed here does not exist for a researcher (absent from the catalogue, 404 on access), so a
+# newly added table never leaks by accident. "rows" tables return rows with the personal and
+# free-text columns replaced by MASK; "aggregate" tables return only counts per group.
+MASK = "[masked]"
+# Personal data, wherever it appears.
+PII_COLUMNS = frozenset({"email", "phone", "latitude", "longitude", "counterparty", "address", "pin",
+                         "registration", "udyam"})
+RESEARCH_ROW_CAP = 200          # rows a researcher can page through per table
+RESEARCH_PAGE_LIMIT = 25
+RESEARCH = {
+    # slug: ("rows", extra masked columns) | ("aggregate", group-by columns)
+    "users": ("aggregate", ("role", "active")),
+    "locations": ("aggregate", ("purpose", "provenance")),
+    "enterprises": ("rows", ("name", "description")),
+    "accounts": ("rows", ("name", "institution")),
+    "transactions": ("rows", ("description",)),
+    "invoice-register": ("rows", ("reference", "description")),
+    "supplier-payables": ("rows", ("reference", "description")),
+    "external-debts": ("rows", ("name",)),
+    "assets": ("rows", ("name",)),
+    "loans": ("rows", ("name",)),
+    "repayments": ("rows", ("reference",)),
+    "imports": ("rows", ()),
+    "applications": ("rows", ("title", "purpose", "justification", "repayment_source")),
+    "workflows": ("rows", ()),
+    "review-tasks": ("rows", ("description", "evidence_note")),
+    "review-events": ("rows", ("detail",)),
+    "peer-reviews": ("rows", ("body", "response")),
+    "assessments": ("rows", ()),
+    "simulations": ("rows", ("name",)),
+    "cohorts": ("rows", ("name",)),
+    "optimisations": ("rows", ()),
+    "plans": ("rows", ("title",)),
+    "recourse-plans": ("rows", ("name",)),
+    "passports": ("rows", ("payload",)),
+    "policies": ("rows", ()),
+    "consents": ("rows", ()),
+    "grievances": ("rows", ("subject", "detail", "resolution")),
+    "compliance-findings": ("rows", ("note",)),
+    "field-visits": ("rows", ("title", "place_label")),
+    "evidence-register": ("rows", ("name",)),
+    "financing-shortlist": ("rows", ()),
+    "audit": ("rows", ()),
+    # deliberately absent: cohort-notes, review-templates, economic-refresh, admin-changes
+}
+
+
+def research_policy(slug):
+    """(mode, columns) for a researcher, or 404 when the table is not opened to researchers."""
+    policy = RESEARCH.get(slug)
+    if policy is None or slug not in TABLES:
+        raise HTTPException(404, "Table not available")
+    return policy
+
+
+def research_masked(slug) -> frozenset:
+    mode, extra = research_policy(slug)
+    return PII_COLUMNS | frozenset(extra if mode == "rows" else ())
+
+
+def research_columns(slug):
+    mode, cols = research_policy(slug)
+    return (*cols, "count") if mode == "aggregate" else TABLES[slug].columns
+
+
+def mask_values(slug, values: dict) -> dict:
+    masked = research_masked(slug)
+    return {k: (MASK if k in masked and v not in (None, "") else v) for k, v in values.items()}
+
+
 def administrator(user: User = Depends(current_user)):
     if user.role != "admin":
         raise HTTPException(403, "Administrator access required")
@@ -338,13 +410,61 @@ def detail(db, table, row, user):
 
 
 @router.get("/tables")
-def catalogue(db: Session = Depends(get_db), _user: User | None = Depends(data_viewer)):
+def catalogue(db: Session = Depends(get_db), user: User | None = Depends(data_viewer)):
+    if user is None:                       # researcher: only opened tables, with the masking stated
+        out = []
+        for slug, (mode, cols) in RESEARCH.items():
+            if slug not in TABLES:
+                continue
+            table, masked = TABLES[slug], research_masked(slug)
+            out.append({"id": slug, "title": table.title, "group": table.group,
+                        "key": cols[0] if mode == "aggregate" else table.key,
+                        "columns": research_columns(slug), "mode": mode,
+                        "masked": sorted(c for c in (*table.columns, *table.extra) if c in masked),
+                        "searchable": mode == "rows" and any(c not in masked for c in table.search),
+                        "editable": (), "row_cap": RESEARCH_ROW_CAP,
+                        "count": int(db.scalar(select(func.count()).select_from(table.model)) or 0)})
+        return out
     return [
         {"id": slug, "title": table.title, "group": table.group, "key": table.key,
          "columns": table.columns, "searchable": bool(table.search), "editable": table.editable,
          "count": int(db.scalar(select(func.count()).select_from(table.model)) or 0)}
         for slug, table in TABLES.items()
     ]
+
+
+def _research_records(db, slug, q, page, limit, sort, order):
+    table = table_for(slug)
+    mode, cols = research_policy(slug)
+    if mode == "aggregate":
+        group = [getattr(table.model, c) for c in cols]
+        rows = db.execute(select(*group, func.count().label("count")).group_by(*group)
+                          .order_by(func.count().desc()))
+        out = [serialize(dict(r)) for r in rows.mappings()]
+        return {"rows": out, "total": len(out), "page": 1, "limit": len(out), "mode": "aggregate"}
+    masked = research_masked(slug)
+    if sort is not None and (sort not in table.columns or sort in masked):
+        raise HTTPException(422, "Unknown sort column")
+    limit = min(limit, RESEARCH_PAGE_LIMIT)
+    offset = (page - 1) * limit
+    sort_column = getattr(table.model, sort or table.key)
+    id_column = key_column(table)
+    query = select(*(getattr(table.model, name) for name in table.columns))
+    count = select(func.count()).select_from(table.model)
+    term = q.strip()
+    if term:                                    # never search inside masked columns
+        clauses = [getattr(table.model, n).icontains(term, autoescape=True) for n in table.search if n not in masked]
+        clauses.append(cast(id_column, String) == term)
+        query, count = query.where(or_(*clauses)), count.where(or_(*clauses))
+    if offset >= RESEARCH_ROW_CAP:
+        rows = []
+    else:
+        ordering = sort_column.asc() if order == "asc" else sort_column.desc()
+        result = db.execute(query.order_by(ordering, id_column.desc()).offset(offset)
+                            .limit(min(limit, RESEARCH_ROW_CAP - offset)))
+        rows = [mask_values(slug, serialize(dict(r))) for r in result.mappings()]
+    return {"rows": rows, "total": min(int(db.scalar(count) or 0), RESEARCH_ROW_CAP), "page": page,
+            "limit": limit, "mode": "rows", "masked": sorted(c for c in table.columns if c in masked)}
 
 
 @router.get("/tables/{slug}")
@@ -358,6 +478,8 @@ def records(
     _user: User | None = Depends(data_viewer),
     db: Session = Depends(get_db),
 ):
+    if _user is None:                      # researcher
+        return _research_records(db, slug, q, page, limit, sort, order)
     table = table_for(slug)
     if sort is not None and sort not in table.columns:
         raise HTTPException(422, "Unknown sort column")
@@ -382,6 +504,11 @@ def records(
 @router.get("/tables/{slug}/{row_id}")
 def record(slug: str, row_id: str, user: User | None = Depends(data_viewer), db: Session = Depends(get_db)):
     table = table_for(slug)
+    if user is None:                       # researcher: masked rows only, no per-row view of aggregates
+        if research_policy(slug)[0] != "rows":
+            raise HTTPException(404, "Table not available")
+        values = mask_values(slug, serialize(detail_values(table, lookup(db, table, row_id))))
+        return {"record": values, "revision": None, "actions": {}}
     return detail(db, table, lookup(db, table, row_id), user)
 
 
