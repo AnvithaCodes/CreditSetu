@@ -104,8 +104,11 @@ OTP_TTL_S = int(os.getenv("OTP_TTL_S", "300"))
 # "Try demo": POST /api/auth/demo-login signs in the seeded demo users (Asha, Rohan, Meera) for
 # judges. On by default outside production and in DEMO_MODE.
 def demo_login_enabled() -> bool:
-    default = "1" if (APP_ENV != "production" or os.getenv("DEMO_MODE", "0") == "1") else "0"
-    return os.getenv("DEMO_LOGIN", default).strip() == "1"
+    """Passwordless "Try demo" sign-in exists ONLY on the public demo (DEMO_MODE=1). It is not
+    enabled merely because APP_ENV is not production; DEMO_LOGIN=0 can still switch it off on a
+    demo, but no setting switches it on without DEMO_MODE. Production refuses to start with it on
+    (security.check_production_config)."""
+    return os.getenv("DEMO_MODE", "0").strip() == "1" and os.getenv("DEMO_LOGIN", "1").strip() != "0"
 
 
 # argon2id cost (OWASP 2024 floor is m=19 MiB, t=2; these defaults are stronger). Tests lower it.

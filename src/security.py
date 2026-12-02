@@ -48,11 +48,16 @@ _ephemeral_key = secrets.token_urlsafe(48)
 
 
 def check_production_config() -> None:
-    """Fail fast: production must have a strong SECRET_KEY and Secure cookies."""
+    """Fail fast: production must have a strong SECRET_KEY, Secure cookies and no passwordless
+    demo sign-in."""
     if config.APP_ENV != "production":
         if not config.SECRET_KEY:
             log.warning("SECRET_KEY is not set: using a random per-process key (sessions end on restart)")
         return
+    if config.demo_login_enabled():
+        raise ConfigurationError(
+            "APP_ENV=production refuses to start with passwordless demo sign-in enabled "
+            "(DEMO_MODE=1). Run the public demo without APP_ENV=production, or set DEMO_MODE=0.")
     if len(config.SECRET_KEY) < MIN_SECRET_LEN:
         raise ConfigurationError(
             f"APP_ENV=production needs SECRET_KEY of at least {MIN_SECRET_LEN} characters "

@@ -43,8 +43,10 @@ def main(argv=None) -> int:
     tmp = Path(tempfile.mkdtemp(prefix="creditsetu-e2e-"))
     os.environ.update({
         "DATABASE_URL": f"sqlite:///{(tmp / 'e2e.db').as_posix()}",
-        "APP_ENV": "development", "COOKIE_SECURE": "0", "OTP_MOCK": "1", "DEMO_LOGIN": "1",
-        "DEMO_MODE": "0", "READ_ONLY": "0", "RATE_LIMIT_PER_MIN": "0",
+        # "Try demo" sign-in exists only with DEMO_MODE=1; READ_ONLY=0 keeps registration and the
+        # wizard writable for the integration specs.
+        "APP_ENV": "development", "COOKIE_SECURE": "0", "OTP_MOCK": "1",
+        "DEMO_MODE": "1", "READ_ONLY": "0", "RATE_LIMIT_PER_MIN": "0",
         "LOGIN_RATE_PER_MIN": "1000", "ARGON2_TIME_COST": "1", "ARGON2_MEMORY_KIB": "8192",
     })
     sys.path.insert(0, str(ROOT))

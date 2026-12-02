@@ -361,6 +361,8 @@ def test_unknown_accounts_cost_the_same_password_work(monkeypatch):
 # --- demo sign-in, staff accounts ---------------------------------------------------------------
 def test_demo_login_needs_seeded_users_and_can_be_switched_off(client, monkeypatch):
     from src.demo_seed import ensure_demo_users
+    monkeypatch.setenv("DEMO_MODE", "1")
+    monkeypatch.setenv("READ_ONLY", "0")
     client.cookies.clear()
     assert client.post("/api/auth/demo-login", json={"persona": "rohan"}).status_code == 404   # not seeded
     db = client.session_factory()

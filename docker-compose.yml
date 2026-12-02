@@ -23,6 +23,9 @@ services:
       # The database URL is assembled from the same .env secrets (it overrides the file's
       # SQLite default, which is for running without Docker).
       DATABASE_URL: postgresql+psycopg2://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB}
+      # Compose is a deployment: production by default (strong SECRET_KEY required, Secure
+      # cookies, no passwordless demo sign-in). COMPOSE_APP_ENV=development for local trials.
+      APP_ENV: ${COMPOSE_APP_ENV:-production}
     ports:
       - "${APP_PORT:-8000}:8000"
     depends_on:

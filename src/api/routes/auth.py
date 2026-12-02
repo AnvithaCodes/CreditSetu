@@ -274,8 +274,8 @@ def login(req: LoginIn, request: Request, response: Response, db: Session = Depe
 
 @router.post("/demo-login", response_model=UserOut,
              summary="Try demo: sign in as a seeded demo user (Asha, Rohan or Meera)",
-             description="For judges and demos. Enabled outside production and in DEMO_MODE "
-                         "(DEMO_LOGIN overrides); 404 otherwise. The accounts are created by "
+             description="For judges on the public demo. Enabled ONLY when DEMO_MODE=1 (DEMO_LOGIN=0 "
+                         "switches it off); 404 otherwise, whatever APP_ENV is. The accounts are created by "
                          "scripts/seed_demo.py. Recorded in the ledger as a sign-in with method `demo`.",
              responses={404: {"description": "Demo sign-in is off, or the demo users are not seeded"}})
 def demo_login(req: DemoLoginIn, request: Request, response: Response, db: Session = Depends(get_db)):
@@ -295,7 +295,9 @@ def demo_login(req: DemoLoginIn, request: Request, response: Response, db: Sessi
 
 
 @router.post("/demo-staff", response_model=UserOut,
-             summary="Try demo: sign in as a seeded unified governance role (Admin, Supervisor, Compliance)")
+             summary="Try demo: sign in as a seeded unified governance role (Admin, Supervisor, Compliance)",
+             description="Same rule as /demo-login: enabled ONLY when DEMO_MODE=1; 404 otherwise.",
+             responses={404: {"description": "Demo sign-in is off, or the governance staff are not seeded"}})
 def demo_staff_login(req: DemoStaffIn, request: Request, response: Response, db: Session = Depends(get_db)):
     if not config.demo_login_enabled():
         raise HTTPException(404, "Not found")
