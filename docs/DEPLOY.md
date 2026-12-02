@@ -63,6 +63,33 @@ identity link; it is idempotent. Setting only one of the email/password pair, us
 password, or naming an existing non-staff account stops the application with a clear error
 instead of leaving the deployment without an administrator.
 
+`docker compose` runs with `APP_ENV=production` by default, which also requires a `SECRET_KEY` of at
+least 32 characters and refuses `DEMO_MODE=1` (passwordless demo sign-in).
+
+### More staff
+
+Two equivalent ways, both creating the desktop login, the Platform profile with the role and the
+identity link **in one transaction** (all or nothing):
+
+* **In the app:** the administrator opens *Admin → Staff* (`POST /api/platform/auth/staff`) and
+  adds officers, supervisors and compliance officers.
+* **On the server:** `scripts/create_staff.py` (the password comes from `STAFF_PASSWORD` or a
+  prompt, never the command line):
+
+  ```
+  STAFF_PASSWORD=... python scripts/create_staff.py create --role admin      --employee-id AD-2 --name "Second Admin" --email admin2@lender.example
+  STAFF_PASSWORD=... python scripts/create_staff.py create --role supervisor --employee-id SP-1 --name "Ananya Rao"   --email ananya@lender.example
+  STAFF_PASSWORD=... python scripts/create_staff.py create --role compliance --employee-id CM-1 --name "Vikram Rao"   --email vikram@lender.example
+  STAFF_PASSWORD=... python scripts/create_staff.py create --role officer    --employee-id RM-1 --name "Priya Shah"
+  STAFF_PASSWORD=... python scripts/create_staff.py create --role researcher --employee-id RS-1 --name "Meera Nair"
+  ```
+
+  `--email` is required for admin, supervisor and compliance. Researchers get no Platform profile.
+
+`scripts/bind_unified_demo.py` is a **demo-only** repair tool. It re-links the seeded demo accounts by
+employee id and e-mail, fails with exit 1 if the seeds are missing or a link conflicts, and reads
+`DEMO_STAFF_PASSWORD` from the environment when it has to recreate a governance login.
+
 ## Static frontend + API on separate hosts
 
 The dashboard calls relative `/api/...` URLs, so a static host only needs a rewrite to the API:
