@@ -149,7 +149,17 @@ READ_ONLY_ALLOWED = ("/api/whatif", "/api/voice/tts", "/api/voice/asr", "/api/pl
                      # Sessions are not data changes: signing in, rotating and signing out stay
                      # possible on the read-only public demo ("Try demo"). Registering, staff
                      # invites and starting an application do not.
-                     "/api/auth/login", "/api/auth/demo-login", "/api/auth/demo-staff", "/api/auth/refresh", "/api/auth/logout")
+                     "/api/auth/login", "/api/auth/demo-login", "/api/auth/demo-staff", "/api/auth/refresh", "/api/auth/logout",
+                     # Browser CSP violation reports are logged, never stored.
+                     "/api/csp-report")
+
+
+# --- Security headers (src/api/security_headers.py) ---
+# CSP_MODE: "enforce" (Content-Security-Policy), "report-only" (Content-Security-Policy-Report-Only,
+# for a staged rollout) or "off". The other headers are always sent.
+def csp_mode() -> str:
+    mode = os.getenv("CSP_MODE", "enforce").strip().lower()
+    return mode if mode in {"enforce", "report-only", "off"} else "enforce"
 
 
 # --- Applicant data sources (GET /api/me/data-sources) ---

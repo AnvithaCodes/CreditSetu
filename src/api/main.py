@@ -12,7 +12,9 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.middleware.gzip import GZipMiddleware
-from fastapi.responses import FileResponse, JSONResponse
+import logging
+
+from fastapi.responses import FileResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 
 from src import config
@@ -20,6 +22,7 @@ from fastapi import Depends
 
 from src import security
 from src.api.deps import current_user, require
+from src.api.security_headers import SecurityHeadersMiddleware
 from src.api.routes import auth, constellation, demo, identity, ledger, live, me, officer, public, research, score, voice
 from src.assistant import router as assistant_router
 from src.api.service import ModelNotTrainedError, get_service
@@ -66,6 +69,7 @@ app.add_middleware(demo.RateLimitMiddleware)      # outermost after CORS: limits
 app.add_middleware(CORSMiddleware, allow_origins=config.CORS_ORIGINS,
                    allow_methods=["*"], allow_headers=["*"])
 app.add_middleware(_StreamSafeGZipMiddleware, minimum_size=500)
+app.add_middleware(SecurityHeadersMiddleware)     # outermost: every response, including errors and 429s
 # Every /api route needs a signed-in account (cookie session), except: /api/health, the
 # sign-in endpoints (/api/auth/*), public passport verification (/api/verify/{code}) and the
 # public landing facts (/api/public/landing). Roles and ownership are checked per route
@@ -130,6 +134,18 @@ def health(request: Request):
             "model_version": version,
             "demo": {"mode": config.demo_mode(), "read_only": config.read_only(),
                      "rate_limit_per_min": config.rate_limit_per_min()}}
+
+
+_csp_log = logging.getLogger("creditsetu.csp")
+
+
+@app.post("/api/csp-report", status_code=204, include_in_schema=False)
+async def csp_report(request: Request):
+    """Browsers POST Content-Security-Policy violation reports here (report-uri). Logged only,
+    never stored; the body is truncated so a client cannot flood the log."""
+    body = (await request.body())[:2000]
+    _csp_log.warning("CSP violation report: %s", body.decode("utf-8", "replace"))
+    return Response(status_code=204)
 
 
 if config.FRONTEND_DIST.exists():
