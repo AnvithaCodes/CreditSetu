@@ -438,12 +438,26 @@ def as_dict(row):
     return data
 
 
-def _commit(db, message="That record already exists, or a related record changed"):
+def integrity_reason(exc: IntegrityError) -> str:
+    """A specific, user-facing reason for a database integrity conflict (SQLite and PostgreSQL)."""
+    text = str(getattr(exc, "orig", exc)).lower()
+    if "foreign key" in text:
+        return "Other records still reference this record, so it cannot be removed or changed this way"
+    if "unique" in text or "duplicate key" in text:
+        return "A record with the same identifying details already exists"
+    if "check constraint" in text or "violates check" in text:
+        return "A value is outside the allowed range for this record"
+    if "not null" in text:
+        return "A required value is missing"
+    return "This change conflicts with existing records"
+
+
+def _commit(db, message=None):
     try:
         db.commit()
     except IntegrityError as exc:
         db.rollback()
-        raise HTTPException(409, message) from exc
+        raise HTTPException(409, message or integrity_reason(exc)) from exc
 
 
 def _owner(db, user, enterprise_id):
@@ -543,17 +557,16 @@ def delete_enterprise(
     db=Depends(get_db),
     user=Depends(current_user),
 ):
+    """Archive the enterprise (owner or admin). Enterprises are never hard-deleted: their audit
+    trail, workflows, assessments and loans must stay intact and verifiable, and every one of
+    those rows references the enterprise. Archived enterprises disappear from every list and
+    lookup (404) for everyone; the rows and the audit history are kept."""
     row = _owner(db, user, enterprise_id)
-    audit(db, user, "deleted", "enterprises", row.id, None)
-    try:
-        db.delete(row)
-        _commit(db)
-    except IntegrityError as exc:
-        db.rollback()
-        raise HTTPException(
-            409,
-            "Cannot delete enterprise while linked workflows, loans, or audit records still reference it",
-        ) from exc
+    now = int(time.time())
+    row.archived_at = now
+    row.updated_at = now
+    audit(db, user, "archived", "enterprises", row.id, row.id)
+    _commit(db)
 
 
 def _transaction_values(db, enterprise_id, payload, current=None):

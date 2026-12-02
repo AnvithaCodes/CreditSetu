@@ -191,11 +191,15 @@ export function Registry({enterprise, enterprises = [], onSelectEnterprise, onCh
         <div className="plat-tools" style={{ marginTop: 8 }}>
           <button type="button" onClick={async ()=>{
             setError("");
+            // Enterprises are archived, never deleted: the audit trail, workflows and loans are
+            // kept and the enterprise disappears from every list. The server's own reason is shown
+            // if it refuses (e.g. not the owner).
+            if (!window.confirm(`Archive ${enterprise.name}? It disappears from every list; its records and audit history are kept.`)) return;
             try {
               await call(base, "DELETE");
               onChange();
             } catch(e) { setError((e as Error).message); }
-          }}>Delete enterprise</button>
+          }}>Archive enterprise</button>
         </div>
       )}
     </Panel>{collection==="profile" ? (

@@ -117,6 +117,9 @@ class Enterprise(Base):
         BigInteger, default=lambda: int(time.time())
     )
     provenance: Mapped[str] = mapped_column(String(20), default="user_entered")
+    # Enterprises are archived, never deleted: audit rows, workflows and loans keep pointing at
+    # them. An archived enterprise is hidden from every list and lookup (404).
+    archived_at: Mapped[int | None] = mapped_column(BigInteger, nullable=True, default=None)
     __table_args__ = (
         CheckConstraint("employee_count >= 0", name="enterprise_employee_count"),
     )
@@ -150,7 +153,10 @@ class Audit(Base):
 
 
 def init_platform_db():
-    Base.metadata.create_all(engine)
+    """Create missing Platform tables and add missing nullable columns (e.g. enterprises.
+    archived_at) to databases created before the column existed."""
+    from src.db.migrate import ensure_schema
+    ensure_schema(engine, Base.metadata)
 
 
 def ensure_first_admin() -> dict | None:
@@ -256,7 +262,7 @@ def audit(
 
 def can_access(db: Session, user: User, enterprise_id: int) -> Enterprise:
     enterprise = db.get(Enterprise, enterprise_id)
-    if enterprise and (
+    if enterprise and enterprise.archived_at is None and (
         enterprise.owner_id == user.id
         or user.role == "admin"
         or (
@@ -269,15 +275,16 @@ def can_access(db: Session, user: User, enterprise_id: int) -> Enterprise:
 
 
 def accessible_enterprises(db: Session, user: User):
+    live = Enterprise.archived_at.is_(None)
     if user.role == "admin":
-        return select(Enterprise)
+        return select(Enterprise).where(live)
     member_ids = select(EnterpriseMember.enterprise_id).where(
         EnterpriseMember.user_id == user.id
     )
     predicate = Enterprise.owner_id == user.id
     if user.role in STAFF_ROLES:
         predicate |= Enterprise.id.in_(member_ids)
-    return select(Enterprise).where(predicate)
+    return select(Enterprise).where(live, predicate)
 
 
 def check_origin(connection: HTTPConnection):
