@@ -22,6 +22,7 @@ from fastapi import Depends
 
 from src import security
 from src.api.deps import current_user, require
+from src.api.origin_guard import OriginGuardMiddleware
 from src.api.security_headers import SecurityHeadersMiddleware
 from src.api.routes import auth, constellation, demo, identity, ledger, live, me, officer, public, research, score, voice
 from src.assistant import router as assistant_router
@@ -69,6 +70,7 @@ app.add_middleware(demo.RateLimitMiddleware)      # outermost after CORS: limits
 app.add_middleware(CORSMiddleware, allow_origins=config.CORS_ORIGINS,
                    allow_methods=["*"], allow_headers=["*"])
 app.add_middleware(_StreamSafeGZipMiddleware, minimum_size=500)
+app.add_middleware(OriginGuardMiddleware)         # CSRF: unsafe /api methods only from allowed origins
 app.add_middleware(SecurityHeadersMiddleware)     # outermost: every response, including errors and 429s
 # Every /api route needs a signed-in account (cookie session), except: /api/health, the
 # sign-in endpoints (/api/auth/*), public passport verification (/api/verify/{code}) and the
