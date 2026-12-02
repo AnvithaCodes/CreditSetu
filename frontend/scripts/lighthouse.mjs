@@ -154,7 +154,13 @@ try {
   }
 } finally {
   await context.close();
-  rmSync(profile, { recursive: true, force: true });
+  // Windows can keep the closed browser's profile locked for a moment; a leftover temp folder
+  // must not turn passing audits into exit 1.
+  try {
+    rmSync(profile, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
+  } catch (error) {
+    console.warn(`could not remove the temporary profile ${profile}: ${error.code ?? error}`);
+  }
 }
 
 const jsonAt = process.argv.indexOf("--json");

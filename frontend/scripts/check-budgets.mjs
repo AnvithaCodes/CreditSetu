@@ -2,7 +2,7 @@
 /**
  * Bundle budgets, checked on the production build (run after `npm run build`):
  *   initial JS  -- the entry script plus every <link rel="modulepreload"> in dist/index.html,
- *                  gzip level 9, summed:            <= 250 KB
+ *                  gzip level 9, summed:            <= 180 KB
  *   route chunk -- every other JS chunk in dist/assets, gzip level 9, each: <= 120 KB
  * Prints a table and exits 1 when a budget is exceeded. `--json out.json` also writes it.
  */
@@ -11,7 +11,7 @@ import { join } from "node:path";
 import { gzipSync } from "node:zlib";
 
 const KB = 1024;
-const BUDGET = { initial: 250 * KB, chunk: 120 * KB };
+const BUDGET = { initial: 180 * KB, chunk: 120 * KB };   // initial was 250 KB before the lazy locales (B13)
 const dist = new URL("../dist/", import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, "$1");
 const html = readFileSync(join(dist, "index.html"), "utf8");
 const initialFiles = [

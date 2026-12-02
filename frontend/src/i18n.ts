@@ -1,12 +1,29 @@
-import i18n from "i18next";
+import i18n, { type BackendModule } from "i18next";
 import { initReactI18next } from "react-i18next";
 import en from "./locales/en.json";
-import hi from "./locales/hi.json";
-import ta from "./locales/ta.json";
-import te from "./locales/te.json";
-import kn from "./locales/kn.json";
-import mr from "./locales/mr.json";
-import hing from "./locales/hing.json";
+import localeMeta from "virtual:locale-meta";
+
+/**
+ * English (the fallback) ships in the main bundle; every other locale is its own chunk,
+ * fetched the first time that language is chosen. Six unused locales were ~75 KB gzip of the
+ * initial JavaScript that every visitor parsed. `i18n.changeLanguage(code)` resolves only once
+ * the locale has arrived, so the UI switches in one step.
+ */
+const LOCALE_LOADERS = import.meta.glob<{ default: Record<string, unknown> }>(
+  ["./locales/*.json", "!./locales/en.json"],
+);
+// Only each file's `meta` (the translation-review marker) is bundled eagerly (vite.config.ts).
+const LOCALE_META = localeMeta as Record<string, { translation_reviewed?: string } | null>;
+
+const lazyLocales: BackendModule = {
+  type: "backend",
+  init() {},
+  read(language, _namespace, callback) {
+    const load = LOCALE_LOADERS[`./locales/${language}.json`];
+    if (!load) return callback(null, {});              // unknown code: fall back to English
+    load().then((mod) => callback(null, mod.default), (error: Error) => callback(error, false));
+  },
+};
 
 export const LANGUAGES = [
   { code: "en", label: "English", native: "English" },
@@ -41,19 +58,14 @@ export const VOICE_PREFIX: Record<LangCode, string> = {
   en: "en", hing: "hi", hi: "hi", ta: "ta", te: "te", kn: "kn", mr: "mr",
 };
 
-i18n.use(initReactI18next).init({
-  resources: {
-    en: { translation: en },
-    hing: { translation: hing },
-    hi: { translation: hi },
-    ta: { translation: ta },
-    te: { translation: te },
-    kn: { translation: kn },
-    mr: { translation: mr },
-  },
+i18n.use(lazyLocales).use(initReactI18next).init({
+  resources: { en: { translation: en } },
+  partialBundledLanguages: true,                       // English bundled, the rest via lazyLocales
   lng: typeof localStorage !== "undefined" ? (localStorage.getItem("creditsetu-lang") ?? "en") : "en",
   fallbackLng: "en",
   interpolation: { escapeValue: false },
+  // Render with English until a chosen locale arrives, then re-render (no Suspense fallback).
+  react: { useSuspense: false, bindI18n: "languageChanged loaded" },
 });
 
 /**
@@ -68,23 +80,13 @@ i18n.on("languageChanged", syncDocumentLanguage);
 
 export type ReviewStatus = "pending" | "approved";
 
-const RESOURCES: Record<LangCode, { meta?: { translation_reviewed?: string } }> = {
-  en,
-  hing,
-  hi,
-  ta,
-  te,
-  kn,
-  mr,
-};
-
 /**
  * Review status straight from the locale file's `meta.translation_reviewed`
  * (the single source of truth). Anything other than "approved" counts as
  * pending, so a missing marker can never make a translation look reviewed.
  */
 export function translationReview(code: string): ReviewStatus {
-  return RESOURCES[code as LangCode]?.meta?.translation_reviewed === "approved" ? "approved" : "pending";
+  return LOCALE_META[code]?.translation_reviewed === "approved" ? "approved" : "pending";
 }
 
 export default i18n;

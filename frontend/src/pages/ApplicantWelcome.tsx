@@ -42,12 +42,15 @@ function rememberLanguage(code: string): void {
   void i18n.changeLanguage(code);
 }
 
-/** Speak the language's own sample sentence, in that language (device or server voice). */
+/** Speak the language's own sample sentence, in that language (device or server voice). Locales
+ *  load on demand (src/i18n.ts), so wait for this one before reading its sentence. */
 function speakSample(code: LangCode) {
-  const sample = i18n.getFixedT(code)("wizard.sample");
   const tts = getTTS();
   tts.cancel();
-  void tts.speakSentences([sample], code).catch(() => undefined);
+  void i18n.loadLanguages(code).then(() => {
+    const sample = i18n.getFixedT(code)("wizard.sample");
+    return tts.speakSentences([sample], code);
+  }).catch(() => undefined);
 }
 
 /**

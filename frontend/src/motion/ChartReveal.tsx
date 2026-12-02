@@ -1,4 +1,3 @@
-import { animate } from "framer-motion";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { ease } from "./presets";
 import { MOTION } from "./tokens";
@@ -53,13 +52,22 @@ export function ChartReveal({ children, surface = "var(--surface)", className, r
     const el = curtain.current;
     if (reduced || settled || !el) return;
     let live = true;
-    const controls = animate(el, { scaleX: [1, 0] }, { duration: MOTION.chart / 1000, ease: ease.inOut });
-    controls.then(() => {
+    let controls: { stop: () => void } | undefined;
+    // The animation engine is a separate chunk (framer-motion/dom). If it cannot load, the chart
+    // settles at once: a curtain must never stay over the data.
+    void import("framer-motion/dom").then(({ animate }) => {
+      if (!live) return;
+      const running = animate(el, { scaleX: [1, 0] }, { duration: MOTION.chart / 1000, ease: ease.inOut });
+      controls = running;
+      void running.then(() => {
+        if (live) settle();
+      });
+    }).catch(() => {
       if (live) settle();
     });
     return () => {
       live = false;
-      controls.stop();
+      controls?.stop();
     };
   }, [reduced, settled, replayKey, settle]);
 

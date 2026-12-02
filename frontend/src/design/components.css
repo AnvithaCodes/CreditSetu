@@ -6323,6 +6323,11 @@ button.cs-badge {
   padding: var(--space-16) var(--space-6);
   border-top: 1px solid var(--border);
   scroll-margin-top: var(--space-12);
+  /* Below-the-fold sections skip style, layout and paint until they near the viewport (the
+     content stays in the accessibility tree and in find-in-page). "auto" remembers the real
+     height once rendered, so the scrollbar does not jump. */
+  content-visibility: auto;
+  contain-intrinsic-size: auto 720px;
 }
 
 .cs-landing__h2 {

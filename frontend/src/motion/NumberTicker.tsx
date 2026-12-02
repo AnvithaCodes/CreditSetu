@@ -1,4 +1,3 @@
-import { animate } from "framer-motion";
 import { useEffect, useRef } from "react";
 import { EASE, MOTION } from "./tokens";
 import { useReducedMotionSafe } from "./preferences";
@@ -36,19 +35,32 @@ export function NumberTicker({ value, format = (v) => String(Math.round(v)), cla
       el.textContent = formatRef.current(value);
       return;
     }
-    const controls = animate(from, value, {
-      duration: Math.min(durationMs, MOTION.slow - 1) / 1000,
-      ease: [...EASE.out],
-      onUpdate: (latest) => {
-        shown.current = latest;
-        el.textContent = formatRef.current(latest);
-      },
-      onComplete: () => {
-        shown.current = value;
-        el.textContent = formatRef.current(value);
-      },
+    // The tween engine is a separate chunk (framer-motion/dom), fetched on the first change:
+    // the first render already shows the exact value, so nothing waits for it.
+    let stopped = false;
+    let controls: { stop: () => void } | undefined;
+    void import("framer-motion/dom").then(({ animate }) => {
+      if (stopped) return;
+      controls = animate(from, value, {
+        duration: Math.min(durationMs, MOTION.slow - 1) / 1000,
+        ease: [...EASE.out],
+        onUpdate: (latest: number) => {
+          shown.current = latest;
+          el.textContent = formatRef.current(latest);
+        },
+        onComplete: () => {
+          shown.current = value;
+          el.textContent = formatRef.current(value);
+        },
+      });
+    }).catch(() => {
+      shown.current = value;                 // chunk failed (e.g. after a redeploy): show the value
+      el.textContent = formatRef.current(value);
     });
-    return () => controls.stop();
+    return () => {
+      stopped = true;
+      controls?.stop();
+    };
   }, [value, reduced, durationMs]);
 
   return (

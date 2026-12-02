@@ -94,7 +94,7 @@ jobs:
       - run: npx tsc -b
       - run: npm run test
       - run: npm run build
-      # Bundle budgets: initial JS <= 250 KB gzip, every route chunk <= 120 KB gzip.
+      # Bundle budgets: initial JS <= 180 KB gzip, every route chunk <= 120 KB gzip.
       - run: npm run check:budgets
       - run: npx playwright install --with-deps chromium
       # Visual regression runs in its own job (baselines are per platform).
