@@ -1,0 +1,37 @@
+# Who reviews what. The last matching pattern wins, so general rules come first.
+# Derived from the commit history (including the history before the 2026-11-29 rewrite);
+# owners need write access to the repository for GitHub to request their review.
+
+# Default: the repository owner.
+*                                   @AnvithaCodes
+
+# Research pipeline: synthetic generator, model, calibration, fairness, experiments.
+/src/synthetic_generator.py         @AnvithaCodes @rajath-sh
+/src/model.py                       @AnvithaCodes @rajath-sh
+/src/calibrate.py                   @AnvithaCodes @rajath-sh
+/src/explain.py                     @AnvithaCodes @rajath-sh
+/src/fairness_audit.py              @AnvithaCodes
+/src/experiments.py                 @AnvithaCodes
+/src/recourse_cost.py               @AnvithaCodes
+
+# Desktop API, accounts and sessions, ledger, the applicant/officer/research dashboard.
+/src/api/                           @DIVYA-7481
+/src/db/                            @DIVYA-7481
+/src/security.py                    @DIVYA-7481
+/src/ledger.py                      @DIVYA-7481
+/frontend/                          @DIVYA-7481
+
+# Integrated Platform suite, Setu Copilot and the regulatory RAG corpus.
+/src/platform_app/                  @rajath-sh
+/src/platform_seed.py               @rajath-sh
+/src/platform_release.py            @rajath-sh
+/src/assistant/                     @rajath-sh
+/frontend/src/platform/             @rajath-sh
+/platform_data/                     @rajath-sh
+/tests/evals/                       @rajath-sh
+
+# CI, deployment and repository settings.
+/.github/                           @AnvithaCodes
+/Dockerfile                         @AnvithaCodes @DIVYA-7481
+/docker-compose.yml                 @AnvithaCodes @DIVYA-7481
+/deploy/                            @AnvithaCodes @DIVYA-7481

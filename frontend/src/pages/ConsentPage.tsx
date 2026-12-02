@@ -133,7 +133,7 @@ export function ConsentPage() {
   ]);
   const timelineRead = readAlong([
     `${t("consentPage.timeline")}.`,
-    ...timeline.value.slice(0, 5).map((item) => `${formatDay(item.at, lang)}: ${timelineText(item, t)}.`),
+    ...timeline.value.slice(0, 5).map((item) => `${formatDay(item.at, lang)}: ${timelineText(item, (k, o) => t(k, o ?? {}))}.`),
   ]);
 
   return (
@@ -255,7 +255,7 @@ export function ConsentPage() {
                     <span className="cs-timeline__icon" aria-hidden="true">
                       <Icon focusable="false" size={16} />
                     </span>
-                    <span className="cs-timeline__text">{timelineText(item, t)}</span>
+                    <span className="cs-timeline__text">{timelineText(item, (k, o) => t(k, o ?? {}))}</span>
                     <time className="cs-timeline__when" dateTime={item.at}>
                       {formatDayTime(item.at, lang)}
                     </time>

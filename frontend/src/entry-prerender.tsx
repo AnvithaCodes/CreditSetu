@@ -5,7 +5,7 @@
  * bundle. React then renders the same loading-state markup over it: nothing shifts.
  */
 import { renderToString } from "react-dom/server";
-import { StaticRouter } from "react-router-dom/server";
+import { StaticRouter } from "react-router-dom";
 import { AuthProvider } from "./auth";
 import { ThemeProvider } from "./theme";
 import { MotionProvider } from "./motion";
