@@ -27,6 +27,7 @@ from src.decision import threshold_sensitivity, APPROVE, REFER, REJECT
 from src.metrics import all_metrics, block_bootstrap_ci, auc, brier_skill, calibration_slope_intercept, expected_calibration_error
 from src.model import ModelBundle, make_version, utc_now_iso
 from src.pipeline import generate, fit_and_score
+from src.platform_release import build_platform_release
 from src.recourse_engine import find_recourse, FOUND, INFEASIBLE
 from src.synthetic_generator import FEATURE_META, FEATURE_LABELS, MONOTONE_DIRECTION, ACTIONABLE_FEATURES
 
@@ -141,6 +142,12 @@ def main():
         "constellation": constellation_metadata(bundle.constellation),
     }
     (config.OUTPUTS_DIR / "model_card.json").write_text(json.dumps(card, indent=2, default=str))
+
+    # Freeze the artefacts the Platform workspace serves. This is deliberately after the
+    # bundle and model card exist so the release is a byte-for-byte copy of what was trained.
+    release = build_platform_release(bundle, card)
+    print(f"Frozen Platform release in {config.OUTPUTS_DIR / 'platform_research'} "
+          f"({len(release['files'])} files, results from {release['results_source']})")
 
     print(f"\nModel {version}")
     print(f"  thresholds approve>={a} refer>={r}; test decision mix {test_metrics['decision_mix_test']}")

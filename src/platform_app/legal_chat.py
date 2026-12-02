@@ -23,6 +23,7 @@ from sqlalchemy.orm import Mapped, Session, mapped_column
 from starlette.requests import HTTPConnection
 
 from src.assistant.config import gemini_api_key, gemini_model
+from src import config
 
 from .core import Base, _throttle, check_origin, current_user, get_db, optional_user
 from .intelligence import ALIASES, TOPICS
@@ -371,15 +372,16 @@ def remove(identifier: int, user=Depends(current_user), db: Session = Depends(ge
 @router.post("/ask")
 def ask(query: Ask, connection: HTTPConnection, db: Session = Depends(get_db)):
     check_origin(connection)
+    read_only = config.read_only()
     actor = optional_user(db, connection)
-    owner = actor.id if actor else None
+    # A read-only deployment answers from the frozen corpus and never saves a conversation,
+    # even for a signed-in account. That keeps the research route usable without writes.
+    owner = None if read_only else (actor.id if actor else None)
     _throttle(connection, "legal_chat", f"legal:{owner}" if owner is not None
               else f"anonymous:{connection.client.host if connection.client else 'unknown'}")
     previous = None
     expected = 0
-    if query.conversation_id is not None:
-        if owner is None:
-            raise HTTPException(401, "Sign in to continue a saved conversation")
+    if query.conversation_id is not None and owner is not None:
         conversation = _owned(db, owner, query.conversation_id)
         expected = conversation.turn_count
         if expected >= 30:

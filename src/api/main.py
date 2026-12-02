@@ -36,6 +36,7 @@ async def lifespan(app: FastAPI):
     security.check_production_config()      # fail fast: production needs a strong SECRET_KEY
     init_db()
     core.init_platform_db()
+    core.ensure_first_admin()
     try:
         yield
     finally:

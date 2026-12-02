@@ -24,6 +24,51 @@ jobs:
       - run: python -m src.cli train
       - run: python -m pytest -q
 
+  docker:
+    # Build the real image, start the public demo and assert the frozen Platform release is
+    # actually served: the bundled legal corpus, the newsroom feed and the model lab.
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -t creditsetu:ci .
+      - name: Start the demo container
+        run: |
+          docker run -d --name creditsetu-ci -p 8091:8000 \
+            -e DEMO_MODE=1 -e RATE_LIMIT_PER_MIN=0 creditsetu:ci
+      - name: Assert the served Platform release
+        run: |
+          for i in $(seq 1 90); do
+            if curl -sf http://127.0.0.1:8091/api/health >/dev/null; then break; fi
+            sleep 2
+          done
+          curl -sf -c /tmp/creditsetu-cookies.txt -X POST \
+            http://127.0.0.1:8091/api/auth/demo-login \
+            -H 'Content-Type: application/json' -d '{"persona":"rohan"}' >/dev/null
+          curl -sf -b /tmp/creditsetu-cookies.txt \
+            http://127.0.0.1:8091/api/platform/legal/chat/documents > /tmp/documents.json
+          curl -sf -b /tmp/creditsetu-cookies.txt \
+            http://127.0.0.1:8091/api/platform/newsroom/feed > /tmp/feed.json
+          curl -sf -b /tmp/creditsetu-cookies.txt \
+            -o /dev/null -w '%{http_code}' \
+            http://127.0.0.1:8091/api/platform/model-lab > /tmp/model-lab.status
+          python - <<'PY'
+          import json
+          documents = json.load(open('/tmp/documents.json'))
+          assert len(documents) == 9, f"expected 9 indexed legal documents, got {len(documents)}"
+          feed = json.load(open('/tmp/feed.json'))
+          assert feed.get('entries'), "the newsroom feed is empty"
+          status = open('/tmp/model-lab.status').read().strip()
+          assert status == '200', f"/api/platform/model-lab returned {status}"
+          print(f"legal documents: {len(documents)}; newsroom entries: {len(feed['entries'])}; model-lab: {status}")
+          PY
+      - name: Container logs
+        if: always()
+        run: docker logs creditsetu-ci
+      - name: Stop the container
+        if: always()
+        run: docker rm -f creditsetu-ci
+
   frontend:
     runs-on: ubuntu-latest
     defaults:

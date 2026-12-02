@@ -19,6 +19,7 @@ pydantic==2.14.1
 python-dotenv==1.2.4
 argon2-cffi==25.1.0             # argon2id password hashes (slice 23); stdlib has no memory-hard KDF
 argon2-cffi-bindings==26.2.0
+httpx==0.28.1                   # Setu Copilot LLM client (src/assistant/llm.py imports it at module level)
 
 # --- Database (SQLite built in; PostgreSQL driver in requirements-postgres.txt) ---
 SQLAlchemy==2.1.5

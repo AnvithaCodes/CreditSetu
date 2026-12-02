@@ -5,8 +5,8 @@ The public demo is **one container**: the API serves the static dashboard (`fron
 
 | Setting | Effect |
 |---|---|
-| `DEMO_MODE=1` | Seeds the 12 demo applicants on every start (`deploy/start.sh` → `scripts/seed_demo.py --reset`); enables `POST /api/demo/reset` (at most once per `DEMO_RESET_COOLDOWN_S`, default 30 s). |
-| `READ_ONLY` (default `1` in demo mode) | Every write to `/api` answers **403**, except the side-effect-free ones: `/api/whatif`, `/api/voice/tts`, `/api/voice/asr`, `/api/demo/reset`. |
+| `DEMO_MODE=1` | Seeds the 12 demo applicants and the Platform workspace on every start (`deploy/start.sh` → `scripts/seed_demo.py --reset` and `scripts/seed_platform_demo.py --reset`); enables `POST /api/demo/reset` (at most once per `DEMO_RESET_COOLDOWN_S`, default 30 s). |
+| `READ_ONLY` (default `1` in demo mode) | Every write to `/api` answers **403**, except the side-effect-free ones: `/api/whatif`, `/api/voice/tts`, `/api/voice/asr`, `/api/demo/reset`, the stateless research routes `/api/platform/observatory/explore`, `/api/platform/feature-space`, `/api/platform/legal/chat/ask`, and the sign-in/session routes. |
 | `RATE_LIMIT_PER_MIN` (default `120` in demo mode) | Token bucket per client (first `X-Forwarded-For` hop behind the platform's proxy); **429** with `Retry-After`. |
 | `LIVE_SIM=0` | No background writes. |
 | `VITE_PUBLIC_DEMO_URL` (build arg) | Where the in-app QR code points (defaults to the page's own origin). |
@@ -34,6 +34,34 @@ docker run -p 8000:8000 -e DEMO_MODE=1 creditsetu
 ```
 
 The platform's `PORT` variable is honoured. Put it behind HTTPS (every platform above does).
+
+## Frozen research release and platform data
+
+The image builds the served model and freezes the Platform release at build time
+(`outputs/platform_research/model.joblib`, `model_card.json`, `results.json`, plus a SHA-256
+`manifest.json`). It also bundles `platform_data/` for the legal corpus, newsroom and
+indicators. `deploy/selfcheck.py` runs during the build and again in `deploy/start.sh`; the
+container refuses to start if either the release or the corpus is missing, empty or altered.
+
+A normal `python -m src.cli train` in a checkout writes the same release, so local development
+and the image serve the same pinned research model.
+
+## Production without DEMO_MODE
+
+Leave `DEMO_MODE=0` and do **not** run the demo seed. Provision the first Platform administrator
+with environment variables (all read once at startup):
+
+```
+FIRST_ADMIN_EMAIL=admin@example.org
+FIRST_ADMIN_PASSWORD=<a strong password>
+FIRST_ADMIN_NAME=Platform Administrator
+FIRST_ADMIN_EMPLOYEE_ID=ADMIN-1
+```
+
+`core.ensure_first_admin()` creates the desktop staff login, its Platform `admin` profile and the
+identity link; it is idempotent. Setting only one of the email/password pair, using a weak
+password, or naming an existing non-staff account stops the application with a clear error
+instead of leaving the deployment without an administrator.
 
 ## Static frontend + API on separate hosts
 

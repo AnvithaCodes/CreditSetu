@@ -137,6 +137,12 @@ DEMO_RESET_COOLDOWN_S = float(os.getenv("DEMO_RESET_COOLDOWN_S", "30"))
 # Writes that change nothing stored: a what-if re-score, speech synthesis / recognition,
 # and the demo reset itself (which only restores the seeded state).
 READ_ONLY_ALLOWED = ("/api/whatif", "/api/voice/tts", "/api/voice/asr", "/api/platform/translation", "/api/demo/reset",
+                     # Stateless research exploration: the 3-D surface and feature-space projections
+                     # read the frozen model and save nothing.
+                     "/api/platform/observatory/explore", "/api/platform/feature-space",
+                     # Regulatory chat is evidence retrieval. In read-only mode src/platform_app/
+                     # legal_chat.ask never persists a conversation (it returns conversation_id null).
+                     "/api/platform/legal/chat/ask",
                      # Sessions are not data changes: signing in, rotating and signing out stay
                      # possible on the read-only public demo ("Try demo"). Registering, staff
                      # invites and starting an application do not.

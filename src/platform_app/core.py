@@ -26,7 +26,7 @@ from sqlalchemy.orm import DeclarativeBase, Mapped, Session, mapped_column, sess
 from starlette.requests import HTTPConnection
 
 from src import config, security
-from src.db.models import User as DesktopUser
+from src.db.models import Organization, User as DesktopUser
 
 Roles = Literal["applicant", "officer", "supervisor", "compliance", "admin"]
 STAFF_ROLES = {"officer", "supervisor", "compliance", "admin"}
@@ -151,6 +151,83 @@ class Audit(Base):
 
 def init_platform_db():
     Base.metadata.create_all(engine)
+
+
+def ensure_first_admin() -> dict | None:
+    """Create the first Platform administrator from environment variables.
+
+    A production deployment has no demo seed, so the first admin has to be provisioned
+    explicitly. Set ``FIRST_ADMIN_EMAIL`` and ``FIRST_ADMIN_PASSWORD`` (optionally
+    ``FIRST_ADMIN_NAME`` and ``FIRST_ADMIN_EMPLOYEE_ID``); the function is idempotent and is
+    called once at application startup. An incomplete or weak configuration fails loudly
+    instead of leaving a deployment with no administrator.
+    """
+    email = os.getenv("FIRST_ADMIN_EMAIL", "").strip().lower()
+    password = os.getenv("FIRST_ADMIN_PASSWORD", "")
+    if not email and not password:
+        return None
+    if not email or not password:
+        raise RuntimeError(
+            "First-admin bootstrap needs BOTH FIRST_ADMIN_EMAIL and FIRST_ADMIN_PASSWORD"
+        )
+    problem = security.password_problem(password)
+    if problem:
+        raise RuntimeError(f"FIRST_ADMIN_PASSWORD is not acceptable: {problem}")
+    name = os.getenv("FIRST_ADMIN_NAME", "Platform Administrator").strip() or "Platform Administrator"
+    employee_id = security.normalise_employee_id(
+        os.getenv("FIRST_ADMIN_EMPLOYEE_ID", "ADMIN-1") or "ADMIN-1"
+    )
+
+    with SessionLocal() as db:
+        org = db.scalar(
+            select(Organization).where(Organization.name == config.DEFAULT_ORG_NAME)
+        )
+        if org is None:
+            org = Organization(name=config.DEFAULT_ORG_NAME)
+            db.add(org)
+            db.flush()
+
+        account = db.scalar(select(DesktopUser).where(DesktopUser.email == email))
+        if account is None:
+            account = DesktopUser(
+                role="officer",
+                display_name=name,
+                email=email,
+                employee_id=employee_id,
+                password_hash=security.hash_password(password),
+                org_id=org.id,
+            )
+            db.add(account)
+            db.flush()
+        elif account.role != "officer":
+            raise RuntimeError(
+                f"FIRST_ADMIN_EMAIL belongs to a non-staff desktop account ({account.role})"
+            )
+
+        mapping = db.get(IdentityLink, account.id)
+        if mapping is None:
+            profile = db.scalar(select(User).where(User.email == email))
+            if profile is None:
+                profile = User(
+                    email=email,
+                    password_hash="desktop-managed",
+                    display_name=name,
+                    role="admin",
+                )
+                db.add(profile)
+                db.flush()
+            else:
+                profile.role = "admin"
+                profile.active = True
+            db.add(IdentityLink(desktop_user_id=account.id, platform_user_id=profile.id))
+        else:
+            profile = db.get(User, mapping.platform_user_id)
+            if profile is None:
+                raise RuntimeError("The first-admin identity link points at a missing profile")
+            profile.role = "admin"
+            profile.active = True
+        db.commit()
+        return {"email": email, "platform_user_id": profile.id}
 
 
 def get_db():

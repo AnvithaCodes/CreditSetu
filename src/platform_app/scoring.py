@@ -3,15 +3,16 @@ from functools import lru_cache
 import json
 
 import joblib
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, HTTPException
 from src.claims import evaluate_claims
 
-from src.api.deps import current_user
 from src.api.service import ModelNotTrainedError, ScoringService
 from src.config import OUTPUTS_DIR
 
 RELEASE = OUTPUTS_DIR / "platform_research"
-router = APIRouter(tags=["Platform research"], dependencies=[Depends(current_user)])
+# Read-only published research. The app-level SIGNED_IN guard still requires a desktop
+# session, but researchers (who have no operational workspace profile) can read it too.
+router = APIRouter(tags=["Platform research"])
 
 
 @lru_cache(maxsize=1)

@@ -1464,7 +1464,7 @@ def create_record(
     db=Depends(get_db),
     user=Depends(current_user),
 ):
-    if collection in {"loans", "repayments"}:
+    if collection in {"loans", "loan-accounts", "repayments"}:
         _staff(db, user, enterprise_id)
     else:
         _owner(db, user, enterprise_id)

@@ -25,13 +25,18 @@ RUN pip install --no-cache-dir -r requirements-postgres.txt
 COPY src/ src/
 COPY docs/ docs/
 COPY scripts/seed_demo.py scripts/seed_demo.py
+COPY scripts/seed_platform_demo.py scripts/seed_platform_demo.py
 COPY deploy/ deploy/
+COPY platform_data/ platform_data/
 COPY --from=web /web/dist frontend/dist
 # The research pages read the FULL experiment run (python -m src.cli reproduce, ~30 min), committed
 # as outputs/results.json, so they report source "full" instead of a quick run.
 COPY outputs/results.json outputs/results.json
-# Train the served bundle at build time (deterministic, ~15 s) so the image is self-contained.
-RUN python -m src.train
+# Train the served bundle at build time (deterministic, ~15 s) and freeze the Platform
+# release (model.joblib, model_card.json, results.json and a SHA-256 manifest) so the image is
+# self-contained. deploy/selfcheck.py fails the build if the release or corpus is unusable.
+RUN python -m src.cli train
+RUN python deploy/selfcheck.py
 
 # Run as an unprivileged user; it owns only what it writes (the SQLite database).
 RUN useradd --system --uid 10001 --home-dir /app --shell /usr/sbin/nologin creditsetu \
