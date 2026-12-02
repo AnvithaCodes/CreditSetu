@@ -179,6 +179,8 @@ jobs:
           python scripts/seed_demo.py --reset
           nohup python -m uvicorn src.api.main:app --port 8018 > uvicorn.log 2>&1 &
           for i in $(seq 1 60); do curl -sf http://127.0.0.1:8018/api/health && break; sleep 2; done
+          # Audit only after the start-up warm-up (regulatory index, ~30 s of CPU) has finished.
+          for i in $(seq 1 90); do curl -sf http://127.0.0.1:8018/api/health | grep -q '"regulatory_index":"ready"' && break; sleep 2; done
       - run: npm run lighthouse -- --json lighthouse.json
         working-directory: frontend
         env:

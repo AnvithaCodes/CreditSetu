@@ -1,4 +1,8 @@
+import os
 from datetime import date
+
+# The API warms the regulatory index in a background thread at start-up; tests do not need it.
+os.environ.setdefault("CREDITSETU_WARM_LEGAL", "0")
 
 import pytest
 from sqlalchemy import event

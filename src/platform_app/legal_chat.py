@@ -27,6 +27,7 @@ from src import config
 
 from .core import Base, _throttle, check_origin, current_user, get_db, optional_user
 from .intelligence import ALIASES, TOPICS
+from .legal_query import heading, rewrite
 from .regulatory_corpus import approved_documents, resolve_clause, snapshot_key
 from .translation import english_query
 
@@ -143,7 +144,7 @@ def _index(_key):
         meta = {k: v for k, v in _source(doc).items() if k != "id"}
         clauses.extend({**clause, **meta, "document": doc["id"]} for clause in doc["clauses"])
     if not clauses:
-        return clauses, None, None, None, None, {}
+        return clauses, None, None, None, None, {}, None, ()
     vectorizer = TfidfVectorizer(ngram_range=(1, 2), stop_words="english", min_df=1, dtype=np.float32,
                                  sublinear_tf=True)
     matrix = vectorizer.fit_transform([f"{c['label']} {c['text']}" for c in clauses])
@@ -151,12 +152,18 @@ def _index(_key):
     components = min(48, matrix.shape[0] - 1, matrix.shape[1] - 1)
     svd = TruncatedSVD(n_components=components, random_state=17, n_iter=5) if components > 1 else None
     dense = normalize(svd.fit_transform(matrix)) if svd else None
-    return clauses, vectorizer, matrix, svd, dense, _linked(clauses)
+    # Headings and titles ("7. Intimation of personal data breach", "§11 · Cooling-off period") are
+    # matched separately and boost a clause whose heading answers the question.
+    headings = vectorizer.transform([heading(c) for c in clauses])
+    vocabulary = tuple(sorted(t for t in vectorizer.vocabulary_ if " " not in t and t.isalpha()))
+    return clauses, vectorizer, matrix, svd, dense, _linked(clauses), headings, vocabulary
 
 
 def _rule_coverage(as_of, evidence):
     if date(2025, 11, 28) <= as_of < date(2026, 4, 1):
-        return "The commercial-bank digital lending edition for this date is outside the local clause index. Check RBI’s official archive."
+        if not any(d["id"] == "rbi-cf-2025-11" for d in _document_rows()):
+            return ("The commercial-bank digital lending edition for this date (28 Nov 2025) is outside the local clause index. "
+                    "Check RBI’s official archive, or place its official PDF at platform_data/rbi-cf-2025-11.pdf to index it.")
     if not evidence:
         return "The indexed sources did not return enough evidence for this question and date."
     if any(c.get("series") == "rbi-commercial-digital-lending" for c in evidence):
@@ -168,8 +175,11 @@ def _rule_coverage(as_of, evidence):
     return "Inspect the source and applicability clauses before relying on an answer."
 
 
+HEADING_WEIGHT = 0.6
+
+
 def retrieve(query, previous=None):
-    clauses, vectorizer, matrix, svd, dense, links = _index(snapshot_key())
+    clauses, vectorizer, matrix, svd, dense, links, headings, vocabulary = _index(snapshot_key())
     when = query.as_of.isoformat()
     eligible = [i for i, row in enumerate(clauses) if _is_eligible(row, when, query.authority, query.document)]
     trace = [{"stage": "Temporal scope", "detail": f"{len(eligible)} clauses after publication, applicability-window and authority filters."}]
@@ -190,25 +200,40 @@ def retrieve(query, previous=None):
         if exact:
             trace.append({"stage": "Direct reference", "detail": f"Matched {len(exact)} eligible passages for {key}."})
             picked = exact[:4]
-    query_text = vectorizer.transform([question])
-    sparse_scores = (matrix @ query_text.T).toarray().ravel()
+    idf = dict(zip(vectorizer.get_feature_names_out(), vectorizer.idf_))
+    search_text, fixes, expansions = rewrite(question, vocabulary, lambda term: idf.get(term, 99.0))
+    if fixes:
+        trace.append({"stage": "Spelling", "detail": "Corrected " + ", ".join(f"{a} → {b}" for a, b in fixes.items()) + "."})
+    if expansions:
+        trace.append({"stage": "Lending terms", "detail": f"Added {len(expansions)} official-wording expansion(s)."})
+    query_text = vectorizer.transform([search_text])
+    heading_scores = (headings @ query_text.T).toarray().ravel()
+    body_scores = (matrix @ query_text.T).toarray().ravel()
+    sparse_scores = body_scores + HEADING_WEIGHT * heading_scores
     dense_scores = dense @ normalize(svd.transform(query_text))[0] if svd else sparse_scores
-    best_sparse = max(sparse_scores[eligible])
+    best_sparse = max(body_scores[eligible])
     if not picked and best_sparse < .13:
         words = set(re.findall(r"[a-z]+", question.lower()))
         expanded_terms = [terms for alias, terms in ALIASES.items() if alias in words]
         if expanded_terms:
-            expanded = vectorizer.transform([question + " " + " ".join(expanded_terms)])
-            sparse_scores = (matrix @ expanded.T).toarray().ravel()
+            expanded = vectorizer.transform([search_text + " " + " ".join(expanded_terms)])
+            heading_scores = (headings @ expanded.T).toarray().ravel()
+            body_scores = (matrix @ expanded.T).toarray().ravel()
+            sparse_scores = body_scores + HEADING_WEIGHT * heading_scores
             dense_scores = dense @ normalize(svd.transform(expanded))[0] if svd else sparse_scores
             trace.append({"stage": "Corrective retry", "detail": "Expanded terminology using the local lending glossary."})
     if not picked:
         sparse_rank = sorted(eligible, key=lambda i: sparse_scores[i], reverse=True)
         dense_rank = sorted(eligible, key=lambda i: dense_scores[i], reverse=True)
-        ranks = [{position: rank for rank, position in enumerate(order, 1)} for order in (sparse_rank, dense_rank)]
+        heading_rank = sorted(eligible, key=lambda i: heading_scores[i], reverse=True)
+        ranks = [{position: rank for rank, position in enumerate(order, 1)}
+                 for order in (sparse_rank, dense_rank, heading_rank)]
         ordered = sorted(eligible, key=lambda i: sum(1 / (50 + rank[i]) for rank in ranks), reverse=True)
         # Dense matches alone can be very confident on out-of-domain questions. Require text support.
-        picked = [i for i in ordered if sparse_scores[i] >= .085 and dense_scores[i] > .1][:4]
+        # The heading boost reorders; the evidence threshold still needs body-text support (or a
+        # strong heading match), so an off-topic question stays "no evidence".
+        picked = [i for i in ordered if (body_scores[i] >= .085 or heading_scores[i] >= .3)
+                  and dense_scores[i] > .1][:4]
         trace.append({"stage": "Hybrid rank", "detail": "Fused word/phrase relevance and local latent-semantic vector ranks."})
     if picked and (explicit or INTENT.search(question) or same_scope):
         pool = set(eligible)

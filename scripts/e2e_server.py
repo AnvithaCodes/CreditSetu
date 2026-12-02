@@ -63,6 +63,11 @@ def main(argv=None) -> int:
     finally:
         db.close()
 
+    # Build the regulatory index before serving (the app's own background warm-up then hits the
+    # cache): a cold build is ~30 s of CPU that otherwise competes with the browser tests.
+    from src.platform_app import legal_chat, regulatory_corpus
+    legal_chat._index(regulatory_corpus.snapshot_key())
+
     import uvicorn
     uvicorn.run("src.api.main:app", host="127.0.0.1", port=a.port, log_level="warning")
     return 0

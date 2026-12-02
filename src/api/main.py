@@ -35,12 +35,40 @@ from src.platform_app import (
 )
 
 
+# Start-up warm-up state, reported by /api/health ("off" | "warming" | "ready" | "failed").
+WARMUP = {"regulatory_index": "off"}
+
+
+def _warm_regulatory_index() -> None:
+    """Parse the official-document corpus and build the retrieval index in the background, so
+    the first regulatory request after a deploy does not wait ~30 s (cold parse + index on a
+    laptop). The API is healthy immediately; CREDITSETU_WARM_LEGAL=0 turns this off (tests)."""
+    import os
+    import threading
+    if os.getenv("CREDITSETU_WARM_LEGAL", "1").strip() == "0":
+        WARMUP["regulatory_index"] = "off"
+        return
+    WARMUP["regulatory_index"] = "warming"
+
+    def warm():
+        try:
+            from src.platform_app import legal_chat, regulatory_corpus
+            legal_chat._index(regulatory_corpus.snapshot_key())
+            WARMUP["regulatory_index"] = "ready"
+        except Exception:                                   # warming is best effort only
+            WARMUP["regulatory_index"] = "failed"
+            logging.getLogger(__name__).exception("regulatory index warm-up failed")
+
+    threading.Thread(target=warm, name="warm-regulatory-index", daemon=True).start()
+
+
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     security.check_production_config()      # fail fast: production needs a strong SECRET_KEY
     init_db()
     core.init_platform_db()
     core.ensure_first_admin()
+    _warm_regulatory_index()
     try:
         yield
     finally:
@@ -135,7 +163,9 @@ def health(request: Request):
     return {"status": "healthy" if version else "degraded", "model_loaded": version is not None,
             "model_version": version,
             "demo": {"mode": config.demo_mode(), "read_only": config.read_only(),
-                     "rate_limit_per_min": config.rate_limit_per_min()}}
+                     "rate_limit_per_min": config.rate_limit_per_min()},
+            # CPU-heavy start-up work still running: benchmarks (CI Lighthouse) wait for "ready".
+            "warmup": dict(WARMUP)}
 
 
 _csp_log = logging.getLogger("creditsetu.csp")

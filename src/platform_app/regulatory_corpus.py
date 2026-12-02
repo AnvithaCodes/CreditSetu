@@ -19,7 +19,7 @@ RECENT_EDITIONS = (
     ("rbi-cf-2026-07-15", "2026-07-15", "2026-10-01", _EDITION_URL + "271"),
     ("rbi-cf-2026-10", "2026-10-01", None, CURRENT_CREDIT_FACILITIES),
 )
-FILES = ("legal.json", "rbi-dl-2022.html", *(edition[0] + ".html" for edition in RECENT_EDITIONS))
+FILES = ("legal.json", "rbi-dl-2022.html", *(edition[0] + ext for edition in RECENT_EDITIONS for ext in (".html", ".pdf")))
 CREDIT_FACILITIES_SCOPE = (
     "Digital lending chapter for commercial banks. This edition does not cover all lender classes."
 )
@@ -57,12 +57,42 @@ def _archived_lending(raw):
     return clauses
 
 
+PARAGRAPH_START = re.compile(r"^(?:Chapter\s+[IVXL]+\b|\(\d+\)\s|\(?[a-z]\)\s|\d+[A-Z]?\.\s|[A-Z]\.\s|Annex)")
+
+
+def pdf_paragraphs(path):
+    """Paragraphs of an RBI PDF edition (pypdf text). Lines are joined until the next line opens a
+    chapter, a numbered section, a sub-clause "(n)" or an item "(a)", so the paragraph shapes match
+    the HTML editions and the same parser applies."""
+    from pypdf import PdfReader
+    lines = []
+    for page in PdfReader(str(path)).pages:
+        lines.extend(line.strip() for line in (page.extract_text() or "").splitlines())
+    return lines_to_paragraphs(lines)
+
+
+def lines_to_paragraphs(lines):
+    paragraphs = []
+    for line in lines:
+        if not line or re.fullmatch(r"\d{1,4}", line):          # blank lines and bare page numbers
+            continue
+        if not paragraphs or PARAGRAPH_START.match(line):
+            paragraphs.append(line)
+        else:
+            paragraphs[-1] += " " + line
+    return paragraphs
+
+
 def _credit_facilities(raw):
+    return _credit_facility_clauses(_paragraphs(raw))
+
+
+def _credit_facility_clauses(paragraphs):
     heading = None
     in_chapter = False
     clauses = []
     ordinal = 0
-    for paragraph in _paragraphs(raw):
+    for paragraph in paragraphs:
         if re.match(r"^Chapter III\s*[-–]\s*Digital Lending", paragraph, re.I):
             in_chapter = True
             continue
@@ -84,12 +114,18 @@ def _credit_facilities(raw):
     return clauses
 
 
-def _snapshot(document, title, url, published, end, scope, series, parse, archived=False):
+def _snapshot(document, title, url, published, end, scope, series, parse, archived=False, pdf_parse=None):
+    """An edition from platform_data/<document>.html, or from <document>.pdf when the HTML capture
+    holds no clauses (RBI publishes some editions only as PDF, e.g. the 28 Nov 2025 edition)."""
+    clauses, raw = [], b""
     path = DATA / (document + ".html")
-    if not path.exists():
-        return None
-    raw = path.read_bytes()
-    clauses = parse(raw)
+    if path.exists():
+        raw = path.read_bytes()
+        clauses = parse(raw)
+    pdf = DATA / (document + ".pdf")
+    if len(clauses) < 10 and pdf_parse and pdf.exists():
+        raw = pdf.read_bytes()
+        clauses = pdf_parse(pdf_paragraphs(pdf))
     if len(clauses) < 10:
         return None
     return {
@@ -162,6 +198,7 @@ def approved_documents(_key):
         edition = _snapshot(
             identifier, label, url, start, stop, CREDIT_FACILITIES_SCOPE,
             "rbi-commercial-digital-lending", _credit_facilities, archived=bool(stop),
+            pdf_parse=_credit_facility_clauses,
         )
         if edition:
             docs.append(edition)
