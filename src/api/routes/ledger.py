@@ -65,7 +65,7 @@ KINDS = {
 }
 AUTH_SUMMARY = {
     "register": "Applicant account created", "login": "Signed in", "login_failed": "Failed sign-in",
-    "locked": "Account locked after repeated failures", "logout": "Signed out",
+    "locked": "Sign-in throttled for one device after repeated failures", "logout": "Signed out",
     "refresh_reuse": "Reused session token: session family revoked",
     "staff_created": "Staff account created (admin script)", "invite_redeemed": "Staff invite redeemed",
 }

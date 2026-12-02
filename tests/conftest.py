@@ -70,6 +70,7 @@ def client(bundle, tmp_path, monkeypatch):
     monkeypatch.setattr(config, "ARGON2_MEMORY_KIB", 1024)
     monkeypatch.setattr(config, "ARGON2_PARALLELISM", 1)
     security.login_limiter.clear()
+    security.login_backoff.clear()
     with TestClient(app) as c:
         c.session_factory = TestSession
         c.users = _make_users(TestSession)
@@ -261,6 +262,7 @@ def platform_client(bundle, tmp_path, monkeypatch):
     monkeypatch.setenv("DEMO_MODE", "0")
     monkeypatch.setenv("READ_ONLY", "0")
     security.login_limiter.clear()
+    security.login_backoff.clear()
     core._attempts.clear()             # legal-chat throttle is process-wide
 
     with TestClient(app) as c:

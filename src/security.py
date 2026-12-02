@@ -238,6 +238,53 @@ class SlidingWindow:
 login_limiter = SlidingWindow(60.0)
 
 
+class LoginBackoff:
+    """Wrong-password backoff keyed on (client, identifier), never on the account alone.
+
+    The first `free` failures from one client for one identifier cost nothing; each further one
+    makes that client wait base_s * 2**(n - free) seconds (capped at max_s) before it may try that
+    identifier again. Another client -- the real user on their own device -- is unaffected, so an
+    anonymous attacker who knows a staff employee id can no longer lock the staff member out.
+    A successful sign-in clears the client's record. In memory, per process, bounded."""
+
+    def __init__(self):
+        self.state: dict[tuple[str, str], tuple[int, float, float]] = {}   # key -> (failures, until, last)
+        self.lock = threading.Lock()
+
+    def wait(self, client: str, identifier: str, now: float | None = None) -> float:
+        now = time.monotonic() if now is None else now
+        with self.lock:
+            _, until, _ = self.state.get((client, identifier), (0, 0.0, 0.0))
+            return max(0.0, until - now)
+
+    def fail(self, client: str, identifier: str, *, free: int, base_s: float, max_s: float,
+             now: float | None = None) -> float:
+        """Record a failure; returns the delay now imposed on this client for this identifier."""
+        now = time.monotonic() if now is None else now
+        with self.lock:
+            failures, _, last = self.state.get((client, identifier), (0, 0.0, now))
+            if now - last > max_s:                   # a long quiet period forgives old failures
+                failures = 0
+            failures += 1
+            delay = 0.0 if failures <= free else min(max_s, base_s * 2 ** (failures - free - 1))
+            self.state[(client, identifier)] = (failures, now + delay, now)
+            if len(self.state) > 20_000:
+                for k in [k for k, (_, u, l) in self.state.items() if now - l > max_s and u <= now]:
+                    del self.state[k]
+            return delay
+
+    def succeed(self, client: str, identifier: str) -> None:
+        with self.lock:
+            self.state.pop((client, identifier), None)
+
+    def clear(self) -> None:
+        with self.lock:
+            self.state.clear()
+
+
+login_backoff = LoginBackoff()
+
+
 # --- registration OTP (mock) ----------------------------------------------------------------
 class OtpStore:
     """Six-digit codes per mobile number, kept as hashes, five tries, OTP_TTL_S to live. A

@@ -314,14 +314,21 @@ def test_logout_clears_cookies_and_revokes_the_refresh_token(client):
 
 
 # --- brute force --------------------------------------------------------------------------------
-def test_five_wrong_passwords_lock_the_account(client):
-    client.cookies.clear()
+def test_repeated_wrong_passwords_throttle_that_device_only(client):
+    from fastapi.testclient import TestClient
+    attacker = TestClient(client.app, client=("203.0.113.66", 5000))
     for _ in range(config.LOGIN_MAX_FAILURES):
-        assert client.post("/api/auth/login", json={"employee_id": "RM-1", "password": "Wrong-pass-1"}).status_code == 401
-    locked = client.post("/api/auth/login", json={"employee_id": "RM-1", "password": PW})
-    assert locked.status_code == 423 and "locked" in locked.json()["detail"]
+        assert attacker.post("/api/auth/login", json={"employee_id": "RM-1", "password": "Wrong-pass-1"}).status_code == 401
+    # One more wrong password starts the backoff for THIS device ...
+    assert attacker.post("/api/auth/login", json={"employee_id": "RM-1", "password": "Wrong-pass-1"}).status_code == 401
+    throttled = attacker.post("/api/auth/login", json={"employee_id": "RM-1", "password": PW})
+    assert throttled.status_code == 429 and int(throttled.headers["Retry-After"]) >= 1
+    assert "this device" in throttled.json()["detail"]
+    # ... while the staff member signs in from their own device: the account is never locked.
+    client.cookies.clear()
+    assert client.post("/api/auth/login", json={"employee_id": "RM-1", "password": PW}).status_code == 200
     kinds = [e.kind for e in _events(client)]
-    assert kinds.count("login_failed") == config.LOGIN_MAX_FAILURES and "locked" in kinds
+    assert kinds.count("login_failed") == config.LOGIN_MAX_FAILURES + 1 and "locked" in kinds
     # No personal data in the append-only log: failed sign-ins carry a keyed hash only.
     for e in _events(client, "login_failed"):
         assert e.user_public_id is None and len(e.subject_hash) == 64 and "RM-1" not in json.dumps(e.detail or {})

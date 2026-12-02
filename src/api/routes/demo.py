@@ -62,7 +62,8 @@ class ReadOnlyMiddleware(BaseHTTPMiddleware):
 
 
 class RateLimitMiddleware(BaseHTTPMiddleware):
-    """Token bucket per client (first X-Forwarded-For hop behind a proxy, else the peer):
+    """Token bucket per client (the peer address; uvicorn --proxy-headers resolves it from
+    X-Forwarded-For only for trusted proxies, FORWARDED_ALLOW_IPS):
     RATE_LIMIT_PER_MIN requests a minute, bursts up to that many. 0 turns it off."""
 
     def __init__(self, app):
@@ -71,9 +72,7 @@ class RateLimitMiddleware(BaseHTTPMiddleware):
         self.lock = threading.Lock()
 
     def _client(self, request: Request) -> str:
-        forwarded = request.headers.get("x-forwarded-for", "")
-        if forwarded:
-            return forwarded.split(",")[0].strip()
+        # Never trust a client-supplied X-Forwarded-For here; see the class docstring.
         return request.client.host if request.client else "unknown"
 
     async def dispatch(self, request: Request, call_next):

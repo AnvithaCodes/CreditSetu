@@ -94,8 +94,12 @@ REFRESH_TOKEN_TTL_S = int(os.getenv("REFRESH_TOKEN_TTL_S", str(7 * 24 * 3600))) 
 COOKIE_SECURE: bool = os.getenv("COOKIE_SECURE", "1").strip() != "0"
 # Brute force: lock an account after this many failures in a row, for this long; and limit
 # login attempts per client address per minute.
+# Wrong passwords are throttled per (client, identifier): LOGIN_MAX_FAILURES free tries, then that
+# client waits LOGIN_BACKOFF_BASE_S, 2x, 4x ... seconds (at most LOGIN_LOCK_S) before trying that
+# identifier again. Accounts are never locked for everyone (src/security.LoginBackoff).
 LOGIN_MAX_FAILURES = int(os.getenv("LOGIN_MAX_FAILURES", "5"))
 LOGIN_LOCK_S = int(os.getenv("LOGIN_LOCK_S", str(15 * 60)))
+LOGIN_BACKOFF_BASE_S = float(os.getenv("LOGIN_BACKOFF_BASE_S", "2"))
 LOGIN_RATE_PER_MIN = int(os.getenv("LOGIN_RATE_PER_MIN", "10"))
 # Registration OTP is a mock for the demo: the code is returned by POST /api/auth/otp instead of
 # being sent by SMS. Off in production unless OTP_MOCK=1 is set explicitly.

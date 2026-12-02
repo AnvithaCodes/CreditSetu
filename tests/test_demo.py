@@ -90,13 +90,17 @@ def test_read_only_blocks_writes_but_not_reads_or_what_if(client, bundle, monkey
 
 
 def test_rate_limit_answers_429_with_retry_after(client, monkeypatch):
+    from fastapi.testclient import TestClient
     monkeypatch.setenv("RATE_LIMIT_PER_MIN", "3")
-    codes = [client.get("/api/health", headers={"X-Forwarded-For": "203.0.113.9"}).status_code for _ in range(5)]
+    one = TestClient(client.app, client=("203.0.113.9", 4000))
+    codes = [one.get("/api/health").status_code for _ in range(5)]
     assert codes[:3] == [200, 200, 200] and codes[3] == 429
-    r = client.get("/api/health", headers={"X-Forwarded-For": "203.0.113.9"})
+    r = one.get("/api/health")
     assert r.status_code == 429 and int(r.headers["Retry-After"]) >= 1
-    # Another client has its own bucket.
-    assert client.get("/api/health", headers={"X-Forwarded-For": "198.51.100.7"}).status_code == 200
+    # A client-supplied X-Forwarded-For does not buy a fresh bucket.
+    assert one.get("/api/health", headers={"X-Forwarded-For": "198.51.100.7"}).status_code == 429
+    # Another client (peer address) has its own bucket.
+    assert TestClient(client.app, client=("198.51.100.7", 4000)).get("/api/health").status_code == 200
 
 
 def test_outside_demo_mode_nothing_changes(client, monkeypatch):

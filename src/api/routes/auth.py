@@ -114,9 +114,9 @@ def _aware(dt: datetime | None) -> datetime | None:
 
 
 def _client(request: Request) -> str:
-    forwarded = request.headers.get("x-forwarded-for", "")
-    if forwarded:
-        return forwarded.split(",")[0].strip()
+    """The client address for rate limits and sign-in backoff. Never read X-Forwarded-For here:
+    any client can send it. uvicorn --proxy-headers already replaces the peer with the forwarded
+    address when the request comes from a trusted proxy (FORWARDED_ALLOW_IPS)."""
     return request.client.host if request.client else "unknown"
 
 
@@ -241,28 +241,27 @@ def login(req: LoginIn, request: Request, response: Response, db: Session = Depe
         user = db.query(User).filter(User.employee_id == identifier, User.role.in_(("officer", "researcher"))).first()
 
     now = _now()
-    if user is not None and _aware(user.locked_until) and _aware(user.locked_until) > now:
+    client = _client(request)
+    wait = security.login_backoff.wait(client, identifier)
+    if wait:
         security.verify_password(None, req.password)            # same work as any attempt
-        minutes = int((_aware(user.locked_until) - now).total_seconds() // 60) + 1
-        raise HTTPException(423, f"Too many wrong passwords; this account is locked for {minutes} more minutes")
+        raise HTTPException(429, f"Too many wrong passwords from this device; try again in {int(wait) + 1} s",
+                            headers={"Retry-After": str(int(wait) + 1)})
 
     ok = security.verify_password(user.password_hash if user else None, req.password)
     if not ok:
+        delay = security.login_backoff.fail(client, identifier, free=config.LOGIN_MAX_FAILURES,
+                                            base_s=config.LOGIN_BACKOFF_BASE_S, max_s=config.LOGIN_LOCK_S)
         if user is not None:
-            user.failed_logins = (user.failed_logins or 0) + 1
-            locked = user.failed_logins >= config.LOGIN_MAX_FAILURES
-            if locked:
-                user.locked_until = now + timedelta(seconds=config.LOGIN_LOCK_S)
-                user.failed_logins = 0
+            user.failed_logins = (user.failed_logins or 0) + 1          # audit only; never locks the account
             db.commit()
-            record(db, "login_failed", None, "password", subject=identifier)
-            if locked:
-                record(db, "locked", user, "password")
-        else:
-            record(db, "login_failed", None, "password", subject=identifier)
+        record(db, "login_failed", None, "password", subject=identifier)
+        if delay and user is not None:
+            record(db, "locked", user, "password", detail={"scope": "client", "delay_s": round(delay, 1)})
         raise HTTPException(401, "That mobile number or password is wrong" if req.mobile
                             else "That employee ID or password is wrong")
 
+    security.login_backoff.succeed(client, identifier)
     user.failed_logins = 0
     user.locked_until = None
     user.last_login = now
