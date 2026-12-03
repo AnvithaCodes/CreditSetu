@@ -615,6 +615,11 @@ def seed_platform(asha: Client, rohan: Client, admin: Client, supervisor: Client
 
     # Cohorts and shared cohort reviews.
     by_sector = try_step("cohort: create (textiles)", admin.post, "/api/platform/cohorts", {"name": "Textile units", "sector": "Textiles"})
+    try_step("cohort: create as the officer (Food businesses)", rohan.post, "/api/platform/cohorts",
+             {"name": "Food businesses", "sector": "Food & grocery"})
+    try_step("cohort: create as the officer (West and North)", rohan.post, "/api/platform/cohorts",
+             {"name": "West and North pilot", "enterprise_ids": [e["id"] for e in enterprises
+                                                                  if e["state"] in {"Maharashtra", "Gujarat", "Rajasthan", "Punjab"}]})
     try_step("cohort: create (Maharashtra pilot)", admin.post, "/api/platform/cohorts",
              {"name": "Maharashtra pilot", "enterprise_ids": [e["id"] for e in enterprises if e["state"] == "Maharashtra"]})
     if by_sector:

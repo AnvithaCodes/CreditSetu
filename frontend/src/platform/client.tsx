@@ -262,7 +262,7 @@ export function Records({ rows, columns, onSelect, name }: {
   const [page,setPage]=useState(0);
   const [hidden,setHidden]=useState<string[]>([]);
   const visible=columns.filter(key=>!hidden.includes(key));
-  const filtered=rows.filter(row=>visible.some(key=>String(display(row[key])).toLowerCase().includes(search.toLowerCase())));
+  const filtered=rows.filter(row=>visible.some(key=>String(display(row[key], key)).toLowerCase().includes(search.toLowerCase())));
   if (sort) filtered.sort((a,b)=>{
     const left=a[sort.id],right=b[sort.id];
     const order=typeof left==="number"&&typeof right==="number" ? left-right :
@@ -272,7 +272,7 @@ export function Records({ rows, columns, onSelect, name }: {
   if (!rows.length) return <p className="plat-empty">{label("No records yet.")}</p>;
   const limit=10,totalPages=Math.max(1,Math.ceil(filtered.length/limit)),current=Math.min(page,totalPages-1);
   const tableColumns: Column<Row>[] = [
-    ...visible.map(key => ({ id: key, header: label(pretty(key)), sortable: true, literal: literalColumns.has(key), cell: (row: Row) => display(row[key]) })),
+    ...visible.map(key => ({ id: key, header: label(pretty(key)), sortable: true, literal: literalColumns.has(key), cell: (row: Row) => display(row[key], key) })),
     ...(onSelect ? [{ id: "__open", header: label("Details"), cell: (row: Row) =>
       <Button size="sm" variant="secondary" onClick={() => onSelect(row)}>{label("Open")}</Button> }] : []),
   ];
@@ -294,8 +294,13 @@ export function Records({ rows, columns, onSelect, name }: {
         <Button size="sm" variant="secondary" disabled={current+1>=totalPages} onClick={()=>setPage(current+1)}>Next →</Button></>}</div>
   </div>;
 }
-function display(value: unknown): ReactNode {
+function display(value: unknown, key = ""): ReactNode {
   if (value === null || value === undefined || value === "") return "—";
+  // Timestamps arrive as Unix seconds (registry records); show them as a local date and time.
+  if (key.endsWith("_at") && typeof value === "number" && Number.isFinite(value)) {
+    const when = new Date(value > 1e12 ? value : value * 1000);
+    return when.toLocaleString("en-IN", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" });
+  }
   if (typeof value === "boolean") return value ? "Yes" : "No";
   if (typeof value === "string" && value.length>160) return value.slice(0,157)+"…";
   return typeof value === "object" ? JSON.stringify(value) : String(value);
