@@ -47,6 +47,8 @@ type Run = RunSummary & {
   baseline: Features;
   candidates: Candidate[];
   trajectory: string[];
+  /** Leading trajectory steps that go strictly downhill; the rest cross a flat stretch to the target. */
+  descent_steps?: number;
   baseline_id: string;
   best_id: string;
   best_target_id: string | null;
@@ -54,6 +56,30 @@ type Run = RunSummary & {
   objective_version: string;
   config: { weights: Record<string, number> };
 };
+/** What the search path shows, in words (and why there is nothing to play when it has one step). */
+function pathNote(run: Run, points: Map<string, Candidate>): string {
+  const steps = run.trajectory.length;
+  const start = points.get(run.trajectory[0]);
+  const end = points.get(run.trajectory[steps - 1]);
+  if (steps < 2) {
+    if (start?.meets_target) return "Nothing to play: this profile already meets the target, so every change only adds effort.";
+    return "Nothing to play: no neighbouring change lowers the objective and no sampled cell meets the target. Widen the ranges or lower the effort weight.";
+  }
+  const downhill = Math.min(run.descent_steps ?? steps, steps) - 1;
+  const crossing = steps - 1 - downhill;
+  const parts = [`${steps - 1} step${steps === 2 ? "" : "s"}`];
+  if (crossing > 0) {
+    parts.push(
+      downhill > 0
+        ? `${downhill} strictly downhill, then ${crossing} across a flat stretch of the calibrated model to the best cell that meets the target`
+        : `all across a flat stretch of the calibrated model to the best cell that meets the target`,
+    );
+  } else {
+    parts.push("each strictly downhill");
+  }
+  return `Search path: ${parts.join(", ")}.${end?.meets_target ? " It ends on a cell that meets the target." : " It ends at a local minimum below the target."}`;
+}
+
 type Assessment = { id: number; sample_label: string; features: Features; result: { probability: number } };
 type SampleProfile = { label: string; features: Features; probability?: number; decision?: string };
 type Space = {
@@ -832,6 +858,7 @@ export default function Observatory({ enterprise }: { enterprise?: number }) {
                       value={step} onChange={(e) => { play(false); setStep(+e.target.value); }} />
                     <span>Path energy {format(points.get(run.trajectory[step])?.energy ?? 0)}</span>
                   </div>
+                  <p className="obs-annotation" role="status">{pathNote(run, points)}</p>
                   <p className="obs-annotation">{run.interpretation} Each sample uses the calibrated model.</p>
                   <p className="obs-annotation">Model {run.model_version} · Objective {run.objective_version}</p>
                 </>

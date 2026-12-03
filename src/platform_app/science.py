@@ -206,6 +206,45 @@ def descent(candidates: list[dict], baseline_id: str) -> list[str]:
     return trajectory
 
 
+def bridge(candidates: list[dict], start_id: str, goal_id: str) -> list[str]:
+    """Cheapest four-neighbour route over feasible cells from `start_id` to `goal_id`
+    (Dijkstra; entering a cell costs its energy, ties broken by grid position). Used when the
+    strictly-improving descent stalls on a plateau of the calibrated (step-shaped) model before
+    reaching the target, so the search path still shows how the target cell is reached.
+    Returns the ids after `start_id`, or [] when the goal is not connected."""
+    import heapq
+
+    by_cell = {(row['i'], row['j']): row for row in candidates if row['feasible']}
+    by_id = {row['id']: row for row in by_cell.values()}
+    if start_id not in by_id or goal_id not in by_id:
+        return []
+    start = (by_id[start_id]['i'], by_id[start_id]['j'])
+    goal = (by_id[goal_id]['i'], by_id[goal_id]['j'])
+    dist, prev, heap = {start: 0.0}, {}, [(0.0, start)]
+    while heap:
+        d, cell = heapq.heappop(heap)
+        if cell == goal:
+            break
+        if d > dist.get(cell, float('inf')):
+            continue
+        i, j = cell
+        for nxt in ((i - 1, j), (i + 1, j), (i, j - 1), (i, j + 1)):
+            row = by_cell.get(nxt)
+            if row is None:
+                continue
+            nd = d + row['energy'] + EPSILON
+            if nd < dist.get(nxt, float('inf')):
+                dist[nxt], prev[nxt] = nd, cell
+                heapq.heappush(heap, (nd, nxt))
+    if goal not in prev:
+        return []
+    path, cell = [], goal
+    while cell != start:
+        path.append(by_cell[cell]['id'])
+        cell = prev[cell]
+    return path[::-1]
+
+
 def evaluate_grid(req: RunRequest, baseline: dict, svc: ScoringService) -> dict:
     baseline = {key: baseline[key] for key in MODEL_FEATURES}
     threshold = float(svc.thresholds['approve'])
@@ -247,9 +286,15 @@ def evaluate_grid(req: RunRequest, baseline: dict, svc: ScoringService) -> dict:
     key = lambda row: (row['energy'], row['i'], row['j'])
     best = min(feasible, key=key)
     best_target = min((row for row in feasible if row['meets_target']), key=key, default=None)
+    # Steps 1..descent_steps go strictly downhill. If that stalls short of the target while a
+    # feasible cell meets it, the path continues along the cheapest route to that cell.
+    descent_steps = len(trajectory)
+    end = next(row for row in candidates if row['id'] == trajectory[-1])
+    if best_target and not end['meets_target']:
+        trajectory = trajectory + bridge(candidates, trajectory[-1], best_target['id'])
     return dict(target=target, threshold=threshold, baseline_probability=base_p, axes=axes,
-                candidates=candidates, trajectory=trajectory, baseline_id=baseline_id, best_id=best['id'],
-                best_target_id=best_target['id'] if best_target else None)
+                candidates=candidates, trajectory=trajectory, descent_steps=descent_steps, baseline_id=baseline_id,
+                best_id=best['id'], best_target_id=best_target['id'] if best_target else None)
 
 
 def run_summary(run: Optimisation) -> dict:
@@ -270,7 +315,7 @@ def full_run(run: Optimisation, candidates: list[dict]) -> dict:
     return {**run_summary(run), **run.geometry, 'baseline': run.baseline, 'config': run.config,
             'algorithm': ALGORITHM, 'candidates': candidates,
             'constraints': constraints(run),
-            'interpretation': 'Local synthetic-model exploration. Effort is dimensionless and rises with the weighted fraction of each feature range changed. Path and basins use strictly improving four-neighbour descent. Pareto results apply only to the feasible sampled grid.'}
+            'interpretation': 'Local synthetic-model exploration. Effort is dimensionless and rises with the weighted fraction of each feature range changed. Basins use strictly improving four-neighbour descent; the search path follows that descent and, if it stalls on a flat stretch before the target, the cheapest feasible route to the best cell that meets the target. Pareto results apply only to the feasible sampled grid.'}
 
 
 
