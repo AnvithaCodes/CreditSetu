@@ -155,7 +155,9 @@ READ_ONLY_ALLOWED = ("/api/whatif", "/api/voice/tts", "/api/voice/asr", "/api/pl
                      # invites and starting an application do not.
                      "/api/auth/login", "/api/auth/demo-login", "/api/auth/demo-staff", "/api/auth/refresh", "/api/auth/logout",
                      # Browser CSP violation reports are logged, never stored.
-                     "/api/csp-report")
+                     "/api/csp-report",
+                     # Re-checking a data source reads and writes nothing (src/api/routes/me.py).
+                     "/api/me/data-sources/sync")
 
 
 # --- Security headers (src/api/security_headers.py) ---

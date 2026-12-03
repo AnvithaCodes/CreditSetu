@@ -60,7 +60,7 @@ export function Experiments({ r }: { r: Results }) {
             rows={Object.entries(r.E.negative_controls).map(([k, v]: [string, any]) => ({
               key: k, cells: [k, pct(v.control_share_of_importance), pct(v.control_in_topk_rate), pct(v.control_in_topk_chance)],
             }))} />
-          <p className="plat-muted">Two pure-noise columns, added only for this test. v1 gave them 18–19% of importance.</p>
+          <p className="plat-muted">Two pure-noise columns, added only for this test: a sound model gives them almost none of the importance.</p>
         </Panel>
       </div>
     </div>

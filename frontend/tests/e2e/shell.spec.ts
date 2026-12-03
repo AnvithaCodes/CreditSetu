@@ -90,10 +90,10 @@ test("applicant sees only the five applicant destinations", async ({ page }) => 
   for (const label of ["Home", "My result", "Improve", "Consent", "Help"]) {
     await expect(nav.getByRole("link", { name: label })).toBeVisible();
   }
-  // "My business" (registry, loans and repayments, newsroom) is one menu beside the nav.
+  // "My business" (registry, financing, newsroom) is one menu beside the nav.
   await page.getByRole("button", { name: "My business" }).click();
   const menu = page.getByRole("dialog", { name: "My business" });
-  for (const label of ["Enterprise Registry", "Loans & repayments", "Economic newsroom"]) {
+  for (const label of ["Enterprise Registry", "Financing", "Economic newsroom"]) {
     await expect(menu.getByRole("link", { name: label })).toBeVisible();
   }
   await page.keyboard.press("Escape");

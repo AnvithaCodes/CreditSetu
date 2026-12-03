@@ -189,7 +189,7 @@ function useApplicantEntries(signedIn: boolean): NavEntry[] {
   const { t } = useTranslation();
   const tabLabel: Record<string, string> = {
     "/registry": t("platformNav.registry"),
-    "/portfolio": t("platformNav.portfolio"),
+    "/portfolio": t("platformNav.financing"),
     "/economy": t("platformNav.news"),
   };
   return navEntries("applicant")

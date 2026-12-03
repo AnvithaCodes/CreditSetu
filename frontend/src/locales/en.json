@@ -258,7 +258,23 @@
     "receiptSources": "Sources used",
     "receiptSourcesValue": "Bank statements, credit bureau, GST returns",
     "receiptNote": "This receipt records how the decision was reached. It is not a credit offer.",
-    "startApplication": "Start your application"
+    "startApplication": "Start your application",
+    "greeting": "Namaste, {{name}}",
+    "greetingAnon": "Namaste",
+    "welcomeLine": "Here is where your application stands, in plain words.",
+    "rangeNotPromise": "A range, not a promise",
+    "sourcesTitle": "Your data sources",
+    "sourceCaptured": "Data captured {{date}}",
+    "sync": "Sync",
+    "syncing": "Checking",
+    "syncDone": "Checked {{time}}: no new records. Data in this demo is synthetic.",
+    "syncFailed": "This source could not be checked right now.",
+    "syncPaused": "Paused: consent for decisions is withdrawn.",
+    "quickTitle": "Quick actions",
+    "quickTrack": "Track your application",
+    "quickImprove": "See what would help",
+    "quickConsent": "Your data and consent",
+    "quickReview": "Ask for a human review"
   },
   "dash": {
     "verdict": {
@@ -336,7 +352,8 @@
     "helps": "Helps",
     "holds": "Holds back",
     "back": "Back to home",
-    "improve": "What would help"
+    "improve": "What would help",
+    "requestReview": "Request human review"
   },
   "greeting": {
     "welcome": "Welcome to CreditSetu",
@@ -418,7 +435,8 @@
     "whatifCompare": "Dashed: where your range would sit after these changes. Nothing is saved.",
     "reset": "Reset",
     "bridgePlanksLabel": "Bridge planks from recourse steps",
-    "planksCount": "{{n}} of {{total}} planks placed"
+    "planksCount": "{{n}} of {{total}} planks placed",
+    "onItsOwn": "On its own:"
   },
   "consentPage": {
     "title": "Consent & data",
@@ -599,7 +617,9 @@
     "news": "Economic newsroom",
     "chat": "Regulatory chat",
     "passport": "Credit Passport",
-    "back": "← Back"
+    "back": "← Back",
+    "financing": "Financing",
+    "mudra": "Mudra schemes"
   },
   "platformText": {
     "Portfolio and repayments": "Portfolio and repayments",
@@ -840,5 +860,13 @@
       "retry": "Try again"
     },
     "footer": "CreditSetu is a research prototype on synthetic data. It is not a lending service, and nothing on this site is a credit decision."
+  },
+  "tracking": {
+    "title": "Application tracking",
+    "lede": "Every step of your application, from the tamper-evident ledger.",
+    "stages": "Where it is now",
+    "history": "Everything that has happened",
+    "empty": "Nothing has been recorded yet.",
+    "error": "The history could not be loaded right now."
   }
 }

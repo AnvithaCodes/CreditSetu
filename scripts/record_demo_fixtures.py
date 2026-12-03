@@ -15,6 +15,7 @@ and research pages, Asha for her own); "GET /api/auth/me#<persona>" holds each a
 offline frontend can sign in without a server.
 """
 import json
+import os
 import sys
 import tempfile
 from datetime import datetime, timezone
@@ -53,6 +54,10 @@ def key(method: str, url: str) -> str:
 
 
 def main() -> int:
+    # Demo sign-in exists only in demo mode (B7); the recorder writes nothing but what-ifs.
+    os.environ.setdefault("DEMO_MODE", "1")
+    os.environ.setdefault("READ_ONLY", "0")
+    os.environ.setdefault("RATE_LIMIT_PER_MIN", "0")
     tmp = Path(tempfile.mkdtemp(prefix="creditsetu-demo-"))
     engine = make_engine(f"sqlite:///{tmp / 'demo.db'}")
     init_db(engine)
@@ -119,6 +124,11 @@ def main() -> int:
         moved = dict(me["features"])
         moved[WHATIF_FEATURE] = info["min"] + round(WHATIF_FRACTION * 100) * step
         bodies = [responses[key("GET", f"/api/applicants/{a['applicant_id']}")]["features"] for a in applicants] + [moved]
+        # /improve estimates each suggested change on its own: Asha's inputs with one change.
+        mine = responses[key("GET", f"/api/applicants/{me['applicant_id']}")]
+        latest = (mine.get("history") or [{}])[0]
+        for change in ((latest.get("recourse") or {}).get("changes") or [])[:3]:
+            bodies.append({**me["features"], change["feature"]: change["suggested"]})
         for body in bodies:
             r = c.post("/api/whatif", json=body)
             responses[f"POST /api/whatif#{canonical(body)}"] = r.json()

@@ -25,6 +25,7 @@ import {
   Switch,
 } from "../components/ui";
 import { CardListen } from "../components/applicant/CardListen";
+import { DataSourcesTile, QuickActionsTile } from "../components/applicant/HomeTiles";
 import { VoiceCommands } from "../components/applicant/VoiceCommands";
 import { useAuth } from "../auth";
 import { Crossfade, isMotionReduced, Reveal, SharedElement, Stagger } from "../motion";
@@ -264,15 +265,18 @@ export function ApplicantHome() {
   }
 
   // Entrance choreography: the header rises first, then the tiles stagger in (Stagger below).
-  const pageHeader = (
+  // The greeting is in the chosen language; "Read aloud" for the whole page is always in the
+  // header (each card also has its own).
+  const greeting = session?.name ? t("home.greeting", { name: session.name }) : t("home.greetingAnon");
+  const renderHeader = (pageReadText: string | null) => (
     <Reveal as="header" className="cs-bento__head">
       <div>
         <p className="cs-eyebrow">{t("home.eyebrow")}</p>
-        <h1 className="cs-bento__h1">{t("home.title")}</h1>
-        <p className="cs-lede">{t("home.lede")}</p>
+        <h1 className="cs-bento__h1">{greeting}</h1>
+        <p className="cs-lede">{t("home.welcomeLine")}</p>
       </div>
       <div className="cs-row">
-        <Pill>{session?.name ?? t("home.demoApplicant")}</Pill>
+        {pageReadText ? <CardListen id="home-page" text={pageReadText} /> : null}
         <Pill>{t("home.synthetic")}</Pill>
         <Link className="cs-btn cs-btn--secondary cs-btn--sm" to="/passport">
           <BadgeCheck aria-hidden="true" focusable="false" size={16} />
@@ -293,7 +297,7 @@ export function ApplicantHome() {
     return (
       <Crossfade id="error">
       <div className="cs-bento-page">
-        {pageHeader}
+        {renderHeader(null)}
         <EmptyState
           title={t("home.errorTitle")}
           description={error || t("home.errorBody")}
@@ -313,7 +317,7 @@ export function ApplicantHome() {
     return (
       <Crossfade id="unlinked">
       <div className="cs-bento-page">
-        {pageHeader}
+        {renderHeader(null)}
         <EmptyState
           title={t("home.unlinkedTitle")}
           description={t("home.unlinkedBody", { name: session?.name ?? t("home.thisAccount") })}
@@ -339,7 +343,7 @@ export function ApplicantHome() {
     return (
       <Crossfade id="empty">
       <div className="cs-bento-page">
-        {pageHeader}
+        {renderHeader(null)}
         <EmptyState
           title={t("home.emptyTitle")}
           description={t("home.emptyBody")}
@@ -411,6 +415,14 @@ export function ApplicantHome() {
   /** A heading spoken as its own sentence in the read-along. */
   const heading = (text: string) => `${text}.`;
   const likelihoodText = readAlong([summary, t("home.rangeNote")]);
+  // The whole page, read in order: greeting, the range, where the application is.
+  const pageText = readAlong([
+    `${greeting}.`,
+    t("home.welcomeLine"),
+    summary,
+    t("home.rangeNotPromise") + ".",
+    ...steps.map((step) => `${step.label}: ${step.description}.`),
+  ]);
   const statusText = readAlong([
     heading(t("home.status")),
     ...steps.map((step) => `${step.label}: ${step.description}.`),
@@ -500,10 +512,10 @@ export function ApplicantHome() {
   return (
     <Crossfade id="ready">
     <div className="cs-bento-page">
-      {pageHeader}
+      {renderHeader(pageText)}
       <VoiceCommands onCommand={handleCommand} className="cs-bento__voice" />
 
-      <Stagger className="cs-bento" count={6}>
+      <Stagger className="cs-bento" count={8}>
         {/* ---------------------------------------------------------- Row A */}
         <Stagger.Item as="section" className="cs-tile cs-tile--hero" aria-labelledby="tile-likelihood">
           <div className="cs-tile__panel">
@@ -539,6 +551,7 @@ export function ApplicantHome() {
                 <p className="cs-hero__state">
                   <Pill>{VERDICT_LABEL[verdict]}</Pill>
                 </p>
+                <p className="cs-hero__caption">{t("home.rangeNotPromise")}</p>
                 <p className="cs-hero__summary">{summary}</p>
                 <p className="cs-hero__note" role="status">
                   {whatIf.status === "idle"
@@ -563,6 +576,10 @@ export function ApplicantHome() {
               ? t("home.reviewNote")
               : t("home.reviewNoteEarly")}
           </p>
+          <Link className="cs-link" to="/tracking">
+            {t("home.quickTrack")}
+            <ArrowRight aria-hidden="true" focusable="false" size={16} />
+          </Link>
         </Stagger.Item>
 
         {/* ---------------------------------------------------------- Row B */}
@@ -786,6 +803,14 @@ export function ApplicantHome() {
               <ArrowRight aria-hidden="true" focusable="false" size={16} />
             </Link>
           </div>
+        </Stagger.Item>
+
+        <Stagger.Item as="section" className="cs-tile cs-tile--sources" aria-labelledby="tile-sources">
+          <DataSourcesTile />
+        </Stagger.Item>
+
+        <Stagger.Item as="section" className="cs-tile cs-tile--quick" aria-labelledby="tile-quick">
+          <QuickActionsTile />
         </Stagger.Item>
       </Stagger>
 

@@ -234,7 +234,7 @@ export default function ModelLab() {
                     <li>Calibration shift <b>{sign}{(delta * 100).toFixed(2)}%</b></li>
                   </ul>
                   <div className="plat-callout-note">
-                    <strong>What Isotonic Calibration is doing:</strong> Raw XGBoost probabilities can be slightly over- or under-confident. Isotonic Calibration fits a monotone (non-decreasing) step curve on validation data so predicted probabilities match real-world repayment rates (e.g. 80% means ~80/100 similar MSMEs repay). For this applicant, calibration <strong>{dir}</strong> the score from <strong>{percent(data.raw_probability)}</strong> to <strong>{percent(data.calibrated_probability)}</strong>.
+                    <strong>What Isotonic Calibration is doing:</strong> Raw XGBoost probabilities can be slightly over- or under-confident. Isotonic Calibration fits a monotone (non-decreasing) step curve on validation data so a predicted probability matches how often similar applicants actually repaid. For this applicant, calibration <strong>{dir}</strong> the score from <strong>{percent(data.raw_probability)}</strong> to <strong>{percent(data.calibrated_probability)}</strong>.
                   </div>
                   <small style={{ display: "block", marginTop: 8 }}>Base bias: {data.bias.toFixed(4)} · Model version: {data.model_version}</small>
                 </>

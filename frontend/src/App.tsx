@@ -21,6 +21,7 @@ import {
   CopilotPage,
   DesignPage,
   HelpPage,
+  TrackingPage,
   ImprovePage,
   MotionPage,
   MemoPage,
@@ -217,6 +218,7 @@ export function App() {
                   ["/improve", ImprovePage],
                   ["/consent", ConsentPage],
                   ["/help", HelpPage],
+                  ["/tracking", TrackingPage],
                   ["/copilot", CopilotPage],
                 ] as const
               ).map(([path, Component]) => (

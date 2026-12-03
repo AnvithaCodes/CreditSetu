@@ -536,6 +536,21 @@ class TimelineItem(BaseModel):
     detail: dict = Field(default_factory=dict)
 
 
+class DataSourceSyncIn(BaseModel):
+    source: Literal["upi", "recharge", "gst"]
+
+
+class DataSourceSyncOut(BaseModel):
+    """The result of re-checking one source. In this demo every source is synthetic and was
+    captured once, when the application started: a sync finds no new records and changes
+    nothing (`new_records` 0), and says when it checked."""
+    id: Literal["upi", "recharge", "gst"]
+    checked_at: UTCDateTime
+    last_sync: UTCDateTime
+    new_records: int
+    synthetic: bool
+
+
 class DataSourceOut(BaseModel):
     """Where a group of model inputs comes from. `last_sync` is when this application's data
     from the source was captured; `retention_days` is this demo's stated policy; `in_use` is

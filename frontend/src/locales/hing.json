@@ -258,7 +258,23 @@
     "receiptSources": "Use hue sources",
     "receiptSourcesValue": "Bank statements, credit bureau, GST returns",
     "receiptNote": "Yeh receipt batati hai ki faisla kaise hua. Yeh loan ka offer nahi hai.",
-    "startApplication": "Apni application shuru karein"
+    "startApplication": "Apni application shuru karein",
+    "greeting": "Namaste, {{name}}",
+    "greetingAnon": "Namaste",
+    "welcomeLine": "Aapka application kahaan hai, aasaan shabdon mein.",
+    "rangeNotPromise": "Ek range, koi vaada nahi",
+    "sourcesTitle": "Aapke data sources",
+    "sourceCaptured": "Data liya gaya {{date}}",
+    "sync": "Sync karein",
+    "syncing": "Jaanch ho rahi hai",
+    "syncDone": "{{time}} par jaancha: koi naya record nahi. Is demo ka data synthetic hai.",
+    "syncFailed": "Is source ki abhi jaanch nahi ho saki.",
+    "syncPaused": "Ruka hua: decision ke liye consent waapas li gayi hai.",
+    "quickTitle": "Quick actions",
+    "quickTrack": "Apna application track karein",
+    "quickImprove": "Dekhein kya madad karega",
+    "quickConsent": "Aapka data aur consent",
+    "quickReview": "Human review maangein"
   },
   "dash": {
     "verdict": {
@@ -336,7 +352,8 @@
     "helps": "Saath deta hai",
     "holds": "Rokta hai",
     "back": "Home par wapas",
-    "improve": "Kya madad karega"
+    "improve": "Kya madad karega",
+    "requestReview": "Human review ka request karein"
   },
   "greeting": {
     "welcome": "CreditSetu mein aapka swagat hai",
@@ -418,7 +435,8 @@
     "whatifCompare": "Dashed: in badlavon ke baad aapki range kahan hogi. Kuch save nahi hota.",
     "reset": "Reset",
     "bridgePlanksLabel": "Recourse steps ke bridge planks",
-    "planksCount": "{{total}} mein se {{n}} planks lage"
+    "planksCount": "{{total}} mein se {{n}} planks lage",
+    "onItsOwn": "Sirf isse:"
   },
   "consentPage": {
     "title": "Sahmati aur data",
@@ -599,7 +617,9 @@
     "news": "Aarthik khabrein",
     "chat": "Niyamon par chat",
     "passport": "Credit Passport",
-    "back": "← Wapas"
+    "back": "← Wapas",
+    "financing": "Financing",
+    "mudra": "Mudra schemes"
   },
   "platformText": {
     "Portfolio and repayments": "Loan aur repayment",
@@ -840,5 +860,13 @@
       "retry": "Phir se koshish karein"
     },
     "footer": "CreditSetu synthetic data par bana ek research prototype hai. Yeh lending service nahi hai, aur is site par kuch bhi credit decision nahi hai."
+  },
+  "tracking": {
+    "title": "Application tracking",
+    "lede": "Aapke application ka har kadam, tamper-evident ledger se.",
+    "stages": "Abhi yeh kahaan hai",
+    "history": "Ab tak jo kuch hua",
+    "empty": "Abhi tak kuch record nahi hua hai.",
+    "error": "History abhi load nahi ho saki."
   }
 }

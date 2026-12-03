@@ -40,7 +40,7 @@ const ROLES = {
   anon: { login: null, routes: ["/", "/login", "/register", "/staff"] },
   applicant: {
     login: ["/api/auth/demo-login", { persona: "asha" }],
-    routes: ["/home", "/result", "/improve", "/consent", "/help", "/registry", "/portfolio", "/economy", "/copilot", "/passport"],
+    routes: ["/home", "/result", "/improve", "/consent", "/help", "/tracking", "/registry", "/portfolio", "/financing", "/economy", "/copilot", "/passport"],
   },
   officer: { login: ["/api/auth/demo-login", { persona: "rohan" }], routes: OFFICER },
   admin: { login: ["/api/auth/demo-staff", { employee_id: "AD-100" }], routes: [...OFFICER, "/admin"] },

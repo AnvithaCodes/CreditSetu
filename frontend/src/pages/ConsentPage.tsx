@@ -15,7 +15,7 @@ type Consent = { decision: boolean; review: boolean; research: boolean };
 const DEFAULT: Consent = { decision: true, review: true, research: false };
 
 const SOURCE_ICON: Record<DataSource["id"], LucideIcon> = { upi: Landmark, recharge: Smartphone, gst: ReceiptText };
-const EVENT_ICON: Record<TimelineItem["kind"], LucideIcon> = {
+export const EVENT_ICON: Record<TimelineItem["kind"], LucideIcon> = {
   submitted: FileText,
   decision: Gavel,
   override: Gavel,

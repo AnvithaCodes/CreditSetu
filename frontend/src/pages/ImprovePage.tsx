@@ -35,6 +35,22 @@ export function ImprovePage() {
   });
   const [nonce, setNonce] = useState(0);
 
+  // Each ladder option's own effect: a what-if with only that one change (POST /api/whatif).
+  const [estimates, setEstimates] = useState<Record<string, number>>({});
+  useEffect(() => {
+    if (!data || !score || score.recourse.status !== "found") return;
+    let alive = true;
+    for (const change of score.recourse.changes.slice(0, 3)) {
+      api.whatIf({ ...data.detail.features, [change.feature]: change.suggested } as Features).then(
+        (r) => alive && setEstimates((e) => ({ ...e, [change.feature]: r.probability - score.probability })),
+        () => undefined,
+      );
+    }
+    return () => {
+      alive = false;
+    };
+  }, [data, score]);
+
   // The similarity map, and where the applicant sits on it today (a what-if of no change).
   useEffect(() => {
     if (!data) return;
@@ -137,6 +153,11 @@ export function ImprovePage() {
                         {step.small ? <span className="cs-ladder__flag">{t("home.smallFlag")}</span> : null}
                         {step.sentence}
                       </p>
+                      {estimates[step.key] !== undefined ? (
+                        <p className="cs-ladder__estimate">
+                          <span>{t("improve.onItsOwn")}</span> {whatIfSentence(estimates[step.key])}
+                        </p>
+                      ) : null}
                     </li>
                   );
                 })}

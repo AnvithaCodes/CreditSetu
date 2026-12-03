@@ -55,7 +55,9 @@ export function HubTabs({ entries }: { entries: NavEntry[] }) {
 /** Applicant top bar: a menu entry ("My business") that opens its links in a popover. */
 export function NavMenu({ entry, label }: { entry: NavEntry; label: string }) {
   const { pathname } = useLocation();
-  const inside = entry.tabs.some((item) => item.to.split("?")[0] === pathname) || (entry.also ?? []).includes(pathname);
+  const inside =
+    entry.tabs.some((item) => item.to.split("?")[0] === pathname || (item.also ?? []).includes(pathname)) ||
+    (entry.also ?? []).includes(pathname);
   return (
     <Popover
       className={`cs-navmenu cs-applicant-tool${inside ? " cs-navmenu--current" : ""}`}

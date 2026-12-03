@@ -225,6 +225,6 @@ test("the queue falls back from the live stream to 5s polling", async ({ page })
 test("the FPS overlay never ships in a production build", async ({ page }) => {
   await asApplicant(page);
   await page.goto("/home?fps=1");
-  await expect(page.getByRole("heading", { level: 1, name: "Home" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: /^Namaste/ })).toBeVisible();
   await expect(page.locator(".cs-fps")).toHaveCount(0);
 });

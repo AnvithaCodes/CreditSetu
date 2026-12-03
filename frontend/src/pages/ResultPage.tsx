@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
-import { ArrowLeft, ArrowRight, BadgeCheck, RotateCcw } from "lucide-react";
+import { ArrowLeft, ArrowRight, BadgeCheck, MessageSquareText, RotateCcw } from "lucide-react";
 import { api, ApiError } from "../api";
 import { useAuth } from "../auth";
 import { BandGauge, Button, EmptyState, Pill, Skeleton } from "../components/ui";
@@ -184,6 +184,10 @@ export function ResultPage() {
                 <Link className="cs-btn cs-btn--secondary cs-btn--sm" to="/passport">
                   <BadgeCheck aria-hidden="true" focusable="false" size={15} />
                   {t("home.passport")}
+                </Link>
+                <Link className="cs-btn cs-btn--secondary cs-btn--sm" to="/help#help-review">
+                  <MessageSquareText aria-hidden="true" focusable="false" size={15} />
+                  {t("result.requestReview")}
                 </Link>
                 <Link className="cs-link" to="/improve">
                   {t("result.improve")}

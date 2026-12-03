@@ -473,6 +473,16 @@ export interface DataSource {
   in_use: boolean;
 }
 
+/** POST /me/data-sources/sync: a re-check of one source. The demo's sources are synthetic and
+ *  captured once, so `new_records` is 0 and nothing changes; `checked_at` is when it looked. */
+export interface DataSourceSync {
+  id: DataSource["id"];
+  checked_at: string;
+  last_sync: string;
+  new_records: number;
+  synthetic: boolean;
+}
+
 /** A non-2xx API answer; `status` lets callers tell "not linked" (404) from a failure. */
 // --- Officer console (slice 18) ----------------------------------------------------------
 export interface SimStatus {
@@ -746,6 +756,7 @@ export const api = {
   startApplication: (consent: ConsentPurposes) => request<ApplicantDetail>("/me/application", post({ consent })),
   myTimeline: () => request<TimelineItem[]>("/me/timeline"),
   myDataSources: () => request<DataSource[]>("/me/data-sources"),
+  syncDataSource: (source: DataSource["id"]) => request<DataSourceSync>("/me/data-sources/sync", { method: "POST", body: JSON.stringify({ source }) }),
   requestReview: (message?: string) => request<CaseEventOut>("/me/review-request", post(message ? { message } : {})),
   /** Officer console: record that the reasons of an application were opened (the signed-in
    *  officer is the actor). */

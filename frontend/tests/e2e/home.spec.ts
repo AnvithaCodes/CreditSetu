@@ -162,7 +162,7 @@ async function openDashboard(page: Page, stub: Stub = {}) {
   });
   await stubApi(page, stub);
   await page.goto("/home");
-  await expect(page.getByRole("heading", { level: 1, name: "Home" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: /^Namaste/ })).toBeVisible();
   await motionSettled(page);
 }
 
@@ -295,7 +295,7 @@ test("the grid collapses to a single column under 800px", async ({ page }) => {
   for (const width of [768, 390]) {
     await page.setViewportSize({ width, height: 844 });
     await page.goto("/home");
-    await expect(page.getByRole("heading", { level: 1, name: "Home" })).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1, name: /^Namaste/ })).toBeVisible();
     await motionSettled(page);
 
     expect(
@@ -329,7 +329,7 @@ test("factor chips expand and the tour dismisses with the keyboard only", async 
   }, { name: "Asha Verma", role: "applicant" });
   await stubApi(page);
   await page.goto("/home?first-visit");
-  await expect(page.getByRole("heading", { level: 1, name: "Home" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: /^Namaste/ })).toBeVisible();
 
   // --- coachmark tour: three steps, dismissible, parked away from the gauge ---
   await expect(page.locator(".cs-tour")).toBeVisible();
@@ -370,7 +370,7 @@ test("factor chips expand and the tour dismisses with the keyboard only", async 
   // Dismissal is remembered.
   expect(await page.evaluate(() => localStorage.getItem("creditsetu-tour"))).toBe("1");
   await page.goto("/home");
-  await expect(page.getByRole("heading", { level: 1, name: "Home" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: /^Namaste/ })).toBeVisible();
   await expect(page.locator(".cs-tour")).toHaveCount(0);
 
   // --- a factor chip opens with Enter and closes with Space ---

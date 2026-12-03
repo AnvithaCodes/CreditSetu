@@ -146,3 +146,33 @@ def test_openapi_documents_the_self_service_endpoints(client):
     paths = client.get("/openapi.json").json()["paths"]
     for path in ("/api/me/review-request", "/api/me/timeline", "/api/me/data-sources", "/api/applicants/{applicant_id}/access"):
         assert path in paths
+
+
+def test_syncing_a_source_rechecks_it_and_changes_nothing(client, bundle):
+    a = _scored(client, bundle)
+    before = client.get(f"/api/applicants/{a['applicant_id']}").json()
+    r = client.post("/api/me/data-sources/sync", json={"source": "upi"})
+    assert r.status_code == 200
+    body = r.json()
+    assert body["id"] == "upi" and body["new_records"] == 0 and body["synthetic"] is True
+    assert body["last_sync"] == before["created_at"] and body["checked_at"] >= before["created_at"]
+    after = client.get(f"/api/applicants/{a['applicant_id']}").json()
+    assert after["history"] == before["history"]              # no new score, no change of inputs
+    assert client.post("/api/me/data-sources/sync", json={"source": "bank"}).status_code == 422
+
+
+def test_a_withdrawn_source_cannot_be_synced(client, bundle):
+    a = _scored(client, bundle)
+    client.post(f"/api/applicants/{a['applicant_id']}/consent",
+                json={"decision": False, "human_review": True, "research": False})
+    assert client.post("/api/me/data-sources/sync", json={"source": "gst"}).status_code == 409
+
+
+def test_only_the_applicant_syncs_their_sources(client, bundle):
+    _scored(client, bundle)
+    assert _as(client, "officer", "post", "/api/me/data-sources/sync", json={"source": "upi"}).status_code == 403
+
+
+def test_sync_is_allowed_on_the_read_only_demo():
+    from src import config
+    assert "/api/me/data-sources/sync" in config.READ_ONLY_ALLOWED

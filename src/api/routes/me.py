@@ -2,13 +2,16 @@
 data comes from. Plus the staff side of the access log (an officer opening the reasons).
 Signed-in accounts only (src/api/deps.py)."""
 
+from datetime import datetime, timezone
+
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 
 from src import config
 from src.api.deps import NOT_FOUND, applicant_for, require
 from src.api.routes.identity import ME_DOC as IDENTITY_DOC, ME_RESPONSES, my_applicant
-from src.api.schemas import AccessIn, CaseEventOut, DataSourceOut, ReviewRequestIn, TeachbackIn, TeachbackOut, TimelineItem
+from src.api.schemas import (AccessIn, CaseEventOut, DataSourceOut, DataSourceSyncIn, DataSourceSyncOut, ReviewRequestIn,
+                             TeachbackIn, TeachbackOut, TimelineItem)
 from src.db.models import CaseEvent, TeachbackEvent, User
 from src.db.session import get_db
 from src.ledger import ledger_lock
@@ -100,6 +103,23 @@ def my_data_sources(user: User = Depends(require("applicant")), db: Session = De
     in_use = latest.decision if latest is not None else True
     return [{"id": s["id"], "features": list(s["features"]), "retention_days": s["retention_days"],
              "last_sync": a.created_at, "in_use": in_use} for s in config.DATA_SOURCES]
+
+
+@router.post("/me/data-sources/sync", response_model=DataSourceSyncOut,
+             summary="Re-check one data source (writes nothing)",
+             description=IDENTITY_DOC + " Re-reads a source for this application. The demo's "
+                         "sources are synthetic and were captured once, when the application "
+                         "started, so a sync finds no new records (`new_records` 0) and changes "
+                         "neither the inputs nor the decision; it reports when it checked. "
+                         "409 while consent for decisions is withdrawn (the source is not in use).",
+             responses={**ME_RESPONSES, 409: {"description": "Consent for decisions is withdrawn"}})
+def sync_data_source(req: DataSourceSyncIn, user: User = Depends(require("applicant")), db: Session = Depends(get_db)):
+    a = my_applicant(db, user)
+    latest = a.consent_events[-1] if a.consent_events else None
+    if latest is not None and not latest.decision:
+        raise HTTPException(409, "Consent for decisions is withdrawn, so this source is not in use")
+    return {"id": req.source, "checked_at": datetime.now(timezone.utc), "last_sync": a.created_at,
+            "new_records": 0, "synthetic": True}
 
 
 @router.post(

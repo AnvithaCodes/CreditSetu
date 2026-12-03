@@ -117,7 +117,15 @@ function WorkspaceContent({ path, officerAudit }: { path: string; officerAudit?:
     case "/research/model-lab": case "/model-lab": content = <ModelLab />; break;
   }
   const spoken = ({"/registry":"registry", "/registry/new":"registry", "/portfolio":"portfolio", "/economy":"news"} as Record<string,string>)[path];
+  // Applicants: Financing is one page with two tabs (loans and repayments, Mudra schemes).
+  const financingTabs = owner && (path === "/portfolio" || path === "/financing")
+    ? <RouteTabs label={t("platformNav.financing")} tabs={[
+        { to: "/portfolio", label: t("platformNav.portfolio") },
+        { to: "/financing", label: t("platformNav.mudra") },
+      ]} />
+    : null;
   return <div className="plat-shell">
+    {financingTabs}
     {owner && spoken && <CardListen id={"platform-"+spoken} text={t("platformNav."+spoken)} />}
     {inline && enterprise && <div className="plat-tools plat-context">
       <EnterpriseCombobox enterprises={companies} value={enterprise.id} onChange={select} />

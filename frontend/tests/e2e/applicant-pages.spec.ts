@@ -215,6 +215,14 @@ test("/improve: gap to the line, the ladder, and sliders that move the dot (one 
   await expect(page.locator(".cs-improve__ladder")).toContainText("would improve your estimate");
   await expect(page.locator(".cs-improve__ladder")).not.toContainText(/guarantee|will be approved/i);
 
+  // Each ladder step carries its own estimate, one /whatif per change, worded, never a number.
+  const estimates = page.locator(".cs-ladder__estimate");
+  await expect(estimates).toHaveCount(await steps.count());
+  for (const text of await estimates.allTextContents()) {
+    expect(text).toMatch(/^On its own:/);
+    expect(text).not.toMatch(/\d/);
+  }
+
   const dot = page.locator(".cs-peoplemap__me");
   await expect(dot).toHaveAttribute("data-me-x", /\d/);
   const before = await dot.getAttribute("data-me-x");

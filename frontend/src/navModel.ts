@@ -114,12 +114,13 @@ const HUBS = {
   ]),
   regulatory: hub("regulatory", "Regulatory and news", Scale, [
     tab("/regulatory", "Regulatory"),
-    tab("/economy", "News"),
+    tab("/economy", "Intelligence"),
   ]),
   business: {
     ...hub("business", "My business", Landmark, [
       tab("/registry", "Registry"),
-      tab("/portfolio", "Loans and repayments"),
+      // One Financing page: loans and repayments, and the Mudra schemes, as its two tabs.
+      tab("/portfolio", "Financing", { also: ["/financing"] }),
       tab("/economy", "Economic newsroom"),
     ], ["/registry/new"]),
     menu: true,
@@ -128,7 +129,7 @@ const HUBS = {
 
 const ROLE_ENTRIES: Record<Role, NavEntry[]> = {
   applicant: [
-    page("home", "Home", Home, "/home"),
+    page("home", "Home", Home, "/home", ["/tracking"]),
     page("result", "My result", FileText, "/result"),
     page("improve", "Improve", TrendingUp, "/improve"),
     page("consent", "Consent", ShieldCheck, "/consent"),
@@ -173,7 +174,7 @@ export function activeEntry(entries: NavEntry[], pathname: string): NavEntry | u
   return entries.find(
     (entry) =>
       pathOf(entry.to) === pathname ||
-      entry.tabs.some((item) => pathOf(item.to) === pathname) ||
+      entry.tabs.some((item) => pathOf(item.to) === pathname || (item.also ?? []).includes(pathname)) ||
       (entry.also ?? []).includes(pathname),
   );
 }

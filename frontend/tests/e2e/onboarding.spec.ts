@@ -208,7 +208,7 @@ test("wizard completes with the keyboard only, and Back keeps the language", asy
   await page.keyboard.press("Enter");
 
   await expect(page).toHaveURL(/\/home$/);
-  await expect(page.getByRole("heading", { level: 1, name: "Home" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: /^Namaste/ })).toBeVisible();
   expect(await page.evaluate(() => localStorage.getItem("creditsetu-onboarded"))).toBe("1");
 });
 

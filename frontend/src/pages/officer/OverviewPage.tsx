@@ -19,6 +19,7 @@ import { LiveBadge } from "../../components/officer/LiveBadge";
 import { LiveHistogram } from "../../components/officer/LiveHistogram";
 import { AnimatePresence, LayoutGroup, m, NumberTicker, presets, Stagger, useLive, useReducedMotionSafe, useTabVisible } from "../../motion";
 import { ageText } from "../../lib/officer";
+import { DecisionMix, LedgerTile, QueuePreview, useLatestDecisions } from "../../components/officer/OverviewCards";
 import { caseLabel } from "../../lib/ids";
 
 const FEED_SIZE = 10;
@@ -120,6 +121,7 @@ function NeedsAttention({ items }: { items: AttentionItem[] }) {
 export function OverviewPage() {
   const [summary, setSummary] = useState<PortfolioSummary | null>(null);
   const [attention, setAttention] = useState<Attention | null>(null);
+  const latest = useLatestDecisions();
   const [card, setCard] = useState<ModelCard | null>(null);
   const [feed, setFeed] = useState<FeedItem[]>([]);
   const [phase, setPhase] = useState<"loading" | "ready" | "error">("loading");
@@ -302,7 +304,7 @@ export function OverviewPage() {
           }
         />
       ) : (
-        <Stagger className="cs-overview__grid" count={8}>
+        <Stagger className="cs-overview__grid" count={11}>
           <Stagger.Item as="section" className="cs-overview__kpis" aria-label="Key figures">
             {[
               {
@@ -335,6 +337,18 @@ export function OverviewPage() {
                 </div>
               </div>
             ))}
+          </Stagger.Item>
+
+          <Stagger.Item as="section" className="cs-card cs-overview__mix" aria-labelledby="ov-mix">
+            <DecisionMix rows={latest} />
+          </Stagger.Item>
+
+          <Stagger.Item as="section" className="cs-card cs-overview__queue" aria-labelledby="ov-queue">
+            <QueuePreview rows={latest} attention={attention} />
+          </Stagger.Item>
+
+          <Stagger.Item as="section" className="cs-card cs-overview__ledger" aria-labelledby="ov-ledger">
+            <LedgerTile />
           </Stagger.Item>
 
           <Stagger.Item as="section" className="cs-card cs-overview__feed" aria-labelledby="ov-feed">

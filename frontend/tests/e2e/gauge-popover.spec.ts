@@ -36,7 +36,7 @@ async function openHome(page: Page, theme: "day" | "night") {
     return route.fulfill({ status: 404, json: { detail: "not stubbed" } });
   });
   await page.goto("/home?motion=off");      // deterministic element snapshots
-  await expect(page.getByRole("heading", { level: 1, name: "Home" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: /^Namaste/ })).toBeVisible();
   await page.evaluate(() => document.fonts.ready);
 }
 

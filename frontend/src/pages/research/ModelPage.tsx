@@ -1,5 +1,5 @@
 import { useEffect, useState, type ReactNode } from "react";
-import { api, num, pct, type CI, type ComprehensionSummary, type ModelCard } from "../../api";
+import { api, num, pct, type CI, type ClaimRow, type ComprehensionSummary, type ModelCard } from "../../api";
 import { Button, Card, DataTable, EmptyState, Skeleton } from "../../components/ui";
 import { DriftTimeline } from "../../components/research/DriftTimeline";
 import { ReliabilityScrubber } from "../../components/research/ReliabilityScrubber";
@@ -85,7 +85,7 @@ export function ModelPage() {
                   </Card>
                 ) : null}
                 {data.card ? <Stagger.Item><ModelCardSection card={data.card} technical={technical} /></Stagger.Item> : null}
-                {data.card ? <Stagger.Item><ModelHealthRow card={data.card} /></Stagger.Item> : null}
+                {data.card ? <Stagger.Item><ModelHealthRow card={data.card} claims={data.claims} source={data.source} /></Stagger.Item> : null}
                 <Stagger.Item>
                   <Section title="Does a 70% prediction really repay 70% of the time?" sub="Reliability diagram">
                     {bins.length > 0 ? (
@@ -195,10 +195,12 @@ function ModelCardSection({ card, technical }: { card: ModelCard; technical: boo
   );
 }
 
-function ModelHealthRow({ card }: { card: ModelCard }) {
+function ModelHealthRow({ card, claims, source }: { card: ModelCard; claims: ClaimRow[] | null; source: string | null }) {
   const m = card.test_metrics;
+  // Every registered claim, re-checked against the results file that backs this page.
+  const verified = claims ? claims.filter((c) => c.status === "PASS").length : null;
   return (
-    <section className="cs-health" aria-labelledby="model-health-title">
+    <section className="cs-health cs-health--fit" aria-labelledby="model-health-title">
       <h2 className="cs-sr-only" id="model-health-title">
         Model health
       </h2>
@@ -214,6 +216,9 @@ function ModelHealthRow({ card }: { card: ModelCard }) {
         value={num(m.point.cal_slope, 2)}
         hint={ciText(m.ci95_block_bootstrap.cal_slope) ?? "1.00 is perfectly calibrated"}
       />
+      {claims && verified !== null ? (
+        <HealthStat label="Claims verified" value={`${verified}/${claims.length}`} hint={source ? `${source} run, re-checked now` : "re-checked now"} />
+      ) : null}
     </section>
   );
 }
