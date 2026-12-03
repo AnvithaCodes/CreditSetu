@@ -11353,9 +11353,9 @@ button.cs-badge {
   padding: 0;
 }
 
-/* Room for the Ask Setu launcher under the last section. */
-.cs-page-frame:has(~ .cs-asksetu),
-.cs-app__main:has(~ .cs-asksetu) .cs-page-frame {
+/* Room for the Ask Setu launcher under the last section. A plain rule, not :has(): a
+ * sibling :has() makes Chromium re-check style on every change inside the page. */
+.cs-page-frame {
   padding-bottom: calc(var(--space-16) + 32px);
 }
 

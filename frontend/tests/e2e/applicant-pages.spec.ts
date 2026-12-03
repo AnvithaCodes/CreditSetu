@@ -221,7 +221,18 @@ test("/improve: gap to the line, the ladder, and sliders that move the dot (one 
   const baseline = stub.whatIf.length;
   const slider = page.getByRole("slider", { name: "Transaction frequency" });
   await slider.focus();
-  for (let i = 0; i < 6; i += 1) await page.keyboard.press("ArrowRight");
+  // Six changes inside one tick, like a key held down (as in home.spec): six awaited key
+  // presses could each outlast the 400 ms debounce on a loaded machine, so the test measured
+  // machine speed rather than the debounce. It failed 1 run in 3 on the base commit too.
+  await slider.evaluate((input: HTMLInputElement) => {
+    const setValue = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!;
+    const step = Number(input.step) || 1;
+    for (let index = 0; index < 6; index += 1) {
+      setValue.call(input, String(Math.min(Number(input.max), Number(input.value) + step)));
+      input.dispatchEvent(new Event("input", { bubbles: true }));
+      input.dispatchEvent(new Event("change", { bubbles: true }));
+    }
+  });
   await expect(page.locator(".cs-gapbridge__whatif")).toHaveCount(1);
   await expect.poll(() => dot.getAttribute("data-me-x")).not.toBe(before);
   expect(stub.whatIf.length - baseline).toBe(1); // six key presses, one /whatif
