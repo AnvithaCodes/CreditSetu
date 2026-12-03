@@ -102,7 +102,7 @@ test("the landing starts the demo: spotlight, captions, notes (N), pause, skip, 
   await expect(page).toHaveURL(/\/$/);
   await page.keyboard.press("Escape");
   await expect(tour(page)).toHaveCount(0);
-  await expect(page.getByRole("heading", { level: 1, name: "Credit decisions you can understand." })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Fair credit, explained in your language" })).toBeVisible();
 });
 
 test("the whole 90-second path plays through, writes nothing, and ends on the closing card", async ({ page }) => {
@@ -144,8 +144,8 @@ test("with the API down, the demo runs on bundled fixtures and says so", async (
   const badge = page.locator('[data-offline="true"]');
   await expect(badge).toBeVisible({ timeout: 10_000 });
   await expect(badge).toContainText("Offline demo data");
-  // The hero's passport card renders from the recorded answer.
-  await expect(page.locator('[data-card-state="ready"]').first()).toBeVisible({ timeout: 10_000 });
+  // The impact band's live figures render from the recorded answer.
+  await expect(page.locator('.cs-landing__counter[data-state="ready"]').first()).toBeVisible({ timeout: 10_000 });
 
   await page.getByRole("button", { name: "Run the 90-second demo" }).first().click();
   await page.keyboard.press("ArrowRight");

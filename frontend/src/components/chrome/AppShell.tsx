@@ -1,4 +1,3 @@
-import { preparePageTranslation } from "../../lib/PageTranslation";
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, NavLink, useLocation, useNavigate } from "react-router-dom";
@@ -8,7 +7,6 @@ import {
   Accessibility,
   Check,
   ChevronDown,
-  Languages,
   Newspaper,
   LayoutDashboard,
   LogOut,
@@ -29,14 +27,11 @@ import {
   CommandPalette,
   Dialog,
   Drawer,
-  LanguageTile,
   Popover,
   Switch,
   SyntheticStrip,
   type CommandItem,
 } from "../ui";
-import { LANGUAGES } from "../../i18n";
-import i18n from "../../i18n";
 import { getTTS } from "../../lib/tts";
 import { prefetchResult, ScreenFallback } from "../../routes";
 import { AuroraBackdrop } from "../../brand/AuroraBackdrop";
@@ -46,6 +41,7 @@ import { usePlatformAccess } from "../../platform/Access";
 import { navEntries, navSimplified, type NavEntry } from "../../navModel";
 import { HubTabs, NavMenu, SimpleSidebarNav } from "./SimpleNav";
 import { AskSetu } from "./AskSetu";
+import { LanguageMenu } from "./LanguageMenu";
 
 type Density = "comfortable" | "compact";
 type TextSize = "a" | "a-plus" | "a-plus-plus";
@@ -565,53 +561,6 @@ function NavDrawer({
 
 /* --------------------------------------------------------------- Preferences */
 
-function LanguageMenu() {
-  const [language, setLanguage] = useState<string>(() => {
-    const stored = readStored(
-      "creditsetu-lang",
-      LANGUAGES.map((entry) => entry.code),
-    );
-    return stored ?? (LANGUAGES.some((entry) => entry.code === i18n.language) ? i18n.language : "en");
-  });
-
-  function choose(code: string) {
-    setLanguage(code);
-    writeStored("creditsetu-lang", code);
-    preparePageTranslation(code);
-    void i18n.changeLanguage(code);
-  }
-
-  return (
-    <Popover
-      label={
-        <>
-          <Languages aria-hidden="true" focusable="false" size={18} />
-          <span className="cs-shell__label">Language</span>
-        </>
-      }
-      ariaLabel="Language"
-      title="Language"
-    >
-      {(close) => (
-        <div className="cs-lang-grid cs-shell__langs">
-          {LANGUAGES.map((entry) => (
-            <LanguageTile
-              key={entry.code}
-              code={entry.code}
-              native={entry.native}
-              label={entry.label}
-              selected={language === entry.code}
-              onSelect={(code) => {
-                choose(code);
-                close();
-              }}
-            />
-          ))}
-        </div>
-      )}
-    </Popover>
-  );
-}
 
 function AccessibilityMenu({ prefs }: { prefs: Preferences }) {
   const { theme, setTheme } = useTheme();

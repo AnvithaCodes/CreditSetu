@@ -68,6 +68,9 @@ const SAMPLE_PASSPORT = {
   probability_range: { low: 0.7126, high: 0.7818, estimate: 0.7488, n: 600, confidence: 0.95 },
   verification_code: null, synthetic: true, sample: true,
 };
+/** The impact band's other two live figures (GET /api/public/landing). */
+const LEDGER = { valid: true, rows: 1240, chains: 5 };
+const CLAIMS_SUMMARY = { source: "full", total: 34, verified: 33 };
 const signedOutCalls: string[] = [];
 
 async function stub(page: Page, options: { stream?: boolean } = {}) {
@@ -78,6 +81,8 @@ async function stub(page: Page, options: { stream?: boolean } = {}) {
       return route.fulfill({
         json: {
           summary: { total_scores: SUMMARY.total_scores, simulation_scores: 0, median_decision_hours: SUMMARY.median_decision_hours },
+          ledger: LEDGER,
+          claims_summary: CLAIMS_SUMMARY,
           claims: { source: CLAIMS.source, rows: CLAIMS.claims },
           card: MODEL_CARD,
           constellation: { note: "similarity map, not a risk map", model_version: "v", features: [], explained_variance_ratio: [0.4, 0.2], components: [], n_train: 8000, points: POINTS },
@@ -97,38 +102,95 @@ async function stub(page: Page, options: { stream?: boolean } = {}) {
   });
 }
 
-const card = (page: Page) => page.locator(".cs-landing__showcase .cs-passport-card");
+const counter = (page: Page, label: string) => page.locator(".cs-landing__counter").filter({ hasText: label });
 
-test("signed out, / is the landing: hero, live figures from the API, five sections", async ({ page }) => {
+test("signed out, / is the landing: greeting, hero, live counters from the API, five sections", async ({ page }) => {
   await stub(page);
   await page.goto("/");
-  await expect(page.locator("html")).toHaveAttribute("data-theme", "night"); // night-first
-  await expect(page.getByRole("heading", { level: 1, name: "Credit decisions you can understand." })).toBeVisible();
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "day"); // day-first (Bharat palette)
+  await expect(page.locator(".cs-landing__namaste")).toHaveText("Namaste");
+  await expect(page.getByRole("heading", { level: 1, name: "Fair credit, explained in your language" })).toBeVisible();
   await expect(page.locator(".cs-landing__strip")).toHaveText("Demo: synthetic data");
+  // Honest badges: the SDG target and the RBI principles, as a research prototype.
+  const badges = page.getByRole("list", { name: "Commitments" });
+  await expect(badges).toContainText("UN SDG 9.3");
+  await expect(badges).toContainText("Aligned with RBI FREE-AI principles");
+  await expect(badges).toContainText("Research prototype");
+  await expect(page.getByText(/RBI Compliant|RBI approved/i)).toHaveCount(0);
 
-  const strip = page.getByRole("region", { name: "Live figures" });
-  await expect(strip).toContainText("1,234"); // total_scores
-  await expect(strip).toContainText("30 min"); // median_decision_hours 0.5
-  await expect(strip.locator(".cs-livestrip__cell").nth(2)).toContainText("2/ 3"); // 2 of 3 audit claims pass
-
-  // The hero card is a SAMPLE passport from the public API: range and state, no code, nobody's.
-  await expect(card(page)).toHaveAttribute("data-card-state", "ready");
-  await expect(card(page)).toContainText("71–78%");
-  await expect(card(page)).toContainText("In review");
-  await expect(card(page)).toContainText("Specimen");
-  await expect(card(page)).toContainText("Not issued");
+  // Our impact: every figure is the API's.
+  await expect(counter(page, "Decisions scored")).toContainText("1,234");
+  await expect(counter(page, "Claims verified")).toContainText("33 of 34");
+  await expect(counter(page, "Decision ledger")).toContainText("Verified");
+  await expect(counter(page, "Decision ledger")).toContainText("1,240 records across 5 hash chains");
   // Signed out, the landing reads only the public endpoints (and asks who is signed in).
-  expect(signedOutCalls.filter((p) => !p.startsWith("/api/public/") && p !== "/api/health")).toEqual([]);
-  // Never one exact number anywhere on the card.
-  expect(await card(page).textContent()).not.toMatch(/74\.9|0\.7488|75%(?!\s*–)/);
+  expect(signedOutCalls.filter((p) => !p.startsWith("/api/public/") && p !== "/api/health" && p !== "/api/auth/me")).toEqual([]);
 
-  for (const id of ["problem", "how", "uncertainty", "fairness", "demo"]) {
+  for (const id of ["about", "features", "businesses", "resources", "impact"]) {
     await expect(page.locator(`section#${id}`)).toHaveCount(1);
   }
   // The model's own inputs only (the card also describes age, which the model does not use).
   await expect(page.locator(".cs-landing__signals li")).toHaveCount(MODEL_CARD.model.features.length);
   await expect(page.locator("#fairness .cs-landing__claim")).toHaveCount(3);
-  await expect(page.locator(".cs-landing__caption")).toContainText("sample Credit Passport");
+  // Six roles, each opening the sign-in for that role.
+  const roles = page.locator(".cs-landing__role");
+  await expect(roles).toHaveCount(6);
+  await expect(page.locator('.cs-landing__role[data-role="applicant"]')).toHaveAttribute("href", "/login");
+  await expect(page.locator('.cs-landing__role[data-role="compliance"]')).toHaveAttribute("href", "/staff?demo=1&role=compliance");
+});
+
+test("a broken ledger is reported as broken, never as verified", async ({ page }) => {
+  await page.route(/\/api\/public\/landing$/, (route) =>
+    route.fulfill({ json: { summary: { total_scores: 3, simulation_scores: 0, median_decision_hours: null },
+      ledger: { valid: false, rows: 1, chains: 5 }, claims_summary: null, claims: null, card: null, constellation: null, sample_passport: null } }),
+  );
+  await page.route(/\/api\/public\/(summary|stream)$/, (route) => route.fulfill({ status: 503, body: "" }));
+  await page.goto("/");
+  await expect(counter(page, "Decision ledger")).toContainText("Check failed");
+  await expect(counter(page, "Decision ledger")).not.toContainText("Verified");
+});
+
+test("the landing speaks the chosen language and flags a translation awaiting review", async ({ page }) => {
+  await stub(page);
+  await page.goto("/");
+  await page.getByRole("button", { name: "Language" }).click();
+  await page.getByRole("button", { name: "हिन्दी" }).click();
+  await expect(page.locator(".cs-landing__namaste")).toHaveText("नमस्ते");
+  await expect(page.getByRole("heading", { level: 1, name: "निष्पक्ष ऋण, आपकी भाषा में समझाया गया" })).toBeVisible();
+  await expect(page.locator(".cs-landing__footer")).toContainText("मूल भाषी की समीक्षा");
+});
+
+test("a role card opens the sign-in for that role", async ({ page }) => {
+  await stub(page);
+  await page.goto("/");
+  await page.locator('.cs-landing__role[data-role="officer"]').click();
+  await expect(page).toHaveURL(/\/staff\?demo=1&role=officer$/);
+  await expect(page.locator(".cs-role-tile--wanted")).toContainText("Loan officer");
+  await expect(page.locator(".cs-role-tile--wanted")).toBeFocused();
+});
+
+test("the hero layers move with the scroll, and hold still under reduced motion", async ({ page, browser }) => {
+  await stub(page);
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/");
+  const arch = page.locator(".cs-hero-art__arch");
+  await expect(arch).toBeVisible();
+  const at = () => arch.evaluate((el) => getComputedStyle(el).transform);
+  const rest = await at();
+  await page.mouse.wheel(0, 400);
+  await expect.poll(at).not.toBe(rest);
+
+  const context = await browser.newContext({ reducedMotion: "reduce", viewport: { width: 1440, height: 900 } });
+  const still = await context.newPage();
+  await installAuthStub(still);
+  await stub(still);
+  await still.goto("/");
+  const stillArch = still.locator(".cs-hero-art__arch");
+  await expect(stillArch).toBeVisible();
+  await still.mouse.wheel(0, 400);
+  await still.waitForTimeout(300);
+  expect(await stillArch.evaluate((el) => getComputedStyle(el).transform)).toBe("none");
+  await context.close();
 });
 
 test("/login: sample passport hero, language chips, the applicant form, voice switch, links", async ({ page }) => {
@@ -169,10 +231,12 @@ test("/login: sample passport hero, language chips, the applicant form, voice sw
   expect(await page.evaluate(() => localStorage.getItem("creditsetu-greet-voice"))).toBe("off");
 });
 
-test("the passport card tilts toward the pointer, and holds still under reduced motion", async ({ page, browser }) => {
+const card = (page: Page) => page.locator(".cs-login__showcase .cs-passport-card");
+
+test("the sign-in passport card tilts toward the pointer, and holds still under reduced motion", async ({ page, browser }) => {
   await stub(page);
   await page.setViewportSize({ width: 1440, height: 900 });
-  await page.goto("/");
+  await page.goto("/login");
   await expect(card(page)).toHaveAttribute("data-card-state", "ready");
   const box = (await card(page).boundingBox())!;
   await page.mouse.move(box.x + box.width * 0.9, box.y + box.height * 0.2);
@@ -184,8 +248,8 @@ test("the passport card tilts toward the pointer, and holds still under reduced 
   const still = await context.newPage();
   await installAuthStub(still);
   await stub(still);
-  await still.goto("/");
-  const stillCard = still.locator(".cs-landing__showcase .cs-passport-card");
+  await still.goto("/login");
+  const stillCard = still.locator(".cs-login__showcase .cs-passport-card");
   await expect(stillCard).toHaveAttribute("data-card-state", "ready");
   const b = (await stillCard.boundingBox())!;
   await still.mouse.move(b.x + b.width * 0.9, b.y + b.height * 0.2);
@@ -197,7 +261,7 @@ test("the passport card tilts toward the pointer, and holds still under reduced 
 });
 /** Scroll every landing section into view once, so scroll-triggered entrances have run. */
 async function revealAll(page: Page) {
-  for (const id of ["problem", "how", "uncertainty", "fairness", "demo"]) {
+  for (const id of ["about", "features", "businesses", "resources", "impact"]) {
     await page.locator(`section#${id}`).scrollIntoViewIfNeeded();
     await page.waitForTimeout(450);
   }
@@ -207,7 +271,7 @@ async function revealAll(page: Page) {
 test("axe: zero serious or critical issues on the landing and /login", async ({ page }) => {
   await stub(page);
   await page.goto("/");
-  await expect(page.locator(".cs-livestrip")).toContainText("1,234");
+  await expect(counter(page, "Decisions scored")).toContainText("1,234");
   await revealAll(page);
   await motionSettled(page);
   const landing = await new AxeBuilder({ page }).analyze();
@@ -234,8 +298,7 @@ test("web vitals: LCP under 2.5s and CLS under 0.05 on the landing", async ({ pa
   await stub(page);
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/");
-  await expect(page.locator(".cs-livestrip")).toContainText("1,234");
-  await expect(card(page)).toHaveAttribute("data-card-state", "ready");
+  await expect(counter(page, "Decisions scored")).toContainText("1,234");
   await page.waitForTimeout(1500);
   const vitals = await page.evaluate(() => (window as unknown as { vitals: { lcp: number; cls: number } }).vitals);
   test.info().annotations.push({ type: "vitals", description: JSON.stringify(vitals) });
@@ -254,13 +317,13 @@ test("the landing paints before the bundle runs (build-time prerender), only on 
     await route.continue();
   });
   await page.goto("/", { waitUntil: "commit" });
-  await expect(page.getByRole("heading", { level: 1, name: "Credit decisions you can understand." })).toBeVisible();
-  await expect(page.locator("html")).toHaveAttribute("data-theme", "night");
+  await expect(page.getByRole("heading", { level: 1, name: "Fair credit, explained in your language" })).toBeVisible();
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "day");
   await expect(page.locator(".cs-landing__strip")).toHaveText("Demo: synthetic data");
-  await expect(page.locator(".cs-passport-card")).toHaveAttribute("data-card-state", "loading"); // no JS yet
+  await expect(counter(page, "Decisions scored")).toHaveAttribute("data-state", "loading"); // no JS yet
   release();
   // React renders the same page over it: one landing, now live.
-  await expect(card(page)).toHaveAttribute("data-card-state", "ready");
+  await expect(counter(page, "Decisions scored")).toHaveAttribute("data-state", "ready");
   await expect(page.locator(".cs-landing")).toHaveCount(1);
 });
 

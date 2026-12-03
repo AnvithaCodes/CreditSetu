@@ -59,8 +59,8 @@ test("login is a 55/45 split with the brand promise, trust badges and the applic
   expect(Math.abs(split.left / total - 0.55)).toBeLessThan(0.01);
   expect(Math.abs(split.right / total - 0.45)).toBeLessThan(0.01);
 
-  // Night-first before a role is chosen; the card is glass over the hero.
-  await expect(page.locator("html")).toHaveAttribute("data-theme", "night");
+  // Day-first before a role is chosen (the Bharat palette); the card is glass over the hero.
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "day");
   await expect(page.locator(".cs-login__card")).toHaveClass(/cs-glass/);
   expect(await page.locator(".cs-login__card").evaluate((el) => getComputedStyle(el).backdropFilter)).toContain("blur");
 

@@ -11490,3 +11490,443 @@ button.cs-badge {
   color: var(--ink);
   font-weight: var(--weight-semibold);
 }
+
+/* ------------------------------------------------------- Landing (Bharat) */
+/* The public landing in the Bharat palette: a peach-to-lavender wash behind the hero
+ * (decoration; text on it is contrast-checked against both stops), the layered arch-bridge
+ * illustration, role cards, three steps, the live gauge and people map, published claims and
+ * a band of live counters. */
+.cs-landing--bharat {
+  background: var(--bg);
+}
+
+.cs-landing--bharat .cs-landing__bar {
+  position: sticky;
+  top: 36px;                       /* under the sticky demo strip (36px) */
+  z-index: 19;
+  max-width: none;
+  padding: var(--space-3) max(var(--space-6), calc((100% - 1280px) / 2 + var(--space-6)));
+  border-bottom: 1px solid var(--border);
+  background: color-mix(in srgb, var(--surface) 88%, transparent);
+  backdrop-filter: blur(10px);
+}
+
+.cs-landing--bharat .cs-landing__nav {
+  margin-left: auto;
+}
+
+.cs-landing__bar-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.cs-landing--bharat .cs-landing__hero {
+  min-height: 0;
+  background: var(--page-wash);
+}
+
+.cs-landing--bharat .cs-landing__hero-inner {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
+  padding-block: var(--space-12) var(--space-16);
+}
+
+.cs-landing__greeting {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-2);
+  color: var(--ink-muted);
+  font-size: var(--text-16);
+}
+
+.cs-landing__namaste {
+  color: var(--saffron-ink);
+  font-family: var(--font-display);
+  font-size: var(--text-24);
+  font-weight: var(--weight-bold);
+}
+
+.cs-landing--bharat .cs-landing__headline {
+  max-width: 16ch;
+  font-size: clamp(36px, 5vw, var(--text-64));
+}
+
+.cs-landing__badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.cs-landing__badge {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-3);
+  background: var(--surface);
+  color: var(--ink);
+  font-size: var(--text-14);
+}
+
+.cs-landing__badge > span:last-child {
+  display: grid;
+  line-height: 1.3;
+}
+
+.cs-landing__badge small {
+  color: var(--ink-muted);
+  font-size: var(--text-12);
+}
+
+.cs-landing__badge-mark {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: var(--radius-2);
+  background: var(--accent-soft);
+  color: var(--ink);
+  font-size: var(--text-12);
+  font-weight: var(--weight-bold);
+}
+
+.cs-landing__badge-mark--sdg {
+  background: var(--saffron-fill);
+  color: var(--on-saffron);
+}
+
+/* Layered hero: every layer sits in a fixed box (no layout shift whatever the file). */
+.cs-hero-art {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 1200 / 720;
+  overflow: hidden;
+  border-radius: var(--radius-4);
+  box-shadow: var(--shadow);
+}
+
+.cs-hero-art__layer {
+  position: absolute;
+  object-fit: contain;
+  transform: translate3d(0, calc(var(--parallax, 0) * var(--depth, 0) * -0.25px), 0);
+  will-change: transform;
+}
+
+.cs-hero-art__sky {
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.cs-hero-art__skyline {
+  bottom: 14%;
+  left: 0;
+  width: 100%;
+  height: 36%;
+  object-fit: cover;
+  object-position: bottom;
+}
+
+.cs-hero-art__arch {
+  bottom: 6%;
+  left: 12%;
+  width: 76%;
+  height: 72%;
+}
+
+.cs-hero-art__kirana {
+  bottom: 4%;
+  left: 29%;
+  width: 32%;
+  height: 46%;
+}
+
+.cs-hero-art__shopkeeper {
+  bottom: 4%;
+  left: 60%;
+  width: 12%;
+  height: 46%;
+}
+
+/* Night: a dusk veil over the sky (the illustration keeps its own colours). */
+[data-theme="night"] .cs-hero-art::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--indigo-night) 55%, transparent), transparent 70%);
+  pointer-events: none;
+}
+
+/* Three steps */
+.cs-landing__steps {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-6);
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.cs-landing__step {
+  position: relative;
+  display: grid;
+  gap: var(--space-2);
+  align-content: start;
+  padding: var(--space-6);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-4);
+  background: var(--surface);
+}
+
+.cs-landing__step-icon {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: var(--radius-3);
+  background: var(--accent-soft);
+  color: var(--ink);
+}
+
+.cs-landing__step-num {
+  position: absolute;
+  top: var(--space-6);
+  right: var(--space-6);
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: var(--saffron-fill);
+  color: var(--on-saffron);
+  font-size: var(--text-14);
+  font-weight: var(--weight-bold);
+}
+
+.cs-landing__step-title {
+  font-size: var(--text-18);
+}
+
+.cs-landing__step-text {
+  color: var(--ink-muted);
+  line-height: 1.55;
+}
+
+/* Gauge + people map */
+.cs-landing__demo {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr);
+  gap: var(--space-6);
+  width: 100%;
+  margin-top: var(--space-8);
+  scroll-margin-top: 120px;
+}
+
+.cs-landing__demo .cs-landing__copy {
+  display: grid;
+  align-content: start;
+  gap: var(--space-4);
+}
+
+.cs-landing__h3 {
+  font-size: var(--text-24);
+  line-height: var(--leading-tight);
+}
+
+.cs-landing__map-slot {
+  aspect-ratio: 600 / 340;
+}
+
+.cs-landing__map-slot .cs-peoplemap {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+/* Role cards */
+.cs-landing__roles {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-4);
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.cs-landing__role {
+  position: relative;
+  display: grid;
+  grid-template-columns: 56px minmax(0, 1fr);
+  grid-template-rows: auto auto;
+  column-gap: var(--space-4);
+  align-items: center;
+  min-height: 96px;
+  padding: var(--space-4) var(--space-12) var(--space-4) var(--space-4);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-4);
+  background: var(--surface);
+  color: var(--ink);
+  text-decoration: none;
+  transition: border-color var(--motion-fast) var(--ease), box-shadow var(--motion-fast) var(--ease);
+}
+
+.cs-landing__role:hover,
+.cs-landing__role:focus-visible {
+  border-color: var(--accent);
+  box-shadow: var(--shadow);
+}
+
+.cs-landing__role img {
+  grid-row: 1 / span 2;
+  width: 56px;
+  height: 56px;
+}
+
+.cs-landing__role-name {
+  align-self: end;
+  font-weight: var(--weight-semibold);
+}
+
+.cs-landing__role-text {
+  align-self: start;
+  color: var(--ink-muted);
+  font-size: var(--text-14);
+}
+
+.cs-landing__role-arrow {
+  position: absolute;
+  right: var(--space-4);
+  top: 50%;
+  translate: 0 -50%;
+  color: var(--accent);
+}
+
+.cs-landing__links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-6);
+}
+
+/* Our impact: live counters on the indigo band */
+.cs-landing__impact {
+  background: var(--band-bg);
+  color: var(--on-band);
+}
+
+.cs-landing__impact-inner {
+  display: grid;
+  gap: var(--space-4);
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: var(--space-16) var(--space-6);
+}
+
+.cs-landing__impact .cs-eyebrow,
+.cs-landing__impact .cs-landing__h2 {
+  color: var(--on-band);
+}
+
+.cs-landing__counters {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-6);
+  margin: var(--space-4) 0 0;
+}
+
+.cs-landing__counter {
+  display: grid;
+  gap: var(--space-2);
+  align-content: start;
+  min-height: 132px;               /* loading and loaded heights match (no layout shift) */
+  padding: var(--space-6);
+  border: 1px solid color-mix(in srgb, var(--on-band) 24%, transparent);
+  border-radius: var(--radius-4);
+}
+
+.cs-landing__counter dt {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-weight: var(--weight-semibold);
+}
+
+.cs-landing__counter dd {
+  margin: 0;
+}
+
+.cs-landing__counter-value {
+  min-height: 40px;
+  font-family: var(--font-display);
+  font-size: var(--text-32);
+  font-weight: var(--weight-bold);
+  font-variant-numeric: tabular-nums;
+}
+
+.cs-landing__counter-note {
+  font-size: var(--text-14);
+  opacity: 0.92;
+}
+
+.cs-landing--bharat .cs-landing__footer {
+  display: grid;
+  gap: var(--space-2);
+}
+
+/* The staff page marks the role a landing card asked for. */
+.cs-role-tile--wanted {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 2px var(--accent-soft);
+}
+
+@media (max-width: 1180px) {
+  .cs-landing--bharat .cs-landing__hero-inner {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .cs-landing__demo {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+
+  .cs-landing__people {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (max-width: 900px) {
+  .cs-landing--bharat .cs-landing__nav {
+    display: none;
+  }
+
+  .cs-landing__steps,
+  .cs-landing__roles,
+  .cs-landing__counters,
+  .cs-landing__demo {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .cs-landing--bharat .cs-landing__bar {
+    padding-inline: var(--space-4);
+  }
+
+  .cs-landing__bar-actions {
+    margin-left: auto;
+  }
+}
+
+@media (max-width: 480px) {
+  .cs-landing__bar-actions .cs-shell__label {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cs-hero-art__layer {
+    transform: none;
+  }
+}

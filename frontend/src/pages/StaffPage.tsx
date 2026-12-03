@@ -21,6 +21,8 @@ export function StaffPage() {
   const navigate = useNavigate();
   const [params] = useSearchParams();
   const [demo, setDemo] = useState(params.get("demo") === "1");
+  // A role card on the landing names the role it came from: that sign-in is marked and focused.
+  const wanted = params.get("role");
   const [employeeId, setEmployeeId] = useState("");
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState<string>("idle");
@@ -113,7 +115,8 @@ export function StaffPage() {
               <li key={user.persona}>
                 <button
                   type="button"
-                  className="cs-role-tile cs-role-tile--button"
+                  className={`cs-role-tile cs-role-tile--button${wanted === user.role ? " cs-role-tile--wanted" : ""}`}
+                  autoFocus={wanted === user.role}
                   disabled={busy !== "idle"}
                   aria-busy={busy === user.persona}
                   onClick={() => void tryDemo(user.persona)}
@@ -138,13 +141,13 @@ export function StaffPage() {
               Unified governance demo accounts (Data Explorer, Workflows, Compliance)
             </span>
             <div style={{ display: "flex", gap: "8px", flexWrap: "wrap" }}>
-              <Button variant="secondary" size="sm" disabled={busy !== "idle"} onClick={() => void tryGovernanceDemo("AD-100")}>
+              <Button variant={wanted === "admin" ? "primary" : "secondary"} size="sm" autoFocus={wanted === "admin"} disabled={busy !== "idle"} onClick={() => void tryGovernanceDemo("AD-100")}>
                 Admin (AD-100)
               </Button>
-              <Button variant="secondary" size="sm" disabled={busy !== "idle"} onClick={() => void tryGovernanceDemo("SP-101")}>
+              <Button variant={wanted === "supervisor" ? "primary" : "secondary"} size="sm" autoFocus={wanted === "supervisor"} disabled={busy !== "idle"} onClick={() => void tryGovernanceDemo("SP-101")}>
                 Supervisor (SP-101)
               </Button>
-              <Button variant="secondary" size="sm" disabled={busy !== "idle"} onClick={() => void tryGovernanceDemo("CM-102")}>
+              <Button variant={wanted === "compliance" ? "primary" : "secondary"} size="sm" autoFocus={wanted === "compliance"} disabled={busy !== "idle"} onClick={() => void tryGovernanceDemo("CM-102")}>
                 Compliance (CM-102)
               </Button>
             </div>

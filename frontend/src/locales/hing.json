@@ -742,5 +742,103 @@
     "rules": "Niyam",
     "modes": "Assistant mode",
     "intro": "Apne result ke baare mein poochho, ya official lending niyam dekho."
+  },
+  "landing": {
+    "greeting": "Namaste",
+    "welcome": "CreditSetu mein aapka swagat hai. Aapka loan decision, aapki bhasha mein samjhaya gaya.",
+    "reviewNote": "Yeh translation abhi ek native speaker ke review ka intezaar kar raha hai.",
+    "nav": {
+      "home": "CreditSetu home",
+      "sections": "Sections",
+      "about": "Parichay",
+      "features": "Features",
+      "businesses": "Business ke liye",
+      "resources": "Resources",
+      "language": "Bhasha",
+      "tryDemo": "Demo try karein"
+    },
+    "headline": "Fair credit, aapki bhasha mein samjhaya gaya",
+    "sub": "Bharat ke chhote business aur entrepreneurs ke liye credit ki doori kam karna: ek number ki jagah imaandaar range, aasaan shabdon mein reasons, aur decision mein ek insaan.",
+    "ctaTour": "90 second ka demo chalaayein",
+    "badges": "Commitments",
+    "badgeSdg": "UN SDG 9.3",
+    "badgeSdgNote": "Chhote udyamon ke liye credit",
+    "badgeRbi": "RBI FREE-AI principles ke anuroop",
+    "badgeRbiNote": "Research prototype",
+    "about": {
+      "eyebrow": "Parichay",
+      "title": "Credit history na hona, zyada risk hona nahi hai.",
+      "lede": "Bureau score ke liye udhaar ka record chahiye. Jo dukaandaar hamesha cash mein kaam karta aaya hai, uske paas yeh nahi hota, isliye jawab aksar na hota hai: isliye nahi ki woh risky hai, balki isliye ki model use dekh nahi paata.",
+      "signals": "Iske badle CreditSetu roz ke {{count}} signals padhta hai",
+      "trained": "{{n}} synthetic applicants par trained."
+    },
+    "features": {
+      "eyebrow": "Features",
+      "title": "Yeh kaise kaam karta hai",
+      "step1Title": "Roz ke signals share karein",
+      "step1Text": "Recharge, digital payment aur stock turnover, sirf aapki consent se.",
+      "step2Title": "Imaandaar range dekhein",
+      "step2Text": "Milte-julte purane cases se ek range, aasaan shabdon mein reasons, aur kya madad karega.",
+      "step3Title": "Faisla ek insaan karta hai",
+      "step3Text": "Policy line ke paas ka har case loan officer ke paas jaata hai, aur aap human review maang sakte hain."
+    },
+    "gauge": {
+      "title": "Jab faisla bahut kareebi ho, toh yeh saaf batata hai.",
+      "lede": "Kisi insaan ke liye ek exact number koi nahi jaan sakta. CreditSetu dikhata hai ki estimate sabse sambhavtaa kahaan hai; jab woh range policy line paar karti hai, toh ek officer review karta hai.",
+      "walk": "{{count}} sample applicants ko ek-ek karke dekhein",
+      "tooClose": "Bahut kareebi case dikhaayein",
+      "noRange": "Is applicant ke liye bharosemand range nahi: milte-julte cases bahut kam hain.",
+      "label": "Chukane ki sambhavna",
+      "people": "Is applicant jaise log",
+      "peopleNote": "Slider khiskaayein: marked dot wahi sample applicant hai jo gauge par dikh raha hai.",
+      "me": "Sample",
+      "mapLabel": "{{n}} synthetic applicants ka similarity map, gauge waala sample applicant marked hai"
+    },
+    "roles": {
+      "eyebrow": "Business ke liye",
+      "title": "Is roop mein sign in karein",
+      "lede": "Har role sirf apna workspace dekhta hai. Yahaan har applicant synthetic hai.",
+      "applicant": "Applicant",
+      "applicantText": "Aapka result aur kya madad karega",
+      "officer": "Loan officer",
+      "officerText": "Decision queue par kaam karein",
+      "researcher": "Researcher",
+      "researcherText": "Model card, fairness aur claims",
+      "admin": "Admin",
+      "adminText": "Staff, access aur data",
+      "supervisor": "Supervisor",
+      "supervisorText": "Workflows aur sign-offs",
+      "compliance": "Compliance",
+      "complianceText": "Policies, shikaayatein aur disclosures"
+    },
+    "resources": {
+      "eyebrow": "Resources",
+      "title": "Fairness ki jaanch hui hai, aur jaanch published hai.",
+      "lede": "Har published vaakya ki stored results par chalne waali ek check hai. Yeh fairness-audit ke claims hain, abhi dobara jaanche gaye.",
+      "quick": "Quick run, kam statistical power.",
+      "none": "Is run mein fairness-audit ka koi claim registered nahi hai.",
+      "transparency": "Transparency centre kholein",
+      "verify": "Credit Passport verify karein"
+    },
+    "impact": {
+      "eyebrow": "Hamaara impact",
+      "title": "Seedha system se, kabhi haath se nahi likha",
+      "decisions": "Score kiye gaye decisions",
+      "decisionsNote": "Synthetic applicants, chaalu model dwara score kiye gaye",
+      "claims": "Verified claims",
+      "claimsValue": "{{total}} mein se {{verified}}",
+      "claimsNote": "{{source}} research run se dobara jaanche gaye",
+      "ledger": "Decision ledger",
+      "ledgerOk": "Verified",
+      "ledgerBroken": "Check fail hua",
+      "ledgerNote": "{{chains}} hash chains mein {{n}} records",
+      "ledgerBrokenNote": "Ek record ab apne hash se match nahi karta",
+      "error": "Live figures load nahi ho sake."
+    },
+    "error": {
+      "loadFailed": "{{what}} load nahi ho saka.",
+      "retry": "Phir se koshish karein"
+    },
+    "footer": "CreditSetu synthetic data par bana ek research prototype hai. Yeh lending service nahi hai, aur is site par kuch bhi credit decision nahi hai."
   }
 }

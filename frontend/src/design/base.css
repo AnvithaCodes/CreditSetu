@@ -1,3 +1,24 @@
+/* Metric-matched fallbacks: while Sora and Inter load, text is drawn in a local face scaled to
+ * their width (measured: Sora 700 is 8.3% wider than Arial, Inter 400 5.7% wider), so the swap
+ * to the web font moves no line breaks (no layout shift). */
+@font-face {
+  font-family: "Sora Fallback";
+  src: local("Arial"), local("Liberation Sans"), local("Helvetica");
+  size-adjust: 108%;
+  ascent-override: 92%;
+  descent-override: 24%;
+  line-gap-override: 0%;
+}
+
+@font-face {
+  font-family: "Inter Fallback";
+  src: local("Arial"), local("Liberation Sans"), local("Helvetica");
+  size-adjust: 105.7%;
+  ascent-override: 92%;
+  descent-override: 23%;
+  line-gap-override: 0%;
+}
+
 /* Base layer for the CreditSetu design system.
  * Colour values come exclusively from design/tokens.css.
  */

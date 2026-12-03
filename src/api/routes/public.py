@@ -8,6 +8,7 @@ account's application (there is no "demo applicant" behind it, and it has no ver
 code because it was never issued).
 """
 
+import time
 from statistics import median
 
 from typing import Optional
@@ -22,7 +23,7 @@ from src.api.service import ScoringService, get_service
 from src.claims import evaluate_claims
 from src.db.models import Applicant, ScoreLog
 from src.db.session import get_db
-from src.ledger import verify_table
+from src.ledger import chained_tables, verify_table
 from src.passport import band_and_range, passport_index
 
 router = APIRouter(prefix="/public", tags=["public"])
@@ -97,11 +98,16 @@ def _static_parts(svc: ScoringService) -> dict:
 def _compute_static(svc: ScoringService) -> dict:
     try:
         data, source = load_results()
-        claims = {"source": source, "rows": [c for c in evaluate_claims(data) if c["section"] == FAIRNESS_SECTION]}
+        evaluated = evaluate_claims(data)
+        claims = {"source": source, "rows": [c for c in evaluated if c["section"] == FAIRNESS_SECTION]}
         for row in claims["rows"]:
             row.pop("code", None)
+        # Every registered claim, re-checked against the stored results (the landing's counter).
+        claims_summary = {"source": source, "total": len(evaluated),
+                          "verified": sum(1 for c in evaluated if c.get("status") == "PASS")}
     except Exception:                                  # noqa: BLE001 - no results yet
         claims = None
+        claims_summary = None
     from src.api.routes.constellation import constellation as constellation_route
     try:
         card = svc.model_card()
@@ -111,15 +117,39 @@ def _compute_static(svc: ScoringService) -> dict:
         constellation = constellation_route(svc)
     except Exception:                                  # noqa: BLE001 - bundle without a map (503)
         constellation = None
-    return {"claims": claims, "card": card, "constellation": constellation, "sample_passport": _sample_passport(svc)}
+    return {"claims": claims, "claims_summary": claims_summary, "card": card, "constellation": constellation,
+            "sample_passport": _sample_passport(svc)}
+
+
+LEDGER_TTL_S = 30.0
+_ledger_cache: dict = {}
+
+
+def ledger_status(db: Session) -> dict:
+    """Whether every hash chain (decisions, audit events, consent events) verifies end to end, and
+    how many rows it covers. Re-verified at most every LEDGER_TTL_S seconds (a full chain walk)."""
+    now = time.monotonic()
+    cached = _ledger_cache.get("value")
+    if cached is not None and now - _ledger_cache.get("at", 0.0) < LEDGER_TTL_S:
+        return cached
+    connection, rows, valid = db.connection(), 0, True
+    for table in chained_tables():
+        verified, _, broken, _ = verify_table(connection, table)
+        rows += verified
+        valid = valid and broken is None
+    value = {"valid": valid, "rows": rows, "chains": len(chained_tables())}
+    _ledger_cache.update(value=value, at=now)
+    return value
 
 
 @router.get("/landing", summary="Public facts for the landing page (no sign-in)",
-            description="Aggregate counts (live), and -- cached per served model version -- the "
-                        "registered fairness-audit claims, the model card, the similarity map of "
-                        "synthetic training applicants and a SAMPLE passport (no verification code).")
+            description="Aggregate counts and the ledger status (live; the hash chains are re-verified "
+                        "at most every 30 s), and -- cached per served model version -- how many "
+                        "registered claims pass, the fairness-audit claims, the model card, the "
+                        "similarity map of synthetic training applicants and a SAMPLE passport (no "
+                        "verification code).")
 def landing(db: Session = Depends(get_db), svc: ScoringService = Depends(get_service)):
-    return {"summary": public_summary(db), **_static_parts(svc)}
+    return {"summary": public_summary(db), "ledger": ledger_status(db), **_static_parts(svc)}
 
 
 @router.get("/summary", summary="Public aggregate counts (no sign-in)",

@@ -31,8 +31,30 @@ function localeMeta(): Plugin {
   };
 }
 
+/**
+ * Preload the two faces the first paint uses (the hero headline in Sora 700, body text in
+ * Inter 400), so they usually arrive before the prerendered landing paints and the swap from
+ * the metric-matched fallback moves nothing. Their names are hashed, so the tags are written
+ * after the bundle exists.
+ */
+function preloadFonts(): Plugin {
+  const wanted = [/^sora-latin-700-normal-.*\.woff2$/, /^inter-latin-400-normal-.*\.woff2$/];
+  return {
+    name: "creditsetu-preload-fonts",
+    apply: "build",
+    transformIndexHtml: {
+      order: "post",
+      handler(html, ctx) {
+        const files = Object.keys(ctx.bundle ?? {}).filter((file) => wanted.some((re) => re.test(file.split("/").pop() ?? "")));
+        const tags = files.map((file) => `<link rel="preload" href="/${file}" as="font" type="font/woff2" crossorigin>`);
+        return tags.length ? html.replace("</head>", `${tags.join("")}</head>`) : html;
+      },
+    },
+  };
+}
+
 export default defineConfig({
-  plugins: [react(), localeMeta()],
+  plugins: [react(), localeMeta(), preloadFonts()],
   server: { port: 5173, proxy: { "/api": apiTarget } },
   // `vite preview` serves the production build for the e2e suite (port 4173, same proxy).
   preview: { port: 4173, proxy: { "/api": apiTarget } },

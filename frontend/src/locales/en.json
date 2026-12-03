@@ -742,5 +742,103 @@
     "rules": "Rules",
     "modes": "Assistant mode",
     "intro": "Ask about your result, or look up the official lending rules."
+  },
+  "landing": {
+    "greeting": "Namaste",
+    "welcome": "Welcome to CreditSetu. Your credit decision, explained in your language.",
+    "reviewNote": "This translation is awaiting review by a native speaker.",
+    "nav": {
+      "home": "CreditSetu home",
+      "sections": "Sections",
+      "about": "About",
+      "features": "Features",
+      "businesses": "For Businesses",
+      "resources": "Resources",
+      "language": "Language",
+      "tryDemo": "Try the Demo"
+    },
+    "headline": "Fair credit, explained in your language",
+    "sub": "Bridging the credit gap for India's small businesses and entrepreneurs: an honest range instead of one number, the reasons in plain words, and a person in the loop.",
+    "ctaTour": "Run the 90-second demo",
+    "badges": "Commitments",
+    "badgeSdg": "UN SDG 9.3",
+    "badgeSdgNote": "Credit for small enterprises",
+    "badgeRbi": "Aligned with RBI FREE-AI principles",
+    "badgeRbiNote": "Research prototype",
+    "about": {
+      "eyebrow": "About",
+      "title": "No credit history is not the same as high risk.",
+      "lede": "A bureau score needs a borrowing record. A shopkeeper who has always paid in cash has none, so the usual answer is no: not because they are risky, but because the model cannot see them.",
+      "signals": "CreditSetu reads {{count}} everyday signals instead",
+      "trained": "Trained on {{n}} synthetic applicants."
+    },
+    "features": {
+      "eyebrow": "Features",
+      "title": "How it works",
+      "step1Title": "Share everyday signals",
+      "step1Text": "Recharges, digital payments and stock turnover, used only with your consent.",
+      "step2Title": "See an honest range",
+      "step2Text": "A range from similar past cases, the reasons in plain words, and what would help.",
+      "step3Title": "A person decides",
+      "step3Text": "Anything close to a policy line goes to a loan officer, and you can ask for a human review."
+    },
+    "gauge": {
+      "title": "When it is too close to call, it says so.",
+      "lede": "Nobody can know one exact number for a person. CreditSetu shows where the estimate most plausibly sits; when that range crosses a policy line, an officer reviews it.",
+      "walk": "Walk through the {{count}} sampled applicants",
+      "tooClose": "Show a too-close-to-call case",
+      "noRange": "No reliable range for this applicant: too few similar cases.",
+      "label": "Repayment likelihood",
+      "people": "People like this applicant",
+      "peopleNote": "Move the slider: the marked dot is the sample applicant shown on the gauge.",
+      "me": "Sample",
+      "mapLabel": "Similarity map of {{n}} synthetic applicants, with the sample applicant from the gauge marked"
+    },
+    "roles": {
+      "eyebrow": "For Businesses",
+      "title": "Sign in as",
+      "lede": "Each role sees only its own workspace. Every applicant here is synthetic.",
+      "applicant": "Applicant",
+      "applicantText": "Your result and what would help",
+      "officer": "Loan officer",
+      "officerText": "Work the decision queue",
+      "researcher": "Researcher",
+      "researcherText": "Model card, fairness and claims",
+      "admin": "Admin",
+      "adminText": "Staff, access and data",
+      "supervisor": "Supervisor",
+      "supervisorText": "Workflows and sign-offs",
+      "compliance": "Compliance",
+      "complianceText": "Policies, grievances and disclosures"
+    },
+    "resources": {
+      "eyebrow": "Resources",
+      "title": "Checked for fairness, and the checks are published.",
+      "lede": "Every published sentence has an executable check against the stored results. These are the fairness-audit claims, re-checked just now.",
+      "quick": "Quick run, under-powered.",
+      "none": "No fairness-audit claims are registered in this run.",
+      "transparency": "Open the transparency centre",
+      "verify": "Verify a Credit Passport"
+    },
+    "impact": {
+      "eyebrow": "Our impact",
+      "title": "Live from the system, never typed in",
+      "decisions": "Decisions scored",
+      "decisionsNote": "Synthetic applicants, scored by the served model",
+      "claims": "Claims verified",
+      "claimsValue": "{{verified}} of {{total}}",
+      "claimsNote": "Re-checked against the {{source}} research run",
+      "ledger": "Decision ledger",
+      "ledgerOk": "Verified",
+      "ledgerBroken": "Check failed",
+      "ledgerNote": "{{n}} records across {{chains}} hash chains",
+      "ledgerBrokenNote": "A record no longer matches its hash",
+      "error": "The live figures could not be loaded."
+    },
+    "error": {
+      "loadFailed": "{{what}} could not be loaded.",
+      "retry": "Try again"
+    },
+    "footer": "CreditSetu is a research prototype on synthetic data. It is not a lending service, and nothing on this site is a credit decision."
   }
 }

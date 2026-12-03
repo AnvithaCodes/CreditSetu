@@ -19,7 +19,17 @@ export interface ConstellationMapProps {
   previous?: [number, number] | null;
   className?: string;
   /** Officer wording (the default speaks to the applicant: "You", "you … · them …"). */
-  wording?: { me: string; pair: (you: string, them: string) => string; hint: string; note: string; neighbour: (n: number) => string };
+  wording?: {
+    me: string;
+    pair: (you: string, them: string) => string;
+    /** Shown under the map; "" shows nothing. */
+    hint: string;
+    /** The similarity-map caveat under it; "" shows nothing (the page shows it itself). */
+    note: string;
+    neighbour: (n: number) => string;
+    /** The map's accessible name (default: the applicant's own position and neighbours). */
+    mapLabel?: (n: number) => string;
+  };
 }
 
 /**
@@ -67,7 +77,7 @@ export function ConstellationMap({ points, position, neighbours, previous, class
         className="cs-peoplemap__svg"
         viewBox={`0 0 ${W} ${H}`}
         role="img"
-        aria-label={t("people.mapLabel", { n: points.length })}
+        aria-label={words.mapLabel ? words.mapLabel(points.length) : t("people.mapLabel", { n: points.length })}
       >
         <g className="cs-peoplemap__all" aria-hidden="true">
           {points.map((p) => (
@@ -122,6 +132,7 @@ export function ConstellationMap({ points, position, neighbours, previous, class
         ) : null}
       </svg>
 
+      {near.length || words.hint ? (
       <div className="cs-peoplemap__side">
         <ol className="cs-peoplemap__list" aria-label={t("people.listLabel")}>
           {near.map((n, i) => (
@@ -165,11 +176,12 @@ export function ConstellationMap({ points, position, neighbours, previous, class
               )}
             </>
           ) : (
-            <p className="cs-peoplemap__hint">{words.hint}</p>
+            words.hint ? <p className="cs-peoplemap__hint">{words.hint}</p> : null
           )}
         </div>
       </div>
-      <p className="cs-peoplemap__note">{words.note}</p>
+      ) : null}
+      {words.note ? <p className="cs-peoplemap__note">{words.note}</p> : null}
     </div>
   );
 }

@@ -58,6 +58,21 @@ const TEXT_PAIRS: ReadonlyArray<readonly [fg: string, bg: string]> = [
   ["ink", "glass"],
   ["ink-muted", "glass"],
   ["accent", "glass"],
+  // Bharat palette: saffron text on every page surface and on the wash; ink on the saffron fill;
+  // the impact band; page text on both wash stops.
+  ["saffron-ink", "bg"],
+  ["saffron-ink", "surface"],
+  ["saffron-ink", "surface-2"],
+  ["saffron-ink", "wash-1"],
+  ["saffron-ink", "wash-2"],
+  ["on-saffron", "saffron-fill"],
+  ["on-band", "band-bg"],
+  ["ink", "wash-1"],
+  ["ink", "wash-2"],
+  ["ink-muted", "wash-1"],
+  ["ink-muted", "wash-2"],
+  ["accent", "wash-1"],
+  ["accent", "wash-2"],
 ];
 
 /** Text on glass cards: checked composited over the page AND over every aurora stop, because
@@ -87,6 +102,9 @@ const BORDER_PAIRS: ReadonlyArray<readonly [border: string, bg: string]> = [
   ["border-strong", "surface"],
   ["border-strong", "surface-2"],
   ["border-strong", "bg"],
+  // Saffron-deep is for borders and icons (3:1), never small text on the page background.
+  ["saffron-deep", "surface"],
+  ["saffron-deep", "bg"],
   // Chart series (3:1 against every surface a chart sits on).
   ...(["chart-indigo", "chart-cyan", "chart-saffron", "chart-success"] as const).flatMap(
     (series) => (["surface", "surface-2", "bg"] as const).map((bg) => [series, bg] as const),

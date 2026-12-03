@@ -68,7 +68,7 @@ async function shellMetrics(page: Page) {
 test("root is the public landing, Try the demo signs in a demo user, then the role home", async ({ page }) => {
   await page.goto("/");
   await expect(page).toHaveURL(/\/$/);
-  await expect(page.getByRole("heading", { level: 1, name: "Credit decisions you can understand." })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Fair credit, explained in your language" })).toBeVisible();
   await page.getByRole("link", { name: "Try the demo" }).first().click();
   await expect(page).toHaveURL(/\/staff\?demo=1$/);
   await expect(

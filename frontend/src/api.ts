@@ -690,8 +690,24 @@ export interface SamplePassport {
   sample: true;
 }
 
+/** Every hash chain (decisions, audit events, consent events) re-verified end to end. */
+export interface LedgerStatus {
+  valid: boolean;
+  rows: number;
+  chains: number;
+}
+
+/** How many registered claims pass when re-checked against the stored results. */
+export interface ClaimsSummary {
+  source: string;
+  total: number;
+  verified: number;
+}
+
 export interface PublicLanding {
   summary: PublicSummary;
+  ledger: LedgerStatus;
+  claims_summary: ClaimsSummary | null;
   claims: { source: string; rows: ClaimRow[] } | null;
   card: ModelCard | null;
   constellation: Constellation | null;

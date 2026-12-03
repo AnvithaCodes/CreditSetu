@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { api, type ClaimRow, type Constellation, type Decision, type ModelCard, type PublicSummary, type SamplePassport } from "../api";
+import { api, type ClaimRow, type ClaimsSummary, type Constellation, type Decision, type LedgerStatus, type ModelCard, type PublicSummary, type SamplePassport } from "../api";
 import { useLive, useTabVisible, type LiveStatus } from "../motion";
 /** One live decision from the stream (the hero can react to it). */
 export interface HeroPulse {
@@ -21,6 +21,10 @@ export interface LandingData {
   claims: Loadable<{ source: string; rows: ClaimRow[] }>;
   card: Loadable<ModelCard>;
   passport: Loadable<SamplePassport>;
+  /** The hash chains' live status (the "Our impact" band). */
+  ledger: Loadable<LedgerStatus>;
+  /** Registered claims re-checked against the stored results (the "Our impact" band). */
+  claimsSummary: Loadable<ClaimsSummary>;
   live: LiveStatus;
   /** Bumps once per live decision: drives the hero's bridge-arc pulse. */
   pulse: HeroPulse | null;
@@ -43,13 +47,15 @@ export function useLandingData(): LandingData {
     claims: { state: "loading" },
     card: { state: "loading" },
     passport: { state: "loading" },
+    ledger: { state: "loading" },
+    claimsSummary: { state: "loading" },
   });
   const [pulse, setPulse] = useState<HeroPulse | null>(null);
   const [nonce, setNonce] = useState(0);
 
   useEffect(() => {
     let alive = true;
-    setData({ constellation: { state: "loading" }, summary: { state: "loading" }, claims: { state: "loading" }, card: { state: "loading" }, passport: { state: "loading" } });
+    setData({ constellation: { state: "loading" }, summary: { state: "loading" }, claims: { state: "loading" }, card: { state: "loading" }, passport: { state: "loading" }, ledger: { state: "loading" }, claimsSummary: { state: "loading" } });
     api.publicLanding().then(
       (body) =>
         alive &&
@@ -59,10 +65,12 @@ export function useLandingData(): LandingData {
           claims: ready(body.claims),
           card: ready(body.card),
           passport: ready(body.sample_passport),
+          ledger: ready(body.ledger),
+          claimsSummary: ready(body.claims_summary),
         }),
       () =>
         alive &&
-        setData({ constellation: { state: "error" }, summary: { state: "error" }, claims: { state: "error" }, card: { state: "error" }, passport: { state: "error" } }),
+        setData({ constellation: { state: "error" }, summary: { state: "error" }, claims: { state: "error" }, card: { state: "error" }, passport: { state: "error" }, ledger: { state: "error" }, claimsSummary: { state: "error" } }),
     );
     return () => {
       alive = false;

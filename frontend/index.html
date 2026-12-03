@@ -15,7 +15,8 @@
     <!--prerender-landing-->
     <script>
       // First paint without waiting for the bundle: on "/" for a signed-out visitor, show the
-      // prerendered landing (injected at build time) in its night-first theme. React then
+      // prerendered landing (injected at build time) in its day-first theme (src/theme.tsx:
+      // no role yet = day, unless the visitor chose night). React then
       // renders the same markup over it. Other routes and signed-in visitors skip this
       // ("creditsetu-signed-in" is only a UI hint; the session is an httpOnly cookie).
       (function () {
@@ -27,7 +28,7 @@
           theme = localStorage.getItem("creditsetu-theme");
         } catch (e) {}
         if (!tpl || !root || session || location.pathname !== "/") return;
-        document.documentElement.setAttribute("data-theme", theme === "day" ? "day" : "night");
+        document.documentElement.setAttribute("data-theme", theme === "night" ? "night" : "day");
         root.appendChild(tpl.content.cloneNode(true));
       })();
     </script>

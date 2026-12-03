@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 520" width="1000" height="520" aria-hidden="true">
+  <!-- Placeholder: the hero's arch bridge ("Setu"). Replace with the final art at this path. -->
+  <defs>
+    <linearGradient id="arch" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#8B6BFF"/>
+      <stop offset="100%" stop-color="#4B35C8"/>
+    </linearGradient>
+    <linearGradient id="face" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#3A2AA6"/>
+      <stop offset="50%" stop-color="#5B3DF5"/>
+      <stop offset="100%" stop-color="#3A2AA6"/>
+    </linearGradient>
+  </defs>
+  <path d="M30 520 C 110 60, 890 60, 970 520 L 850 520 C 790 210, 210 210, 150 520 Z" fill="url(#arch)"/>
+  <path d="M150 520 C 210 210, 790 210, 850 520 L 820 520 C 765 250, 235 250, 180 520 Z" fill="url(#face)" opacity="0.55"/>
+  <path d="M62 470 C 150 110, 850 110, 938 470" fill="none" stroke="#FFFFFF" stroke-opacity="0.35" stroke-width="10" stroke-linecap="round"/>
+</svg>

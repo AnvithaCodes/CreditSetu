@@ -40,6 +40,17 @@
  /* Chart series: the only colours a chart may use, in this order (indigo, cyan, saffron,
     success). Each clears 3:1 against every surface (check-contrast.ts). */
  --chart-indigo:#5B3DF5; --chart-cyan:#0A7C99; --chart-saffron:#D06F00; --chart-success:#0F7B4F;
+ /* Bharat palette (named). Raw values; components use the theme-switching usage tokens below.
+    --peach and the page wash are decoration: text on them is checked through --wash-1/--wash-2. */
+ --peach:#FFF1E3; --saffron:#F5A524; --saffron-text:#A34700; --saffron-deep:#B45309; --indigo:#4B35C8;
+ --saffron-night:#FFB547; --indigo-night:#1B1F4B;
+ /* Usage tokens (night values in the night block). --saffron-fill carries --on-saffron (dark
+    ink in both themes); --saffron-ink is saffron-coloured text; --band-bg / --on-band is the
+    landing's impact band; --wash-1 / --wash-2 are the page wash's stops (peach to lavender). */
+ --saffron-fill:#F5A524; --on-saffron:#14112B; --saffron-ink:#A34700;
+ --band-bg:#4B35C8; --on-band:#FFFFFF;
+ --wash-1:#FFF1E3; --wash-2:#ECE7FF;
+ --page-wash: linear-gradient(170deg, var(--wash-1) 0%, var(--wash-2) 55%, var(--bg) 100%);
  --aurora: radial-gradient(60% 50% at 15% 0%,rgba(91,61,245,.16),transparent 60%),
            radial-gradient(50% 45% at 90% 10%,rgba(10,124,153,.12),transparent 60%);
 }
@@ -54,6 +65,9 @@
  --glass-card:#121830D1; --glass-border:#FFFFFF1F;
  --accent-2:#B07BFF;
  --chart-indigo:#8B7BFF; --chart-cyan:#35D0F5; --chart-saffron:#F5A524; --chart-success:#4ADE9A;
+ --saffron-fill:#FFB547; --saffron-ink:#FFB547;
+ --band-bg:#1B1F4B; --on-band:#EEF1FF;
+ --wash-1:#1B1F4B; --wash-2:#121830;
 }
 
 /* -------------------------------------------------------------------------
@@ -63,9 +77,9 @@
 
 :root {
   /* Typography — self-hosted via @fontsource, no CDN. */
-  --font-display: "Sora", "Noto Sans Devanagari", "Noto Sans Tamil",
+  --font-display: "Sora", "Sora Fallback", "Noto Sans Devanagari", "Noto Sans Tamil",
     "Noto Sans Telugu", "Noto Sans Kannada", system-ui, sans-serif;
-  --font-body: "Inter", "Noto Sans Devanagari", "Noto Sans Tamil",
+  --font-body: "Inter", "Inter Fallback", "Noto Sans Devanagari", "Noto Sans Tamil",
     "Noto Sans Telugu", "Noto Sans Kannada", system-ui, sans-serif;
   /* Hashes and ids in the audit ledger (system monospace, nothing to download). */
   --font-mono: ui-monospace, "Cascadia Mono", "SFMono-Regular", Consolas, monospace;

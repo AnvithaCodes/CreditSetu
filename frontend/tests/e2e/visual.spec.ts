@@ -53,7 +53,11 @@ async function open(page: Page, path: string, persona: Persona, theme: "day" | "
   // Loading states have resolved: no skeleton and no "Loading" status left.
   await expect(page.locator('.cs-skeleton, [aria-label^="Loading"]')).toHaveCount(0, { timeout: 10_000 });
   // The hero card (landing, login) and its live figures load after the page: wait for them.
-  if (path === "/" || path.startsWith("/login") || path.startsWith("/register") || path.startsWith("/staff")) {
+  if (path === "/") {
+    // The landing's live counters, and the sections that skip painting while off-screen.
+    await expect(page.locator('.cs-landing__counter[data-state="ready"]').first()).toBeVisible({ timeout: 10_000 });
+  }
+  if (path.startsWith("/login") || path.startsWith("/register") || path.startsWith("/staff")) {
     await expect(page.locator('[data-card-state="ready"]').first()).toBeVisible({ timeout: 10_000 });
     await expect(page.locator(".cs-livestrip__cell").first()).toBeVisible();
   }

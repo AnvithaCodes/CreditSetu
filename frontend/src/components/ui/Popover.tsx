@@ -7,6 +7,9 @@ import {
   useState,
   type ReactNode,
 } from "react";
+
+/** Layout effect in the browser; a plain effect in the build-time prerender (no warning). */
+const useClientLayoutEffect = typeof window === "undefined" ? useEffect : useLayoutEffect;
 import { Button, type ButtonSize, type ButtonVariant } from "./Button";
 
 export interface PopoverProps {
@@ -80,7 +83,7 @@ export function Popover({
     setPlacement({ side, left: Math.round(x - trigger.left) });
   }, []);
 
-  useLayoutEffect(() => {
+  useClientLayoutEffect(() => {
     if (open) place();
   }, [open, place]);
 
