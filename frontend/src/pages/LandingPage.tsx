@@ -8,6 +8,7 @@ import type { ClaimRow, ConstellationPoint, ModelCard } from "../api";
 import { BandGauge, Button, Pill, Skeleton, SyntheticStrip, VerdictChip } from "../components/ui";
 import { LanguageMenu } from "../components/chrome/LanguageMenu";
 import { SetuMark } from "../design/logo";
+import { ConstellationField } from "../components/chrome/ConstellationField";
 import { HERO_LAYERS, ROLE_ICONS, type RoleKey } from "../brand/illustrations";
 import { FAIRNESS_SECTION, useLandingData, type LandingData, type Loadable } from "../landing/useLandingData";
 import { VERDICT_LABEL, VERDICT_SUMMARY, verdictFor } from "../lib/dashboard";
@@ -79,6 +80,7 @@ export function LandingPage() {
 
       <main id="main">
         <section className="cs-landing__hero" aria-labelledby="landing-headline">
+          <ConstellationField className="cs-constellation cs-constellation--hero" />
           <div className="cs-landing__hero-inner">
             <div className="cs-landing__hero-copy">
               <p className="cs-landing__greeting">
@@ -86,7 +88,9 @@ export function LandingPage() {
                 <span>{t("landing.welcome")}</span>
               </p>
               <h1 className="cs-landing__headline" id="landing-headline">
-                {t("landing.headline")}
+                {t("landing.headline")
+                  .split(/[[\]]/)
+                  .map((part, i) => (i % 2 ? <em key={i}>{part}</em> : part))}
               </h1>
               <p className="cs-landing__sub">{t("landing.sub")}</p>
               <div className="cs-landing__ctas">
@@ -176,7 +180,7 @@ function HeroArt() {
         alt=""
         decoding="async"
         loading={eager ? "eager" : "lazy"}
-        fetchPriority={eager ? "high" : "auto"}
+        {...{ fetchpriority: "low" }}
         style={{ ["--depth" as string]: item.depth }}
       />
     );
@@ -186,8 +190,10 @@ function HeroArt() {
       {layer("sky", true)}
       {layer("skyline", true)}
       {layer("arch", true)}
+      {layer("artisan", true)}
       {layer("kirana", true)}
       {layer("shopkeeper", true)}
+      {layer("foreground", true)}
     </div>
   );
 }
@@ -422,7 +428,7 @@ function RolesSection() {
         {ROLE_CARDS.map(({ key, to }) => (
           <li key={key}>
             <Link className="cs-landing__role" to={to} data-role={key}>
-              <img src={ROLE_ICONS[key].src} width={56} height={56} alt="" loading="lazy" decoding="async" />
+              <img src={ROLE_ICONS[key].src} width={88} height={88} alt="" loading="lazy" decoding="async" />
               <span className="cs-landing__role-name">{t(`landing.roles.${key}`)}</span>
               <span className="cs-landing__role-text">{t(`landing.roles.${key}Text`)}</span>
               <ArrowRight className="cs-landing__role-arrow" aria-hidden="true" focusable="false" size={18} />

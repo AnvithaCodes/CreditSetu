@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { RotateCcw } from "lucide-react";
 import type { AppPhase } from "../../lib/useMyApplication";
 import { Button, EmptyState, Skeleton } from "../ui";
+import { PageArt, type PageArtKind } from "./PageArt";
 
 /**
  * Header + the four non-ready states every applicant page shares (loading skeleton, nothing
@@ -16,6 +17,7 @@ export function ApplicantPageFrame({
   onRetry,
   name,
   className,
+  art,
   children,
 }: {
   title: string;
@@ -25,20 +27,22 @@ export function ApplicantPageFrame({
   onRetry: () => void;
   name?: string | null;
   className?: string;
+  art: PageArtKind;
   children: ReactNode;
 }) {
   const { t } = useTranslation();
   return (
     <div className={`cs-page cs-applicant-page ${className ?? ""}`.trim()}>
-      <header className="cs-page__head">
+      <header className="cs-page__head cs-greet">
         <div>
           <p className="cs-eyebrow">{t("home.eyebrow")}</p>
           <h1>{title}</h1>
           <p className="cs-lede">{lede}</p>
         </div>
+        <PageArt kind={art} />
       </header>
       {phase === "loading" ? (
-        <div className="cs-applicant-page__grid" role="status" aria-label={t("common.loading")}>
+        <div key="loading" className="cs-applicant-page__grid" role="status" aria-label={t("common.loading")}>
           <Skeleton height={280} />
           <Skeleton height={280} />
         </div>

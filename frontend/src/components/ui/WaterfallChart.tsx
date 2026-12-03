@@ -20,6 +20,8 @@ export interface WaterfallChartProps {
   format?: (value: number) => string;
   /** More factors than this are folded into one "Other factors" step. */
   maxSteps?: number;
+  /** Words for translated pages. */
+  words?: { raises: string; lowers: string; other: (count: number) => string };
 }
 
 type Step =
@@ -27,6 +29,7 @@ type Step =
   | { kind: "delta"; label: string; from: number; to: number; delta: number };
 
 const defaultFormat = (value: number) => value.toFixed(2);
+const defaultWords = { raises: "raises", lowers: "lowers", other: (count: number) => `Other factors (${count})` };
 
 /** Ticks at round numbers across [lo, hi]. */
 function niceTicks(lo: number, hi: number, target = 4): number[] {
@@ -59,6 +62,7 @@ export function WaterfallChart({
   endLabel = "Final result (this applicant)",
   format = defaultFormat,
   maxSteps = 8,
+  words = defaultWords,
 }: WaterfallChartProps) {
   // Largest effects first; fold the long tail into one honest "Other" step.
   const sorted = [...contributions].sort((a, b) => Math.abs(b.points) - Math.abs(a.points));
@@ -69,7 +73,7 @@ export function WaterfallChart({
       ? [
           ...shown,
           {
-            label: `Other factors (${rest.length})`,
+            label: words.other(rest.length),
             points: rest.reduce((sum, c) => sum + c.points, 0),
           },
         ]
@@ -105,7 +109,7 @@ export function WaterfallChart({
   const describe = (step: Step) =>
     step.kind === "total"
       ? `${step.label}: ${format(step.value)}`
-      : `${step.label}: ${step.delta >= 0 ? "raises" : "lowers"} by ${format(Math.abs(step.delta))}, to ${format(step.to)}`;
+      : `${step.label}: ${step.delta >= 0 ? words.raises : words.lowers} ${format(Math.abs(step.delta))}, ${format(step.to)}`;
 
   return (
     <figure
@@ -184,7 +188,7 @@ export function WaterfallChart({
                     format(step.value)
                   ) : (
                     <>
-                      <span className="cs-waterfall__verb">{up ? "raises" : "lowers"}</span>{" "}
+                      <span className="cs-waterfall__verb">{up ? words.raises : words.lowers}</span>{" "}
                       {format(Math.abs(step.delta))}
                     </>
                   )}

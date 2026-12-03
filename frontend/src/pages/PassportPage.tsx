@@ -16,6 +16,7 @@ import { CardListen } from "../components/applicant/CardListen";
 import { FairnessReceipt } from "../components/applicant/FairnessReceipt";
 import { Button, EmptyState, Select, Skeleton } from "../components/ui";
 import { QrCard } from "../demo/QrCard";
+import { PassportShare } from "../components/applicant/PassportShare";
 import { caseLabel } from "../lib/ids";
 import { usePlatformText } from "../platform/usePlatformText";
 import { call, Status, useResource } from "../platform/client";
@@ -171,7 +172,7 @@ export function PassportPage() {
   const band = passport?.band ?? null;
 
   return (
-    <div className="cs-page cs-passport-page">
+    <div className={`cs-page cs-passport-page${enterprise ? "" : " cs-passport-page--side"}`}>
       <div className="cs-passport-page__bar cs-no-print">
         <Link className="cs-btn cs-btn--secondary cs-btn--sm" to="/home">
           <ArrowLeft aria-hidden="true" focusable="false" size={15} />
@@ -197,12 +198,15 @@ export function PassportPage() {
             ...(enterprises.data ?? []).map((row) => ({ value: String(row.id), label: row.name })),
           ]}
         />
-        <Status busy={enterprises.busy} error={enterprises.error} />
+        {/* Only a failure is worth a line here: a loading line would push the passport down. */}
+        <Status error={enterprises.error} />
         <CardListen
           id="passport-read-aloud"
           text={`${label("Passport for")}: ${enterprise?.name ?? label("My application")}.`}
         />
       </div>
+
+      {enterprise ? null : <PassportShare url={passport ? verifyUrlFor(passport.verification_code) : null} />}
 
       {enterprise ? (
         <article className="cs-passport" aria-label="Credit Passport">

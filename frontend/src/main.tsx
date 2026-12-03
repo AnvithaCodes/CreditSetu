@@ -20,6 +20,7 @@ import "@fontsource/noto-sans-kannada/600.css";
 import "./design/tokens.css";
 import "./design/base.css";
 import "./design/components.css";
+import "./design/nova.css";
 import "./motion/motion.css";
 import "./i18n";
 

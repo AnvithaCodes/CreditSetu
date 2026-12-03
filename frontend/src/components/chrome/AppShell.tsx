@@ -7,7 +7,6 @@ import {
   Accessibility,
   Check,
   ChevronDown,
-  Newspaper,
   LayoutDashboard,
   LogOut,
   Menu,
@@ -34,13 +33,14 @@ import {
 } from "../ui";
 import { getTTS } from "../../lib/tts";
 import { prefetchResult, ScreenFallback } from "../../routes";
-import { AuroraBackdrop } from "../../brand/AuroraBackdrop";
+import { ConstellationField } from "./ConstellationField";
+import { ILLUSTRATIONS } from "../../brand/illustrations";
 import { caseLabel } from "../../lib/ids";
 import { platformNav } from "../../platform/navigation";
 import { usePlatformAccess } from "../../platform/Access";
 import { navEntries, navSimplified, type NavEntry } from "../../navModel";
-import { HubTabs, NavMenu, SimpleSidebarNav } from "./SimpleNav";
-import { AskSetu } from "./AskSetu";
+import { HubTabs, SimpleSidebarNav } from "./SimpleNav";
+import { ASK_SETU_EVENT, AskSetu } from "./AskSetu";
 import { LanguageMenu } from "./LanguageMenu";
 
 type Density = "comfortable" | "compact";
@@ -163,7 +163,7 @@ function AppShellReady({ role }: { role: Role }) {
       <a className="cs-skip-link" href="#main">
         Skip to content
       </a>
-      <AuroraBackdrop fixed className="cs-aurora--app" />
+      <ConstellationField />
       {role === "applicant" ? <ApplicantChrome prefs={prefs} /> : <WorkspaceChrome role={role} prefs={prefs} />}
     </div>
   );
@@ -198,7 +198,7 @@ function useApplicantEntries(signedIn: boolean): NavEntry[] {
       ...entry,
       label: entry.menu
         ? t("appNav.business", { defaultValue: entry.label })
-        : t(`appNav.${entry.to.replace(/^\//, "")}`, { defaultValue: entry.label }),
+        : t(`appNav.${entry.id}`, { defaultValue: entry.label }),
       tabs: entry.tabs.map((tab) => ({ ...tab, label: tabLabel[tab.to] ?? tab.label })),
     }));
 }
@@ -207,6 +207,7 @@ function ApplicantChrome({ prefs }: { prefs: Preferences }) {
   const { t } = useTranslation();
   const [navOpen, setNavOpen] = useState(false);
   const location = useLocation();
+  const navigate = useNavigate();
   const { theme } = useTheme();
   const logoVariant = theme === "night" ? "dark" : "light";
   const applicationGroups = useApplicantNav();
@@ -226,16 +227,20 @@ function ApplicantChrome({ prefs }: { prefs: Preferences }) {
     ...group,
     items: group.items.filter(item => !["/registry", "/portfolio", "/economy", "/regulatory"].includes(item.to)),
   })).filter(group => group.items.length)];
-  // Simplified navigation: the five applicant pages, plus "My business" (registry, loans and
-  // repayments, newsroom) as one menu. The classic set stays behind ?nav=classic.
+  // Simplified navigation: the six applicant pages, plus "My business" (registry, loans and
+  // repayments, newsroom) as one hub. The classic set stays behind ?nav=classic.
   const simple = navSimplified();
-  const simpleEntries = useApplicantEntries(Boolean(session));
-  const menuEntry = simpleEntries.find(entry => entry.menu);
-  const appGroup = applicationGroups[0];
-  const items = simple ? appGroup.items : primary.flatMap(group => group.items);
-  const groups: NavGroup[] = simple
-    ? [appGroup, ...(menuEntry ? [{ label: menuEntry.label, items: menuEntry.tabs.map(tab => ({ to: tab.to, label: tab.label, Icon: menuEntry.Icon, description: "" })) }] : [])]
+  const entries = useApplicantEntries(Boolean(session));
+  const businessEntry = entries.find(entry => entry.menu);
+  const drawerGroups: NavGroup[] = simple
+    ? [
+        { label: applicationGroups[0].label, items: entries.filter(entry => !entry.menu).map(entry => ({ to: entry.to, label: entry.label, Icon: entry.Icon, description: "" })) },
+        ...(businessEntry ? [{ label: businessEntry.label, items: businessEntry.tabs.map(tab => ({ to: tab.to, label: tab.label, Icon: businessEntry.Icon, description: "" })) }] : []),
+      ]
     : classicGroups;
+  const tabbar = entries.filter(entry => ["home", "result", "improve", "passport", "help"].includes(entry.id));
+  const commands: CommandItem[] = drawerGroups.flatMap(group =>
+    group.items.map(item => ({ id: item.to, label: item.label, hint: group.label })));
 
   useEffect(() => {
     setNavOpen(false);
@@ -251,38 +256,17 @@ function ApplicantChrome({ prefs }: { prefs: Preferences }) {
   }, [location.pathname, location.hash]);
 
   return (
-    <>
-      <header className="cs-topbar cs-applicant__bar">
-        <Link className="cs-brand" to="/home">
-          <span className="cs-brand__mark">
-            <SetuMark size={40} variant={logoVariant} title="CreditSetu" />
-          </span>
-          <span className="cs-brand__text">
-            <span className="cs-brand__name">CreditSetu</span>
-            <span className="cs-brand__sub">{t("appNav.portal")}</span>
-          </span>
-        </Link>
+    <div className="cs-workspace">
+      <aside className="cs-sidebar" aria-label={t("appNav.portal")}>
+        <SidebarBrand to="/home" />
+        {simple ? <SimpleSidebarNav entries={entries} /> : <NavGroups groups={classicGroups} />}
+        {session ? <SidebarHelp /> : null}
+      </aside>
 
-        <nav className="cs-nav cs-pill-nav" aria-label="Primary">
-          {items.map((item) => (
-            <NavLink key={item.to} className="cs-pill-nav__link" to={item.to}
-              onPointerEnter={item.to === "/result" ? prefetchResult : undefined}
-              onFocus={item.to === "/result" ? prefetchResult : undefined}>
-              {item.label}
-            </NavLink>
-          ))}
-        </nav>
-
-        <div className="cs-topbar__actions">
-          {simple && menuEntry ? <NavMenu entry={menuEntry} label={menuEntry.label} /> : null}
-          {session && !simple && <Link className="cs-btn cs-btn--secondary cs-applicant-tool" to="/economy" aria-label={t("platformNav.news")} title={t("platformNav.news")}>
-            <Newspaper size={18} aria-hidden="true" /><span className="cs-shell__label">{t("platformNav.news")}</span>
-          </Link>}
-          <LanguageMenu />
-          <AccessibilityMenu prefs={prefs} />
-          <AvatarMenu />
+      <div className="cs-workspace__col">
+        <header className="cs-workspace__topbar cs-topbar cs-applicant__bar">
           <button
-            className={session ? "cs-icon-btn cs-nav-toggle cs-nav-toggle--workspace" : "cs-icon-btn cs-nav-toggle"}
+            className="cs-icon-btn cs-workspace__menu-btn"
             type="button"
             aria-label={t("appNav.openMenu")}
             aria-haspopup="dialog"
@@ -290,28 +274,97 @@ function ApplicantChrome({ prefs }: { prefs: Preferences }) {
           >
             <Menu aria-hidden="true" focusable="false" size={20} />
           </button>
-        </div>
-      </header>
+          <Link className="cs-workspace__brand" to="/home" aria-label="CreditSetu">
+            <SetuMark size={28} variant={logoVariant} title="CreditSetu" />
+            <span className="cs-shell__brand-name">CreditSetu</span>
+          </Link>
+          <div className="cs-workspace__cmd">
+            <CommandPalette
+              items={commands}
+              onSelect={item => navigate(item.id)}
+              shortcut
+              triggerLabel={t("appNav.search")}
+              placeholder={t("appNav.searchHint")}
+            />
+          </div>
+          <div className="cs-workspace__actions cs-topbar__actions">
+            <LanguageMenu />
+            <ThemeButton />
+            <AccessibilityMenu prefs={prefs} />
+            <AvatarMenu />
+          </div>
+        </header>
 
-      <SyntheticStrip className="cs-demo-strip" icon={false}>
-        {t("appNav.strip")}
-      </SyntheticStrip>
+        <SyntheticStrip className="cs-demo-strip" icon={false}>
+          {t("appNav.strip")}
+        </SyntheticStrip>
 
-      <main className="cs-app__main" id="main" tabIndex={-1}>
-        <div className="cs-page-frame">
-          {simple ? <HubTabs entries={simpleEntries} /> : null}
-          <PageTransition />
-        </div>
-      </main>
+        <main className="cs-app__main cs-workspace__main" id="main" tabIndex={-1}>
+          <div className="cs-page-frame">
+            {simple ? <HubTabs entries={entries} /> : null}
+            <PageTransition />
+          </div>
+        </main>
+      </div>
+
+      <nav className="cs-tabbar" aria-label={t("appNav.tabs")}>
+        {tabbar.map(({ id, to, label, Icon }) => (
+          <NavLink key={id} className="cs-tabbar__link" to={to}
+            onPointerEnter={to === "/result" ? prefetchResult : undefined}>
+            <Icon aria-hidden="true" focusable="false" size={20} />
+            <span>{label}</span>
+          </NavLink>
+        ))}
+      </nav>
 
       {session ? <AskSetu role="applicant" /> : null}
       <NavDrawer
         open={navOpen}
         onClose={() => setNavOpen(false)}
         title={t("appNav.menu")}
-        groups={groups}
+        groups={drawerGroups}
       />
-    </>
+    </div>
+  );
+}
+
+/* ------------------------------------------------------------- Shell pieces */
+
+function SidebarBrand({ to }: { to: string }) {
+  const { theme } = useTheme();
+  return (
+    <Link className="cs-sidebar__brand" to={to}>
+      <SetuMark size={34} variant={theme === "night" ? "dark" : "light"} title="" />
+      <span className="cs-sidebar__text">CreditSetu</span>
+    </Link>
+  );
+}
+
+/** The Setu mascot at the foot of the applicant sidebar: one press opens Ask Setu. */
+function SidebarHelp() {
+  const { t } = useTranslation();
+  const { pathname } = useLocation();
+  // Where the assistant is already the page, the card would open a second copy of it.
+  if (pathname === "/help" || pathname === "/copilot") return null;
+  return (
+    <button type="button" className="cs-sidehelp" aria-haspopup="dialog"
+      onClick={() => window.dispatchEvent(new Event(ASK_SETU_EVENT))}>
+      <img src={ILLUSTRATIONS.copilotMascot.src} alt="" width={72} height={72} loading="lazy" />
+      <strong>{t("appNav.helpTitle")}</strong>
+      <span>{t("appNav.helpBody")}</span>
+    </button>
+  );
+}
+
+function ThemeButton() {
+  const { t } = useTranslation();
+  const { theme, toggleTheme } = useTheme();
+  const Icon = theme === "day" ? Moon : Sun;
+  const label = t(theme === "day" ? "appNav.themeNight" : "appNav.themeDay");
+  return (
+    <button type="button" className="cs-themebtn" aria-label={label} title={label} onClick={toggleTheme}>
+      <Icon aria-hidden="true" focusable="false" size={18} />
+    </button>
   );
 }
 
@@ -427,6 +480,7 @@ function WorkspaceChrome({ role, prefs }: { role: Role; prefs: Preferences }) {
   return (
     <div className="cs-workspace">
       <aside className="cs-sidebar" aria-label={`${ROLE_LABEL[role]} navigation`}>
+        <SidebarBrand to={roleHome(role)} />
         {simple ? <SimpleSidebarNav entries={entries} /> : <NavGroups groups={groups} />}
       </aside>
 
@@ -459,6 +513,7 @@ function WorkspaceChrome({ role, prefs }: { role: Role; prefs: Preferences }) {
 
           <div className="cs-workspace__actions">
             <LanguageMenu />
+            <ThemeButton />
             <AccessibilityMenu prefs={prefs} />
             <AvatarMenu />
           </div>

@@ -25,13 +25,15 @@ const pic = (src: string, width: number, height: number, alt = ""): Illustration
   alt,
 });
 
-/** The landing hero, back to front. Each layer moves at its own depth for the parallax. */
+/** The landing hero scene, back to front. Each layer moves at its own depth for the parallax. */
 export const HERO_LAYERS = {
   sky: { ...pic("hero/sky.webp", 1200, 720), depth: 0 },
-  skyline: { ...pic("hero/skyline.webp", 1200, 260), depth: 0.15 },
-  arch: { ...pic("hero/arch.svg", 1000, 520), depth: 0.3 },
-  kirana: { ...pic("hero/kirana.webp", 520, 440), depth: 0.5 },
-  shopkeeper: { ...pic("hero/shopkeeper.webp", 240, 440), depth: 0.6 },
+  skyline: { ...pic("hero/skyline.webp", 1200, 290), depth: 0.12 },
+  arch: { ...pic("hero/arch.svg", 1000, 520), depth: 0.2 },
+  artisan: { ...pic("hero/artisan.webp", 360, 300), depth: 0.28 },
+  kirana: { ...pic("hero/kirana.webp", 520, 440), depth: 0.34 },
+  shopkeeper: { ...pic("hero/shopkeeper.webp", 240, 440), depth: 0.44 },
+  foreground: { ...pic("hero/foreground.webp", 1200, 160), depth: 0.08 },
 } as const;
 
 export type RoleKey = "applicant" | "officer" | "researcher" | "admin" | "supervisor" | "compliance";

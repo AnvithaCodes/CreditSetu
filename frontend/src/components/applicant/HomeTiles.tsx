@@ -4,7 +4,9 @@ import { Link } from "react-router-dom";
 import { ArrowRight, Landmark, ListChecks, MessageSquareText, ReceiptText, RefreshCw, ShieldCheck, Smartphone, TrendingUp } from "lucide-react";
 import { api, type DataSource, type DataSourceSync } from "../../api";
 import { formatDay, formatDayTime } from "../../lib/format";
+import { readAlong } from "../../lib/speech";
 import { Button, Pill, Skeleton } from "../ui";
+import { CardListen } from "./CardListen";
 
 const SOURCE_ICON = { upi: Landmark, recharge: Smartphone, gst: ReceiptText } as const;
 
@@ -47,6 +49,21 @@ export function DataSourcesTile() {
         <h2 className="cs-tile__title" id="tile-sources">
           {t("home.sourcesTitle")}
         </h2>
+        {sources.state !== "loading" ? (
+          <CardListen
+            id="sources"
+            text={readAlong([
+              `${t("home.sourcesTitle")}.`,
+              sources.state === "error" ? t("consentPage.sourcesError") : "",
+              ...sources.value.map(
+                (source) =>
+                  `${t(`sources.${source.id}.name`)}: ${
+                    source.in_use ? t("home.sourceCaptured", { date: formatDay(source.last_sync, i18n.language) }) : t("home.syncPaused")
+                  }.`,
+              ),
+            ])}
+          />
+        ) : null}
       </div>
       {sources.state === "loading" ? (
         <Skeleton height={168} />

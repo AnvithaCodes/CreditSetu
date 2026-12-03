@@ -27,6 +27,7 @@ import {
 import { CardListen } from "../components/applicant/CardListen";
 import { DataSourcesTile, QuickActionsTile } from "../components/applicant/HomeTiles";
 import { VoiceCommands } from "../components/applicant/VoiceCommands";
+import { PageArt } from "../components/applicant/PageArt";
 import { useAuth } from "../auth";
 import { Crossfade, isMotionReduced, Reveal, SharedElement, Stagger } from "../motion";
 import { prefetchResult } from "../routes";
@@ -269,20 +270,21 @@ export function ApplicantHome() {
   // header (each card also has its own).
   const greeting = session?.name ? t("home.greeting", { name: session.name }) : t("home.greetingAnon");
   const renderHeader = (pageReadText: string | null) => (
-    <Reveal as="header" className="cs-bento__head">
-      <div>
+    <Reveal as="header" className="cs-bento__head cs-greet">
+      <div className="cs-greet__text">
         <p className="cs-eyebrow">{t("home.eyebrow")}</p>
         <h1 className="cs-bento__h1">{greeting}</h1>
         <p className="cs-lede">{t("home.welcomeLine")}</p>
+        <div className="cs-row cs-greet__actions">
+          {pageReadText ? <CardListen id="home-page" text={pageReadText} /> : null}
+          <Link className="cs-btn cs-btn--secondary cs-btn--sm" to="/passport">
+            <BadgeCheck aria-hidden="true" focusable="false" size={16} />
+            {t("home.passport")}
+          </Link>
+          <Pill>{t("home.synthetic")}</Pill>
+        </div>
       </div>
-      <div className="cs-row">
-        {pageReadText ? <CardListen id="home-page" text={pageReadText} /> : null}
-        <Pill>{t("home.synthetic")}</Pill>
-        <Link className="cs-btn cs-btn--secondary cs-btn--sm" to="/passport">
-          <BadgeCheck aria-hidden="true" focusable="false" size={16} />
-          {t("home.passport")}
-        </Link>
-      </div>
+      <PageArt kind="street" />
     </Reveal>
   );
 
@@ -582,6 +584,14 @@ export function ApplicantHome() {
           </Link>
         </Stagger.Item>
 
+        <Stagger.Item as="section" className="cs-tile cs-tile--sources" aria-labelledby="tile-sources">
+          <DataSourcesTile />
+        </Stagger.Item>
+
+        <Stagger.Item as="section" className="cs-tile cs-tile--quick" aria-labelledby="tile-quick">
+          <QuickActionsTile />
+        </Stagger.Item>
+
         {/* ---------------------------------------------------------- Row B */}
         <Stagger.Item as="section" className="cs-tile cs-tile--reasons" aria-labelledby="tile-reasons">
           <div className="cs-tile__head">
@@ -803,14 +813,6 @@ export function ApplicantHome() {
               <ArrowRight aria-hidden="true" focusable="false" size={16} />
             </Link>
           </div>
-        </Stagger.Item>
-
-        <Stagger.Item as="section" className="cs-tile cs-tile--sources" aria-labelledby="tile-sources">
-          <DataSourcesTile />
-        </Stagger.Item>
-
-        <Stagger.Item as="section" className="cs-tile cs-tile--quick" aria-labelledby="tile-quick">
-          <QuickActionsTile />
         </Stagger.Item>
       </Stagger>
 

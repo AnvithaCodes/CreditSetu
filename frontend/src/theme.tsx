@@ -5,11 +5,11 @@ export type Theme = "day" | "night";
 
 const STORAGE_KEY = "creditsetu-theme";
 
-/** Officer and researcher work at night; applicants by day; the public landing and the
- *  sign-in pages (no role yet) are day-first, in the Bharat palette's peach-to-lavender wash.
+/** Officers (and admin, supervisor, compliance) work at night; applicants and researchers by
+ *  day; the public landing and the sign-in pages (no role yet) are day-first, in the Bharat palette's peach-to-lavender wash.
  *  A theme the visitor chose always wins. */
 export function defaultThemeForRole(role: Role | undefined): Theme {
-  return role === "applicant" || role === undefined ? "day" : "night";
+  return role === "officer" ? "night" : "day";
 }
 
 function readStoredTheme(): Theme | null {

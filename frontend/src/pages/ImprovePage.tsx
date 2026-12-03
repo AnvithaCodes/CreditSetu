@@ -102,7 +102,7 @@ export function ImprovePage() {
   const peopleText = readAlong([`${t("people.title")}.`, t("people.lede"), t("people.note")]);
 
   return (
-    <ApplicantPageFrame title={t("improve.title")} lede={t("improve.lede")} phase={phase} error={error} onRetry={reload} name={session?.name}>
+    <ApplicantPageFrame art="improve" title={t("improve.title")} lede={t("improve.lede")} phase={phase} error={error} onRetry={reload} name={session?.name}>
       {score && card && range ? (
         <Stagger className="cs-applicant-page__grid cs-improve" count={4}>
           <Stagger.Item as="section" className="cs-card cs-improve__gap" aria-labelledby="improve-gap">

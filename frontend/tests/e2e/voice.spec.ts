@@ -87,7 +87,8 @@ async function openHome(page: Page, lang: string, voice: VoiceStub = {}) {
 test("the applicant home is fully in Hindi, honesty rules intact", async ({ page }) => {
   const hi = locale("hi");
   await openHome(page, "hi");
-  await expect(page.getByRole("heading", { level: 1, name: hi.home.title })).toBeVisible();
+  // The page opens with the greeting in the chosen language, not an English fallback.
+  await expect(page.getByRole("heading", { level: 1 })).toContainText(hi.home.greetingAnon);
   for (const key of ["likelihood", "status", "reasons", "goals", "whatif", "consent"]) {
     await expect(page.getByRole("heading", { level: 2, name: hi.home[key] })).toBeVisible();
   }
@@ -148,6 +149,6 @@ test("native-script commands work: hint buttons and a typed language switch", as
   const box = page.getByRole("textbox", { name: hi.voice.commands });
   await box.fill("भाषा तमिल");
   await box.press("Enter");
-  await expect(page.getByRole("heading", { level: 1, name: ta.home.title })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1 })).toContainText(ta.home.greetingAnon);
   await expect(page.locator("html")).toHaveAttribute("lang", "ta");
 });

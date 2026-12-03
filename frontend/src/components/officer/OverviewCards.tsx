@@ -27,7 +27,7 @@ export function useLatestDecisions(limit = 500): Loadable<ApplicantSummary[]> {
 const MIX: Array<{ decision: Decision; label: string; tone: string }> = [
   { decision: "APPROVE", label: "Approve", tone: "success" },
   { decision: "REFER", label: "Refer", tone: "saffron" },
-  { decision: "REJECT", label: "Decline", tone: "indigo" },
+  { decision: "REJECT", label: "Decline", tone: "reject" },
 ];
 
 /** Decision mix: the latest decision of every applicant, as a donut (chart palette tokens). */

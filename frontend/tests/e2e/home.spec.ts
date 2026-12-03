@@ -309,7 +309,7 @@ test("the grid collapses to a single column under 800px", async ({ page }) => {
         return { left: Math.round(rect.left), width: Math.round(rect.width) };
       }),
     );
-    expect(tiles, `expected six tiles @ ${width}`).toHaveLength(6);
+    expect(tiles, `expected eight tiles @ ${width}`).toHaveLength(8);
     for (const tile of tiles) {
       expect(tile.left, `tile left @ ${width}`).toBe(tiles[0].left);
       expect(tile.width, `tile width @ ${width}`).toBe(tiles[0].width);
@@ -480,7 +480,7 @@ test("an API failure shows an error state whose retry recovers", async ({ page }
   stub.failing = false;
   await page.getByRole("button", { name: /Try again/ }).click();
   await expect(page.getByRole("heading", { name: "Likelihood" })).toBeVisible();
-  await expect(page.locator(".cs-tile")).toHaveCount(6);
+  await expect(page.locator(".cs-tile")).toHaveCount(8);
 });
 
 test("every card has Listen and the voice box accepts typed commands", async ({ page }) => {
@@ -522,8 +522,12 @@ test("every card has Listen and the voice box accepts typed commands", async ({ 
   });
   await openDashboard(page);
 
-  // One Listen control per card.
-  await expect(page.locator(".cs-cardlisten")).toHaveCount(6);
+  // One Listen control per card that has something to read (quick actions is navigation only),
+  // plus the whole-page "Read aloud" beside the greeting.
+  for (const tile of ["hero", "status", "sources", "reasons", "goals", "whatif", "consent"]) {
+    await expect(page.locator(`.cs-tile--${tile} .cs-cardlisten`), tile).toHaveCount(1);
+  }
+  await expect(page.locator(".cs-bento__head .cs-cardlisten")).toHaveCount(1);
 
   const reasons = page.locator(".cs-tile--reasons");
   await reasons.getByRole("button", { name: /Read aloud/ }).click();

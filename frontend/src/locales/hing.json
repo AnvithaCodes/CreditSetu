@@ -171,7 +171,15 @@
     "menu": "Menu",
     "openMenu": "Menu kholo",
     "strip": "Demo: synthetic data",
-    "business": "Mera business"
+    "business": "Mera business",
+    "passport": "Credit Passport",
+    "tabs": "Quick links",
+    "search": "Search",
+    "searchHint": "Pages aur actions search karo…",
+    "themeNight": "Dark theme lagao",
+    "themeDay": "Light theme lagao",
+    "helpTitle": "Madad chahiye?",
+    "helpBody": "Apne result ya niyam ke baare mein Setu se poochho."
   },
   "home": {
     "eyebrow": "Applicant",
@@ -353,7 +361,15 @@
     "holds": "Rokta hai",
     "back": "Home par wapas",
     "improve": "Kya madad karega",
-    "requestReview": "Human review ka request karein"
+    "requestReview": "Human review ka request karein",
+    "waterfallTitle": "Aapka score kaise nikla",
+    "waterfallLede": "Model ke average se shuru hokar aapka har input score ko upar ya neeche le jaata hai. Ye model points hain, percentage nahin; aapka result upar wali range hai.",
+    "waterfallCaption": "Kis cheez ne score badla",
+    "waterfallStart": "Model ka starting point",
+    "waterfallEnd": "Aapka model score",
+    "waterfallRaises": "badhata hai",
+    "waterfallLowers": "ghatata hai",
+    "waterfallOther": "Baaki factors ({{n}})"
   },
   "greeting": {
     "welcome": "CreditSetu mein aapka swagat hai",
@@ -689,7 +705,11 @@
     "range": "95% Wilson range",
     "modelVersion": "Model version",
     "recordedAt": "Recorded time",
-    "noPiiNote": "Public verification mein koi personal details (naam, ID ya exact score) nahi dikhti."
+    "noPiiNote": "Public verification mein koi personal details (naam, ID ya exact score) nahi dikhti.",
+    "share": "Verification link share karo",
+    "shareCopied": "Link copy ho gaya.",
+    "shareFailed": "Share nahin ho paaya. Passport wala code copy karo.",
+    "shareNote": "Link wala koi bhi is passport ko check kar sakta hai. Isme naam ya personal details nahin dikhte."
   },
   "teachback": {
     "title": "Samajh ki chhoti jaanch",
@@ -777,7 +797,7 @@
       "language": "Bhasha",
       "tryDemo": "Demo try karein"
     },
-    "headline": "Fair credit, aapki bhasha mein samjhaya gaya",
+    "headline": "Fair credit, aapki [bhasha] mein samjhaya gaya",
     "sub": "Bharat ke chhote business aur entrepreneurs ke liye credit ki doori kam karna: ek number ki jagah imaandaar range, aasaan shabdon mein reasons, aur decision mein ek insaan.",
     "ctaTour": "90 second ka demo chalaayein",
     "badges": "Commitments",

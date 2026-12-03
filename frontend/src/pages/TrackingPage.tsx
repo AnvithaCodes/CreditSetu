@@ -61,6 +61,7 @@ export function TrackingPage() {
 
   return (
     <ApplicantPageFrame
+      art="street"
       title={t("tracking.title")}
       lede={t("tracking.lede")}
       phase={phase}

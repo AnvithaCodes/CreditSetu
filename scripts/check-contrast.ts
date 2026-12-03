@@ -73,6 +73,13 @@ const TEXT_PAIRS: ReadonlyArray<readonly [fg: string, bg: string]> = [
   ["ink-muted", "wash-2"],
   ["accent", "wash-1"],
   ["accent", "wash-2"],
+  // Nova: ink on the stat-tile tints; text on the dark stage panels.
+  ...(["tint-violet", "tint-peach", "tint-mint", "tint-sky", "tint-rose"] as const).flatMap(
+    (tint) => [["ink", tint], ["ink-muted", tint]] as const,
+  ),
+  ...(["stage-1", "stage-2", "stage-3"] as const).flatMap(
+    (stage) => [["on-stage", stage], ["on-stage-muted", stage]] as const,
+  ),
 ];
 
 /** Text on glass cards: checked composited over the page AND over every aurora stop, because
@@ -82,6 +89,8 @@ const GLASS_TEXT: ReadonlyArray<readonly [fg: string, glass: string]> = [
   ["ink-muted", "glass-card"],
   ["ink-subtle", "glass-card"],
   ["accent", "glass-card"],
+  ["ink", "sidebar"],
+  ["ink-muted", "sidebar"],
   ["ink", "glass"],
   ["ink-muted", "glass"],
 ];

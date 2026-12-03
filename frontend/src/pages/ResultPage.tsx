@@ -12,6 +12,8 @@ import { ConstellationMap } from "../components/applicant/ConstellationMap";
 import { DecisionTheater } from "../components/applicant/DecisionTheater";
 import { FairnessReceipt } from "../components/applicant/FairnessReceipt";
 import { TeachBackCard } from "../components/applicant/TeachBackCard";
+import { ScoreWaterfall } from "../components/applicant/ScoreWaterfall";
+import { PageArt } from "../components/applicant/PageArt";
 import type { ConstellationPoint, Neighbour } from "../api";
 import { cacheApplication, cachedApplication, type MyApplication } from "../lib/myApplication";
 import { estimateRange } from "../lib/stats";
@@ -84,10 +86,13 @@ export function ResultPage() {
   }, [data]);
 
   const header = (
-    <header className="cs-result__head">
-      <p className="cs-eyebrow">{t("home.eyebrow")}</p>
-      <h1>{t("result.title")}</h1>
-      <p className="cs-lede">{t("result.lede")}</p>
+    <header className="cs-result__head cs-greet">
+      <div>
+        <p className="cs-eyebrow">{t("home.eyebrow")}</p>
+        <h1>{t("result.title")}</h1>
+        <p className="cs-lede">{t("result.lede")}</p>
+      </div>
+      <PageArt kind="result" />
     </header>
   );
 
@@ -228,6 +233,7 @@ export function ResultPage() {
             ])}
           />
         </section>
+        <ScoreWaterfall score={score} />
         <FairnessReceipt card={data.card} id="result-fairness" />
         <TeachBackCard score={score} />
       </div>

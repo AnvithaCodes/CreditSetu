@@ -81,24 +81,31 @@ test("root is the public landing, Try the demo signs in a demo user, then the ro
   await expect(page.getByRole("heading", { name: "Choose your language" })).toBeVisible();
 });
 
-test("applicant sees only the five applicant destinations", async ({ page }) => {
+test("applicant sees at most seven destinations in the sidebar, and a tab bar on a phone", async ({ page }) => {
   await asRole(page, "applicant");
   await page.goto("/home");
 
-  const nav = page.getByRole("navigation", { name: "Primary" });
-  await expect(nav.getByRole("link")).toHaveCount(5);
-  for (const label of ["Home", "My result", "Improve", "Consent", "Help"]) {
+  const sidebar = page.locator(".cs-sidebar");
+  const nav = sidebar.getByRole("navigation", { name: "Primary" });
+  const labels = ["Home", "My result", "Improve", "Consent", "Help", "Credit Passport", "My business"];
+  await expect(nav.getByRole("link")).toHaveCount(labels.length);
+  for (const label of labels) {
     await expect(nav.getByRole("link", { name: label })).toBeVisible();
   }
-  // "My business" (registry, financing, newsroom) is one menu beside the nav.
-  await page.getByRole("button", { name: "My business" }).click();
-  const menu = page.getByRole("dialog", { name: "My business" });
+  // "My business" is a hub: it opens its first section, with the others as route tabs.
+  await nav.getByRole("link", { name: "My business" }).click();
+  const tabs = page.getByRole("navigation", { name: "My business sections" });
   for (const label of ["Enterprise Registry", "Financing", "Economic newsroom"]) {
-    await expect(menu.getByRole("link", { name: label })).toBeVisible();
+    await expect(tabs.getByRole("link", { name: label })).toBeVisible();
   }
-  await page.keyboard.press("Escape");
+  await page.goto("/home");
 
-  await expect(page.locator(".cs-sidebar")).toHaveCount(0);
+  // On a phone the sidebar gives way to the bottom tab bar.
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect(sidebar).toBeHidden();
+  await expect(page.locator(".cs-tabbar").getByRole("link")).toHaveCount(5);
+  await page.setViewportSize({ width: 1440, height: 900 });
+
   await expect(page.getByRole("link", { name: "Overview" })).toHaveCount(0);
   await expect(page.getByRole("link", { name: "Memo" })).toHaveCount(0);
 
@@ -116,7 +123,8 @@ test("officer gets a 248px sidebar of at most seven entries that collapses, then
   await expect(sidebar).toBeVisible();
   expect(await sidebar.evaluate((element) => Math.round(element.getBoundingClientRect().width))).toBe(248);
   const entries = ["Overview", "Queue", "Lending", "Analyse", "Model lab", "Governance", "Regulatory and news"];
-  await expect(sidebar.getByRole("link")).toHaveCount(entries.length);
+  // The brand link above the list is not a destination.
+  await expect(sidebar.getByRole("navigation").getByRole("link")).toHaveCount(entries.length);
   for (const label of entries) {
     await expect(sidebar.getByRole("link", { name: label })).toBeVisible();
   }

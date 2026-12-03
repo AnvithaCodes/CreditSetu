@@ -11,6 +11,9 @@ const AskSetuPanel = lazy(() => import("../assistant/AskSetuPanel").then((m) => 
 /** Never on the public pages and sign-in, nor where the assistant is already the page. */
 const HIDDEN_ON = new Set(["/", "/login", "/register", "/staff", "/welcome", "/demo", "/copilot", "/help", "/regulatory"]);
 
+/** Anything may open the assistant (the sidebar help card does) by dispatching this event. */
+export const ASK_SETU_EVENT = "cs:ask-setu";
+
 const NARROW = "(max-width: 768px)";
 const TEXT_ENTRY =
   'input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="button"]):not([type="submit"]), textarea, select, [contenteditable="true"]';
@@ -57,6 +60,12 @@ export function AskSetu({ role }: { role: Role }) {
   }, []);
 
   useEffect(() => setOpen(false), [pathname]);
+
+  useEffect(() => {
+    const onAsk = () => setOpen(true);
+    window.addEventListener(ASK_SETU_EVENT, onAsk);
+    return () => window.removeEventListener(ASK_SETU_EVENT, onAsk);
+  }, []);
 
   if (HIDDEN_ON.has(pathname)) return null;
   const collapsed = narrow || scrolled;

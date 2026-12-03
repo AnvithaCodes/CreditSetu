@@ -137,7 +137,7 @@ export function ConsentPage() {
   ]);
 
   return (
-    <ApplicantPageFrame title={t("consentPage.title")} lede={t("consentPage.lede")} phase={phase} error={error} onRetry={reload} name={session?.name}>
+    <ApplicantPageFrame art="consent" title={t("consentPage.title")} lede={t("consentPage.lede")} phase={phase} error={error} onRetry={reload} name={session?.name}>
       <Stagger className="cs-applicant-page__grid cs-consentpage" count={3}>
         <Stagger.Item as="section" className="cs-card cs-consentpage__choices" aria-labelledby="consent-choices">
           <div className="cs-tile__head">

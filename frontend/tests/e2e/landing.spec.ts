@@ -240,9 +240,9 @@ test("the sign-in passport card tilts toward the pointer, and holds still under 
   await expect(card(page)).toHaveAttribute("data-card-state", "ready");
   const box = (await card(page).boundingBox())!;
   await page.mouse.move(box.x + box.width * 0.9, box.y + box.height * 0.2);
-  await expect.poll(() => card(page).evaluate((el) => getComputedStyle(el).transform)).not.toBe("none");
-  const tilted = await card(page).evaluate((el) => (el as HTMLElement).style.transform);
-  expect(tilted).toMatch(/rotateX|rotateY/);
+  // The spring starts a frame after the pointer event, and the card always carries its
+  // perspective: poll for the rotation itself.
+  await expect.poll(() => card(page).evaluate((el) => (el as HTMLElement).style.transform)).toMatch(/rotateX|rotateY/);
 
   const context = await browser.newContext({ reducedMotion: "reduce", viewport: { width: 1440, height: 900 } });
   const still = await context.newPage();

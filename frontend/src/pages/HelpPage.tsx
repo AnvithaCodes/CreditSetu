@@ -73,7 +73,7 @@ export function HelpPage() {
   const voiceText = readAlong([`${t("help.voiceTitle")}.`, t("help.voiceLede"), ...voiceCommands.map((c) => `${c}.`)]);
 
   return (
-    <ApplicantPageFrame title={t("help.title")} lede={t("help.lede")} phase={phase} error={error} onRetry={reload} name={session?.name}>
+    <ApplicantPageFrame art="help" title={t("help.title")} lede={t("help.lede")} phase={phase} error={error} onRetry={reload} name={session?.name}>
       <section className="cs-card cs-helppage__copilot" aria-labelledby="help-copilot">
         <div className="cs-tile__head">
           <h2 className="cs-tile__title" id="help-copilot">

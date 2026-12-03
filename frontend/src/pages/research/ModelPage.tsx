@@ -6,6 +6,7 @@ import { ReliabilityScrubber } from "../../components/research/ReliabilityScrubb
 import { driftQuarters, reliabilityBins } from "../../lib/research";
 import { Crossfade, Stagger } from "../../motion";
 import { Experiments, RealData } from "../../platform/ResearchPage";
+import { ExplainabilitySection } from "./Explainability";
 import "../../platform/research.css";
 import { HealthStat, Means, NOT_SHOW, NotShow, ProvenancePanel, ResearchHeader, Section, useResearchData, type Mode } from "./shared";
 
@@ -60,7 +61,8 @@ export function ModelPage() {
           </Button>
         ))}
       </div>
-      <Crossfade id={data.phase + ":" + tab}>
+      {/* The id is exactly "loading" so the skeleton is replaced in place (no layout shift). */}
+      <Crossfade id={data.phase === "loading" ? "loading" : data.phase + ":" + tab}>
         {data.phase === "loading" ? (
           <div className="cs-transparency__loading" role="status" aria-label="Loading the model card">
             <Skeleton height={120} />
@@ -112,6 +114,7 @@ export function ModelPage() {
                     )}
                   </Section>
                 </Stagger.Item>
+                <Stagger.Item><ExplainabilitySection results={data.results} /></Stagger.Item>
                 <Stagger.Item><ProvenancePanel provenance={data.provenance} /></Stagger.Item>
                 <Stagger.Item><ComprehensionPanel /></Stagger.Item>
               </Stagger>

@@ -258,7 +258,7 @@ export function OverviewPage() {
   const metrics = card?.test_metrics.point;
   return (
     <div className="cs-page cs-overview">
-      <header className="cs-page__head">
+      <header className="cs-page__head cs-banner">
         <div>
           <p className="cs-eyebrow">Officer · Workspace</p>
           <h1>Overview</h1>

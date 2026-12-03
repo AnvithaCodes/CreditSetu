@@ -53,6 +53,14 @@
  --page-wash: linear-gradient(170deg, var(--wash-1) 0%, var(--wash-2) 55%, var(--bg) 100%);
  --aurora: radial-gradient(60% 50% at 15% 0%,rgba(91,61,245,.16),transparent 60%),
            radial-gradient(50% 45% at 90% 10%,rgba(10,124,153,.12),transparent 60%);
+ /* Nova surfaces (design/nova.css). Tints sit under --ink text only (stat tiles); --sidebar and
+    --glass-card carry all text roles; --hairline and --sheen are decoration. --star draws the
+    constellation. The --stage tokens are the dark panels (impact band, passport, promo cards). */
+ --tint-violet:#EDE8FF; --tint-peach:#FFEBD8; --tint-mint:#DDF5EA; --tint-sky:#DEF0FF; --tint-rose:#FFE6EE;
+ --sidebar:#FFFFFFE6; --hairline:#FFFFFFCC; --sheen:#FFFFFF99; --star:#6A4BF0;
+ --stage-1:#2A2270; --stage-2:#17163F; --stage-3:#4B35C8; --on-stage:#FFFFFF; --on-stage-muted:#D5D0FF;
+ --stage-line:#FFFFFF29; --stage-fill:#FFFFFF14;
+ --scene-fade:#F6EFFA;
 }
 [data-theme="night"]{
  --bg:#0A0E1F; --surface:#121830; --surface-2:#1A2142; --border:#27305A; --border-strong:#6A75B8;
@@ -68,6 +76,11 @@
  --saffron-fill:#FFB547; --saffron-ink:#FFB547;
  --band-bg:#1B1F4B; --on-band:#EEF1FF;
  --wash-1:#1B1F4B; --wash-2:#121830;
+ --tint-violet:#241F52; --tint-peach:#33241C; --tint-mint:#12302B; --tint-sky:#132B45; --tint-rose:#331B2C;
+ --sidebar:#0D1230E6; --hairline:#FFFFFF1A; --sheen:#FFFFFF0D; --star:#9C8CFF;
+ --stage-1:#241F5E; --stage-2:#10132E; --stage-3:#33288C; --on-stage:#F2F3FF; --on-stage-muted:#C3C6EE;
+ --stage-line:#FFFFFF24; --stage-fill:#FFFFFF10;
+ --scene-fade:#0A0E1F;
 }
 
 /* -------------------------------------------------------------------------
@@ -216,6 +229,20 @@
   /* Day: soft drop shadow. (The transparent layer keeps the list valid.) */
   --shadow: 0 8px 30px rgba(20, 17, 43, .08), 0 0 0 0 transparent;
   --primary-glow: 0 0 0 0 transparent;
+}
+
+/* Nova depth: layered violet-tinted shadows by day, a lit top edge by night. */
+:root,
+[data-theme="day"] {
+  --elev-1: 0 1px 2px rgba(42, 34, 112, .05), 0 10px 30px -12px rgba(75, 53, 200, .18);
+  --elev-2: 0 2px 4px rgba(42, 34, 112, .06), 0 24px 52px -18px rgba(75, 53, 200, .34);
+  --glow-accent: 0 10px 24px -8px rgba(91, 61, 245, .55);
+}
+
+[data-theme="night"] {
+  --elev-1: inset 0 1px 0 rgba(255, 255, 255, .06), 0 16px 36px -18px rgba(0, 0, 0, .7);
+  --elev-2: inset 0 1px 0 rgba(255, 255, 255, .09), 0 28px 56px -22px rgba(0, 0, 0, .8);
+  --glow-accent: 0 0 28px -4px rgba(139, 123, 255, .55);
 }
 
 [data-theme="night"] {

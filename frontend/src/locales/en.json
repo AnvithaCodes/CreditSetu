@@ -171,7 +171,15 @@
     "menu": "Menu",
     "openMenu": "Open menu",
     "strip": "Demo: synthetic data",
-    "business": "My business"
+    "business": "My business",
+    "passport": "Credit Passport",
+    "tabs": "Quick links",
+    "search": "Search",
+    "searchHint": "Search pages and actions…",
+    "themeNight": "Switch to the dark theme",
+    "themeDay": "Switch to the light theme",
+    "helpTitle": "Need help?",
+    "helpBody": "Ask Setu about your result or the rules."
   },
   "home": {
     "eyebrow": "Applicant",
@@ -353,7 +361,15 @@
     "holds": "Holds back",
     "back": "Back to home",
     "improve": "What would help",
-    "requestReview": "Request human review"
+    "requestReview": "Request human review",
+    "waterfallTitle": "How your score was calculated",
+    "waterfallLede": "Start from the model's average, then each of your inputs pushes the score up or down. These are model points, not percentages; your result is the range above.",
+    "waterfallCaption": "What moved this score",
+    "waterfallStart": "Model's starting point",
+    "waterfallEnd": "Your model score",
+    "waterfallRaises": "raises",
+    "waterfallLowers": "lowers",
+    "waterfallOther": "Other factors ({{n}})"
   },
   "greeting": {
     "welcome": "Welcome to CreditSetu",
@@ -689,7 +705,11 @@
     "range": "95% Wilson range",
     "modelVersion": "Model version",
     "recordedAt": "Recorded (minute-rounded)",
-    "noPiiNote": "No personal details (no name, applicant ID, features, or exact score) are ever revealed by public verification."
+    "noPiiNote": "No personal details (no name, applicant ID, features, or exact score) are ever revealed by public verification.",
+    "share": "Share verification link",
+    "shareCopied": "Link copied.",
+    "shareFailed": "Sharing did not work. Copy the code on the passport instead.",
+    "shareNote": "Anyone with the link can check this passport. It shows no name or personal details."
   },
   "teachback": {
     "title": "Quick understanding check",
@@ -777,7 +797,7 @@
       "language": "Language",
       "tryDemo": "Try the Demo"
     },
-    "headline": "Fair credit, explained in your language",
+    "headline": "Fair credit, explained in your [language]",
     "sub": "Bridging the credit gap for India's small businesses and entrepreneurs: an honest range instead of one number, the reasons in plain words, and a person in the loop.",
     "ctaTour": "Run the 90-second demo",
     "badges": "Commitments",

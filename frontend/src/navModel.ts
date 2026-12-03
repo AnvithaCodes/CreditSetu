@@ -1,4 +1,5 @@
 import {
+  BookUser,
   BrainCircuit,
   Briefcase,
   ChartNoAxesCombined,
@@ -60,7 +61,7 @@ export interface NavEntry {
   tabs: NavTab[];
   /** Extra paths that belong to this entry (detail pages, sub-routes). */
   also?: string[];
-  /** Rendered as a menu of links instead of a single link (applicant "My business"). */
+  /** A hub only signed-in accounts get (applicant "My business"); its pages are tabs. */
   menu?: boolean;
   /** Read-only pages are marked in the sidebar (the researcher's audit trail). */
   readOnly?: boolean;
@@ -132,6 +133,7 @@ const ROLE_ENTRIES: Record<Role, NavEntry[]> = {
     page("home", "Home", Home, "/home", ["/tracking"]),
     page("result", "My result", FileText, "/result"),
     page("improve", "Improve", TrendingUp, "/improve"),
+    page("passport", "Credit Passport", BookUser, "/passport"),
     page("consent", "Consent", ShieldCheck, "/consent"),
     page("help", "Help", HelpCircle, "/help"),
     HUBS.business,

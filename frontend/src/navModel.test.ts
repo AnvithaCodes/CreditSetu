@@ -42,9 +42,9 @@ describe("simplified navigation", () => {
     for (const page of pages) expect(known.has(page.split("?")[0]), page).toBe(true);
   });
 
-  it("the applicant has its five pages plus one menu (registry, loans and repayments, newsroom)", () => {
+  it("the applicant has its six pages plus one hub (registry, loans and repayments, newsroom)", () => {
     const entries = navEntries("applicant");
-    expect(entries.filter((e) => !e.menu).map((e) => e.to)).toEqual(["/home", "/result", "/improve", "/consent", "/help"]);
+    expect(entries.filter((e) => !e.menu).map((e) => e.to)).toEqual(["/home", "/result", "/improve", "/passport", "/consent", "/help"]);
     const menu = entries.find((e) => e.menu);
     expect(menu?.tabs.map((t) => t.to)).toEqual(["/registry", "/portfolio", "/economy"]);
   });

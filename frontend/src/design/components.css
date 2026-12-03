@@ -11600,20 +11600,21 @@ button.cs-badge {
   color: var(--on-saffron);
 }
 
-/* Layered hero: every layer sits in a fixed box (no layout shift whatever the file). */
+/* Layered hero: every layer sits in a fixed box on a 1200 x 640 stage (no layout shift
+   whatever the file). */
 .cs-hero-art {
   position: relative;
   width: 100%;
-  aspect-ratio: 1200 / 720;
+  aspect-ratio: 1200 / 640;
   overflow: hidden;
   border-radius: var(--radius-4);
-  box-shadow: var(--shadow);
+  box-shadow: var(--elev-2);
 }
 
 .cs-hero-art__layer {
   position: absolute;
-  object-fit: contain;
-  transform: translate3d(0, calc(var(--parallax, 0) * var(--depth, 0) * -0.25px), 0);
+  height: auto;
+  transform: translate3d(0, calc(var(--parallax, 0) * var(--depth, 0) * -0.08px), 0);
   will-change: transform;
 }
 
@@ -11625,33 +11626,72 @@ button.cs-badge {
 }
 
 .cs-hero-art__skyline {
-  bottom: 14%;
+  bottom: 9.4%;
   left: 0;
   width: 100%;
-  height: 36%;
-  object-fit: cover;
-  object-position: bottom;
 }
 
 .cs-hero-art__arch {
-  bottom: 6%;
-  left: 12%;
-  width: 76%;
-  height: 72%;
+  bottom: 8.75%;
+  left: 21.7%;
+  width: 75%;
+}
+
+.cs-hero-art__artisan {
+  bottom: 9.4%;
+  left: 66.7%;
+  width: 27.5%;
 }
 
 .cs-hero-art__kirana {
-  bottom: 4%;
-  left: 29%;
-  width: 32%;
-  height: 46%;
+  bottom: 9.4%;
+  left: 35%;
+  width: 33.3%;
 }
 
 .cs-hero-art__shopkeeper {
-  bottom: 4%;
-  left: 60%;
-  width: 12%;
-  height: 46%;
+  bottom: 4.7%;
+  left: 27.5%;
+  width: 14.2%;
+}
+
+.cs-hero-art__foreground {
+  bottom: 0;
+  left: 0;
+  width: 100%;
+}
+
+/* On phones the scene is cropped to the people and the shop, not shrunk to a stamp. */
+@media (max-width: 700px) {
+  .cs-hero-art {
+    aspect-ratio: 4 / 3;
+  }
+
+  .cs-hero-art__skyline,
+  .cs-hero-art__foreground {
+    width: 160%;
+    left: -30%;
+  }
+
+  .cs-hero-art__arch {
+    left: 2%;
+    width: 112%;
+  }
+
+  .cs-hero-art__artisan {
+    left: 66%;
+    width: 42%;
+  }
+
+  .cs-hero-art__kirana {
+    left: 22%;
+    width: 52%;
+  }
+
+  .cs-hero-art__shopkeeper {
+    left: 6%;
+    width: 22%;
+  }
 }
 
 /* Night: a dusk veil over the sky (the illustration keeps its own colours). */
@@ -12078,7 +12118,7 @@ button.cs-badge {
 .cs-mix__arc { fill: none; stroke-width: 18; }
 .cs-mix__arc--success { stroke: var(--chart-success); }
 .cs-mix__arc--saffron { stroke: var(--chart-saffron); }
-.cs-mix__arc--indigo { stroke: var(--chart-indigo); }
+.cs-mix__arc--reject { stroke: var(--reject); }
 .cs-mix__total { fill: var(--ink); font-family: var(--font-display); font-size: 24px; font-weight: var(--weight-bold); }
 .cs-mix__unit { fill: var(--ink-muted); font-size: 11px; }
 
@@ -12087,7 +12127,7 @@ button.cs-badge {
 .cs-mix__key { width: 12px; height: 12px; border-radius: 3px; }
 .cs-mix__key--success { background: var(--chart-success); }
 .cs-mix__key--saffron { background: var(--chart-saffron); }
-.cs-mix__key--indigo { background: var(--chart-indigo); }
+.cs-mix__key--reject { background: var(--reject); }
 .cs-mix__count { font-weight: var(--weight-semibold); font-variant-numeric: tabular-nums; }
 .cs-mix__share { min-width: 4ch; color: var(--ink-muted); text-align: right; font-variant-numeric: tabular-nums; }
 
