@@ -87,6 +87,10 @@ const BORDER_PAIRS: ReadonlyArray<readonly [border: string, bg: string]> = [
   ["border-strong", "surface"],
   ["border-strong", "surface-2"],
   ["border-strong", "bg"],
+  // Chart series (3:1 against every surface a chart sits on).
+  ...(["chart-indigo", "chart-cyan", "chart-saffron", "chart-success"] as const).flatMap(
+    (series) => (["surface", "surface-2", "bg"] as const).map((bg) => [series, bg] as const),
+  ),
   // Non-text graphics (3:1): the accent icon on its soft chip (officer needs-attention list),
   // the accent selection bar on a just-inserted queue row, the progress-ring segments.
   ["accent", "accent-soft"],

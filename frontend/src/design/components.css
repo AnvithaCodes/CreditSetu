@@ -218,6 +218,41 @@ button.cs-badge {
   line-height: 1.4;
 }
 
+.cs-table__sort {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.cs-textarea {
+  min-height: calc(var(--control-h) * 2);
+  padding-block: var(--space-2);
+  resize: vertical;
+}
+
+.cs-checkbox {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 32px;
+  color: var(--ink);
+  font-size: var(--text-14);
+  cursor: pointer;
+}
+
+.cs-checkbox__input {
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  accent-color: var(--accent);
+}
+
 .cs-input-wrap {
   position: relative;
   display: flex;
@@ -1135,9 +1170,13 @@ button.cs-badge {
 
 /* ------------------------------------------------------------ Design route */
 .cs-page {
-  width: min(1600px, 100%);
+  /* The shared page container: content never wider than --page-max, never closer to the
+   * viewport (or sidebar) edge than --page-gutter. */
+  box-sizing: border-box;
+  width: 100%;
+  max-width: calc(var(--page-max) + 2 * var(--page-gutter));
   margin: 0 auto;
-  padding: var(--space-8) var(--space-6) var(--space-16);
+  padding: var(--space-8) var(--page-gutter) var(--space-16);
 }
 
 .cs-page__head {
@@ -1146,7 +1185,58 @@ button.cs-badge {
   align-items: flex-end;
   justify-content: space-between;
   gap: var(--space-4);
-  margin-bottom: var(--space-8);
+  margin-bottom: var(--section-gap);
+}
+
+.cs-page__heading {
+  display: grid;
+  gap: var(--space-1);
+  min-width: 0;
+  flex: 1 1 32ch;
+}
+
+/* One H1 per page, never above 32px (24px on phones). */
+.cs-page__head h1 {
+  font-size: var(--text-32);
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+
+.cs-page__subtitle {
+  margin-top: var(--space-1);
+}
+
+.cs-page__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+@media (max-width: 640px) {
+  .cs-page {
+    padding-top: var(--space-6);
+  }
+
+  .cs-page__head h1 {
+    font-size: var(--text-24);
+  }
+}
+
+/* Route tabs: link tabs (each tab is a route) styled as the design-system tabs. */
+.cs-route-tabs {
+  margin-bottom: var(--section-gap);
+}
+
+.cs-route-tabs .cs-tab {
+  display: inline-flex;
+  align-items: center;
+  text-decoration: none;
+}
+
+.cs-route-tabs .cs-tab[aria-current="page"] {
+  border-bottom-color: var(--accent);
+  color: var(--ink);
 }
 
 .cs-eyebrow {
@@ -7395,7 +7485,7 @@ button.cs-badge {
 }
 
 .cs-theater__zone--reject { fill: var(--reject); }
-.cs-theater__zone--refer { fill: var(--refer); }
+.cs-theater__zone--refer { fill: var(--chart-saffron); }
 .cs-theater__zone--approve { fill: var(--approve); }
 
 .cs-theater__range {
@@ -7442,7 +7532,7 @@ button.cs-badge {
 
 .cs-peoplemap__pt { fill-opacity: .35; }
 .cs-peoplemap__pt--approve { fill: var(--approve); }
-.cs-peoplemap__pt--refer { fill: var(--refer); }
+.cs-peoplemap__pt--refer { fill: var(--chart-saffron); }
 .cs-peoplemap__pt--reject { fill: var(--reject); }
 
 .cs-peoplemap__link {
@@ -7560,7 +7650,7 @@ button.cs-badge {
 }
 
 .cs-peoplemap__badge--approve { background: var(--approve); }
-.cs-peoplemap__badge--refer { background: var(--refer); }
+.cs-peoplemap__badge--refer { background: var(--chart-saffron); }
 .cs-peoplemap__badge--reject { background: var(--reject); }
 
 .cs-peoplemap__band {
@@ -7627,13 +7717,13 @@ button.cs-badge {
 }
 
 .cs-gapbridge__hatch {
-  stroke: var(--refer);
+  stroke: var(--chart-saffron);
   stroke-opacity: .45;
   stroke-width: 3;
 }
 
 .cs-gapbridge__zone {
-  stroke: var(--refer);
+  stroke: var(--chart-saffron);
   stroke-opacity: .6;
   stroke-dasharray: 4 4;
 }
@@ -8624,7 +8714,7 @@ button.cs-badge {
 }
 
 .cs-livehist__bar--approve { background: var(--approve); }
-.cs-livehist__bar--refer { background: var(--refer); }
+.cs-livehist__bar--refer { background: var(--chart-saffron); }
 .cs-livehist__bar--reject { background: var(--reject); }
 
 .cs-livehist__tick {
@@ -8677,7 +8767,7 @@ button.cs-badge {
   transition: transform var(--motion-slow) var(--ease-out);
 }
 
-.cs-ageing__row--overdue .cs-ageing__bar { background: var(--refer); }
+.cs-ageing__row--overdue .cs-ageing__bar { background: var(--chart-saffron); }
 .cs-ageing__row--overdue .cs-ageing__label { color: var(--refer); font-weight: var(--weight-semibold); }
 
 .cs-ageing__count {
@@ -9462,7 +9552,7 @@ button.cs-badge {
 }
 
 .cs-drift__bar--alert {
-  fill: var(--refer);
+  fill: var(--chart-saffron);
 }
 
 .cs-drift__q {
@@ -9478,7 +9568,7 @@ button.cs-badge {
 }
 
 .cs-drift__limit {
-  stroke: var(--refer);
+  stroke: var(--chart-saffron);
   stroke-dasharray: 4 4;
 }
 
@@ -9668,7 +9758,7 @@ button.cs-badge {
 }
 
 .cs-gapbars__bar--over {
-  background: var(--refer);
+  background: var(--chart-saffron);
 }
 
 .cs-gapbars__value {
@@ -9842,7 +9932,7 @@ button.cs-badge {
   transition: transform var(--motion-slow) var(--ease-out);
 }
 
-.cs-mitig__fill--rural { background: var(--refer); }
+.cs-mitig__fill--rural { background: var(--chart-saffron); }
 .cs-mitig__fill--urban { background: var(--cyan); }
 
 .cs-mitig__val {
@@ -10555,37 +10645,6 @@ button.cs-badge {
 }
 .cs-applicant-tool { flex: 0 0 auto; white-space: nowrap; }
 .cs-applicant-tool[aria-current="page"] { border-color: var(--accent); }
-.cs-applicant-chat {
-  position: fixed;
-  z-index: 20;
-  inset-inline-end: max(1rem, env(safe-area-inset-right));
-  bottom: max(1rem, env(safe-area-inset-bottom));
-  display: inline-flex;
-  align-items: center;
-  gap: .65rem;
-  max-width: calc(100vw - 2rem);
-  min-height: 58px;
-  padding: .4rem 1.1rem .4rem .45rem;
-  border: 1px solid var(--accent);
-  border-radius: var(--radius-pill);
-  background: var(--accent);
-  color: var(--on-accent);
-  font-size: 1rem;
-  font-weight: var(--weight-bold);
-  text-decoration: none;
-  box-shadow: 0 6px 24px color-mix(in srgb, var(--accent) 40%, transparent);
-}
-.cs-applicant-chat__icon {
-  display: grid;
-  place-items: center;
-  flex: 0 0 42px;
-  height: 42px;
-  border-radius: 50%;
-  background: var(--on-accent);
-  color: var(--accent);
-}
-.cs-applicant-chat:hover { color: var(--on-accent); text-decoration: underline; }
-.cs-applicant-chat:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
 @media (max-width: 600px) {
   .cs-applicant__bar .cs-topbar__actions { gap: var(--space-1); }
   .cs-applicant__bar .cs-brand__text { overflow: hidden; }
@@ -10603,7 +10662,6 @@ button.cs-badge {
     justify-content: center;
   }
 }
-.cs-app__main:has(+ .cs-applicant-chat) { padding-bottom: 5rem; }
 
 .cs-page-translation-status {
   position: fixed;
@@ -11275,3 +11333,160 @@ button.cs-badge {
 
 .cs-copilot-page__card[hidden], .cs-copilot-regulatory[hidden] { display: none !important; }
 .cs-copilot-regulatory { margin-block-start: var(--space-3); min-width: 0; }
+
+/* ------------------------------------------------------------ Page frame */
+/* Every routed page in the app shell sits in the shared container: at most --page-max wide,
+ * never closer than --page-gutter to the viewport or sidebar edge. Page roots that used to
+ * carry their own container only keep their vertical rhythm inside it. */
+.cs-page-frame {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: calc(var(--page-max) + 2 * var(--page-gutter));
+  margin-inline: auto;
+  padding: var(--space-8) var(--page-gutter) var(--space-16);
+}
+
+.cs-page-frame :is(.cs-page, .cs-bento-page, .cs-role-page, .cs-transparency) {
+  width: auto;
+  max-width: none;
+  margin-inline: 0;
+  padding: 0;
+}
+
+/* Room for the Ask Setu launcher under the last section. */
+.cs-page-frame:has(~ .cs-asksetu),
+.cs-app__main:has(~ .cs-asksetu) .cs-page-frame {
+  padding-bottom: calc(var(--space-16) + 32px);
+}
+
+@media (max-width: 640px) {
+  .cs-page-frame {
+    padding-top: var(--space-6);
+  }
+}
+
+/* The hub tabs sit above the page header, inside the frame. */
+.cs-page-frame > .cs-route-tabs {
+  margin-bottom: var(--space-6);
+}
+
+/* ------------------------------------------------------ Simplified navigation */
+.cs-sidebar__link[aria-current="true"],
+.cs-drawer-nav__link[aria-current="true"] {
+  background: var(--accent-soft);
+  color: var(--ink);
+}
+
+.cs-navmenu .cs-btn {
+  gap: var(--space-2);
+}
+
+.cs-navmenu--current .cs-btn {
+  border-color: var(--accent);
+}
+
+.cs-navmenu__list {
+  display: grid;
+  gap: var(--space-1);
+  min-width: 220px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.cs-navmenu__link {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 var(--space-3);
+  border-radius: var(--control-radius);
+  color: var(--ink);
+  font-weight: var(--weight-medium);
+  text-decoration: none;
+}
+
+.cs-navmenu__link:hover {
+  background: var(--hover);
+}
+
+.cs-navmenu__link[aria-current="page"] {
+  background: var(--accent-soft);
+  color: var(--ink);
+}
+
+@media (max-width: 600px) {
+  .cs-navmenu__chevron {
+    display: none;
+  }
+}
+
+/* --------------------------------------------------------------- Ask Setu */
+.cs-asksetu {
+  position: fixed;
+  z-index: 20;
+  inset-inline-end: max(var(--space-4), env(safe-area-inset-right));
+  bottom: max(var(--space-4), env(safe-area-inset-bottom));
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 56px;
+  padding: 0 var(--space-6) 0 var(--space-4);
+  border: 1px solid var(--accent);
+  border-radius: var(--radius-pill);
+  background: var(--accent);
+  color: var(--on-accent);
+  font-size: var(--text-16);
+  font-weight: var(--weight-semibold);
+  box-shadow: var(--shadow);
+  cursor: pointer;
+  transition: padding var(--motion-base) var(--ease), width var(--motion-base) var(--ease);
+}
+
+.cs-asksetu:hover {
+  background: var(--accent-2);
+}
+
+.cs-asksetu:focus-visible {
+  outline: var(--focus-width) solid var(--ink);
+  outline-offset: var(--focus-offset);
+}
+
+.cs-asksetu--icon {
+  width: 56px;
+  padding: 0;
+  justify-content: center;
+}
+
+.cs-asksetu--icon .cs-asksetu__label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+.cs-asksetu-panel {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.cs-asksetu-panel__intro {
+  color: var(--ink-muted);
+  font-size: var(--text-14);
+  line-height: 1.5;
+}
+
+.cs-asksetu-panel--page .cs-asksetu-panel__result {
+  padding: var(--space-4);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-4);
+  background: var(--surface);
+}
+
+/* A row the reader should find first (e.g. the served model in a comparison table). */
+.cs-table tbody tr.cs-table__row--highlight td {
+  background: var(--accent-soft);
+  color: var(--ink);
+  font-weight: var(--weight-semibold);
+}

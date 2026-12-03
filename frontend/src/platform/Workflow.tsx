@@ -3,7 +3,8 @@ import { useEffect, useMemo, useState } from "react";
 import { Background, Controls, ReactFlow, MarkerType, Position, applyNodeChanges } from "@xyflow/react";
 import type { Connection, Node, Edge } from "@xyflow/react";
 import "@xyflow/react/dist/style.css";
-import { call, Editor, EnterpriseCombobox, Page, Panel, percent, pretty, Status, useResource } from "./client";
+import { call, Editor, EnterpriseCombobox, GridTable, Page, Panel, percent, pretty, Status, useResource } from "./client";
+import { Button, Tabs } from "../components/ui";
 import type { Enterprise, Row, User } from "./client";
 import { useThemePalette } from "./themePalette";
 import EvidenceFiles from "./EvidenceFiles";
@@ -116,13 +117,10 @@ export default function Workflow({ enterprise, user, enterprises = [], onSelectE
           onChange={id => { onSelectEnterprise?.(id); setId(undefined); setSelection(undefined); }}
         />
       )}
-      {editable && (
-        <div className="plat-segments" aria-label="Workflow view" style={{ margin: 0 }}>
-          {allTabs.map(v => <button key={v} className={v===view?"selected":""} onClick={() => setView(v)}>{v}</button>)}
-        </div>
-      )}
     </div>
 
+    {(() => {
+      const viewBody = <>
     {snapshot && editable && (
       <div className="plat-tools" style={{ marginBottom: 12 }}>
         <span className="plat-pill">{connected ? "Live connection" : "Reconnecting"}</span>
@@ -187,9 +185,11 @@ export default function Workflow({ enterprise, user, enterprises = [], onSelectE
       </div>
     ) : snapshot && editable ? (
       <Panel title={view}>
-        {view === "Task table" && <div className="plat-table"><table><thead><tr><th>Task</th><th>Status</th><th>Assigned</th><th>Hours</th></tr></thead>
-          <tbody>{snapshot.tasks.map(t => <tr className={t.id===task?.id?"selected":""} key={t.id}><td><button onClick={() => changeSelection(t.id)}>{t.title}</button></td>
-            <td>{t.ready ? "Ready" : pretty(t.status)}</td><td>{snapshot.people?.find(p=>p.id===t.assigned_officer_id)?.display_name || "Unassigned"}</td><td>{t.estimated_duration}</td></tr>)}</tbody></table></div>}
+        {view === "Task table" && <GridTable caption="Workflow tasks" headers={["Task","Status","Assigned","Hours"]} numeric={[3]}
+          rows={snapshot.tasks.map(t => ({ key: t.id, highlight: t.id===task?.id, cells: [
+            <Button key="t" size="sm" variant="ghost" onClick={() => changeSelection(t.id)}>{t.title}</Button>,
+            t.ready ? "Ready" : pretty(t.status), snapshot.people?.find(p=>p.id===t.assigned_officer_id)?.display_name || "Unassigned", t.estimated_duration,
+          ] }))}/>}
 
         {view === "Stage board" && <div className="plat-kanban">{statuses.filter(s => snapshot.tasks.some(t=>t.status===s)).map(s=>
           <div key={s}><h3>{pretty(s)}</h3>{snapshot.tasks.filter(t=>t.status===s).map(t=><button key={t.id} onClick={()=>changeSelection(t.id)}>{t.title}</button>)}</div>)}</div>}
@@ -235,5 +235,11 @@ export default function Workflow({ enterprise, user, enterprises = [], onSelectE
         )}
       </Panel>
     ) : null}
+      </>;
+      return editable
+        ? <Tabs label="Workflow view" value={view} onChange={setView}
+            items={allTabs.map(v => ({ id: v, label: v, content: v === view ? viewBody : null }))}/>
+        : viewBody;
+    })()}
   </Page>;
 }

@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { PointerEvent as ReactPointerEvent, WheelEvent as ReactWheelEvent } from "react";
 import type { FeatureKey, Features } from "./researchApi";
-import { call, Editor, Page, Panel, percent, Status, useResource } from "./client";
+import { call, Editor, GridTable, Page, Panel, percent, Status, useResource } from "./client";
+import { Button, Checkbox, Select, Slider } from "../components/ui";
 import type { Field } from "./client";
 import "./observatory.css";
 import { useThemePalette, type ThemePalette } from "./themePalette";
@@ -774,16 +775,11 @@ export default function Observatory({ enterprise }: { enterprise?: number }) {
             {enterprise && <Status busy={histories.busy} error={histories.error} />}
             <div className="obs-toolbar">
               {enterprise && (
-                <label>
-                  Load a saved run
-                  <select value={run?.id ?? ""} onChange={(e) => { if (e.target.value) void load(e.target.value); }}>
-                    <option value="">Select…</option>
-                    {histories.data?.map((r) => <option value={r.id} key={r.id}>{r.name} · {percent(r.target)} target</option>)}
-                  </select>
-                </label>
+                <Select label="Load a saved run" value={run?.id ?? ""} onChange={(e) => { if (e.target.value) void load(e.target.value); }}
+                  options={[{ value: "", label: "Select…" }, ...(histories.data ?? []).map((r) => ({ value: String(r.id), label: `${r.name} · ${percent(r.target)} target` }))]} />
               )}
-              {run && <button type="button" onClick={download}>Export samples</button>}
-              <button type="button" disabled={busy || (enterprise ? !assess.data?.length : !samples.data?.length)} onClick={() => { void projectProfile(); }}>Synthetic feature space</button>
+              {run && <Button variant="secondary" onClick={download}>Export samples</Button>}
+              <Button variant="secondary" disabled={busy || (enterprise ? !assess.data?.length : !samples.data?.length)} onClick={() => { void projectProfile(); }}>Synthetic feature space</Button>
             </div>
             <Status busy={busy} error={error} />
           </Panel>
@@ -791,9 +787,10 @@ export default function Observatory({ enterprise }: { enterprise?: number }) {
             <Panel title={view === "space" ? "Synthetic applicant feature space" : run?.name}>
               <div className="obs-toolbar">
                 {viewOptions.map(([key, label]) => (
-                  <button
+                  <Button
                     key={key}
-                    type="button"
+                    size="sm"
+                    variant={view === key ? "primary" : "secondary"}
                     aria-pressed={view === key}
                     disabled={key !== "space" && !run}
                     onClick={() => {
@@ -806,7 +803,7 @@ export default function Observatory({ enterprise }: { enterprise?: number }) {
                     }}
                   >
                     {label}
-                  </button>
+                  </Button>
                 ))}
               </div>
               {run && view !== "space" && (
@@ -828,13 +825,11 @@ export default function Observatory({ enterprise }: { enterprise?: number }) {
               {run && view !== "space" && (
                 <>
                   <div className="obs-toolbar">
-                    <button type="button" disabled={run.trajectory.length < 2} onClick={() => { if (step >= run.trajectory.length - 1) setStep(0); play(!playing); }}>
+                    <Button variant="secondary" disabled={run.trajectory.length < 2} onClick={() => { if (step >= run.trajectory.length - 1) setStep(0); play(!playing); }}>
                       {playing ? "Pause search path" : "Play search path"}
-                    </button>
-                    <label>
-                      Accepted step {step + 1} of {run.trajectory.length}
-                      <input type="range" min="0" max={Math.max(0, run.trajectory.length - 1)} value={step} onChange={(e) => { play(false); setStep(+e.target.value); }} />
-                    </label>
+                    </Button>
+                    <Slider label="Accepted step" valueText={`${step + 1} of ${run.trajectory.length}`} min={0} max={Math.max(0, run.trajectory.length - 1)}
+                      value={step} onChange={(e) => { play(false); setStep(+e.target.value); }} />
                     <span>Path energy {format(points.get(run.trajectory[step])?.energy ?? 0)}</span>
                   </div>
                   <p className="obs-annotation">{run.interpretation} Each sample uses the calibrated model.</p>
@@ -848,37 +843,17 @@ export default function Observatory({ enterprise }: { enterprise?: number }) {
       {run && view !== "space" && (
         <div className="obs-results">
           <Panel title="Evaluated candidates">
-            <label>
-              <input type="checkbox" checked={onlyFeasible} onChange={(e) => { setFeasible(e.target.checked); setPage(0); }} /> Show feasible only
-            </label>
-            <div className="plat-table">
-              <table>
-                <thead>
-                  <tr>
-                    <th scope="col">Grid point</th>
-                    <th scope="col">P(repay)</th>
-                    <th scope="col">Effort</th>
-                    <th scope="col">Energy</th>
-                    <th scope="col">Status</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {listed.slice(page * 20, page * 20 + 20).map((c) => (
-                    <tr key={c.id} className={selection === c.id ? "obs-selected" : ""}>
-                      <td><button type="button" onClick={() => choose(c.id)} aria-pressed={c.id === selection}>{c.i + 1}, {c.j + 1}</button></td>
-                      <td>{percent(c.probability)}</td>
-                      <td>{format(c.cost)}</td>
-                      <td>{format(c.energy)}</td>
-                      <td>{c.feasible ? (c.pareto ? "Pareto" : "Feasible") : "Infeasible"}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+            <Checkbox label="Show feasible only" checked={onlyFeasible} onChange={(e) => { setFeasible(e.target.checked); setPage(0); }} />
+            <GridTable caption="Evaluated candidates" headers={["Grid point", "P(repay)", "Effort", "Energy", "Status"]} numeric={[1, 2, 3]}
+              rows={listed.slice(page * 20, page * 20 + 20).map((c) => ({ key: c.id, highlight: selection === c.id, cells: [
+                <Button key="g" size="sm" variant="ghost" onClick={() => choose(c.id)} aria-pressed={c.id === selection}>{c.i + 1}, {c.j + 1}</Button>,
+                percent(c.probability), format(c.cost), format(c.energy),
+                c.feasible ? (c.pareto ? "Pareto" : "Feasible") : "Infeasible",
+              ] }))} />
             <div className="obs-toolbar">
-              <button type="button" disabled={page === 0} onClick={() => setPage(page - 1)}>Previous</button>
+              <Button size="sm" variant="secondary" disabled={page === 0} onClick={() => setPage(page - 1)}>Previous</Button>
               <span>{listed.length ? `${page * 20 + 1}–${Math.min(page * 20 + 20, listed.length)} of ${listed.length}` : "No points"}</span>
-              <button type="button" disabled={(page + 1) * 20 >= listed.length} onClick={() => setPage(page + 1)}>Next</button>
+              <Button size="sm" variant="secondary" disabled={(page + 1) * 20 >= listed.length} onClick={() => setPage(page + 1)}>Next</Button>
             </div>
           </Panel>
           <Panel title="Candidate details">

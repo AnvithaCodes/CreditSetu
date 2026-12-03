@@ -2,6 +2,7 @@ import { useMemo, useState } from "react";
 import { Area, AreaChart, CartesianGrid, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { ResearchNavigation } from "./Published";
 import { Page, Panel, percent, pretty, Status, useResource } from "./client";
+import { Select } from "../components/ui";
 import { useThemePalette } from "./themePalette";
 
 type TreeNode = {
@@ -105,7 +106,7 @@ function SvgDecisionTree({ node, view }: { node: TreeNode; view: Lab }) {
   const byId = useMemo(() => new Map(placed.map(p => [p.node.nodeid, p])), [placed]);
 
   return (
-    <div style={{ overflowX: "auto", padding: "4px 0" }}>
+    <div className="plat-scroll-x" tabIndex={0} role="region" aria-label="Decision tree (scrolls sideways)">
       <svg
         viewBox={`0 0 ${width} ${height}`}
         style={{ width: "100%", minWidth: Math.min(width, 520), height: "auto", maxHeight: 420 }}
@@ -208,16 +209,10 @@ export default function ModelLab() {
               Select a synthetic applicant profile and any individual tree (1–{selectors?.tree_count || 150}) to trace its exact decision path.
             </p>
             <div className="plat-fields">
-              <label>Sample applicant
-                <select aria-label="Sample" value={sample} onChange={e => S(+e.target.value)}>
-                  {selectors?.samples.map((label, i) => <option key={i} value={i}>{label}</option>)}
-                </select>
-              </label>
-              <label>Decision tree (out of {selectors?.tree_count || 150})
-                <select aria-label="Tree" value={tree} onChange={e => T(+e.target.value)}>
-                  {Array.from({ length: selectors?.tree_count || 0 }, (_, i) => <option key={i} value={i}>Tree {i + 1}</option>)}
-                </select>
-              </label>
+              <Select label="Sample applicant" value={String(sample)} onChange={e => S(+e.target.value)}
+                options={(selectors?.samples ?? []).map((label, i) => ({ value: String(i), label }))} />
+              <Select label={`Decision tree (out of ${selectors?.tree_count || 150})`} value={String(tree)} onChange={e => T(+e.target.value)}
+                options={Array.from({ length: selectors?.tree_count || 0 }, (_, i) => ({ value: String(i), label: `Tree ${i + 1}` }))} />
             </div>
             <Status busy={result.busy} error={result.error} />
           </Panel>
@@ -282,7 +277,7 @@ export default function ModelLab() {
                     <ReferenceLine y={0} stroke={pal.inkSubtle} strokeDasharray="4 4" label={{ value: "0.0 (50/50)", position: "insideTopRight", fontSize: 10, fill: pal.inkMuted }} />
                     <ReferenceLine y={data.raw_margin} stroke={pal.accent} strokeDasharray="3 3" label={{ value: `Final margin: ${data.raw_margin.toFixed(3)}`, position: "insideBottomRight", fontSize: 10, fill: pal.accent }} />
                     <Tooltip formatter={v => Number(v).toFixed(5)} labelFormatter={l => `After ${l} trees`} />
-                    <Area dataKey="margin" type="linear" isAnimationActive={false} stroke={pal.accent} fill={pal.accentSoft} strokeWidth={2} />
+                    <Area dataKey="margin" type="linear" isAnimationActive={false} stroke={pal.chart.indigo} fill={pal.chart.indigo} fillOpacity={0.15} strokeWidth={2} />
                   </AreaChart>
                 </ResponsiveContainer>
               </div>

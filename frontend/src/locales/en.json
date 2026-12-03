@@ -170,7 +170,8 @@
     "portal": "Applicant portal",
     "menu": "Menu",
     "openMenu": "Open menu",
-    "strip": "Demo: synthetic data"
+    "strip": "Demo: synthetic data",
+    "business": "My business"
   },
   "home": {
     "eyebrow": "Applicant",
@@ -735,5 +736,11 @@
     "quickReasons": "Why did I get these reasons?",
     "quickImprove": "What steps would improve my estimate?",
     "quickConsent": "Show my Consent status"
+  },
+  "askSetu": {
+    "name": "Ask Setu",
+    "rules": "Rules",
+    "modes": "Assistant mode",
+    "intro": "Ask about your result, or look up the official lending rules."
   }
 }

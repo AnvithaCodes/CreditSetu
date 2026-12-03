@@ -23,7 +23,17 @@ export interface ThemePalette {
   rejectBg: string;
   qrBg: string;
   qrInk: string;
+  /** The chart palette (tokens --chart-*): the only colours a chart series may use. */
+  chart: ChartPalette;
+  /** The chart palette in series order: indigo, cyan, saffron, success. */
   series: string[];
+}
+
+export interface ChartPalette {
+  indigo: string;
+  cyan: string;
+  saffron: string;
+  success: string;
 }
 
 function cssVar(style: CSSStyleDeclaration | null, name: string): string {
@@ -43,6 +53,12 @@ export function readThemePalette(): ThemePalette {
   const reject = cssVar(style, "--reject");
   const inkMuted = cssVar(style, "--ink-muted");
   const borderStrong = cssVar(style, "--border-strong");
+  const chart: ChartPalette = {
+    indigo: cssVar(style, "--chart-indigo"),
+    cyan: cssVar(style, "--chart-cyan"),
+    saffron: cssVar(style, "--chart-saffron"),
+    success: cssVar(style, "--chart-success"),
+  };
 
   return {
     bg: cssVar(style, "--bg"),
@@ -66,7 +82,8 @@ export function readThemePalette(): ThemePalette {
     rejectBg: cssVar(style, "--reject-bg"),
     qrBg: cssVar(style, "--qr-bg"),
     qrInk: cssVar(style, "--qr-ink"),
-    series: [accent, cyan, approve, refer, accent2, reject, inkMuted, borderStrong],
+    chart,
+    series: [chart.indigo, chart.cyan, chart.saffron, chart.success],
   };
 }
 

@@ -1,9 +1,9 @@
 import { useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { Bar, BarChart, CartesianGrid, Legend, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
-import { api } from "./researchApi";
-import type { ModelCard, ScoreResponse } from "./researchApi";
-import { call, Editor, EnterpriseCombobox, exportRows, money, Page, Panel, percent, Records, Status, today, useResource } from "./client";
+import type { ScoreResponse } from "./researchApi";
+import { call, Editor, EnterpriseCombobox, exportRows, GridTable, money, Page, Panel, percent, pretty, Records, Status, today, useResource } from "./client";
+import { Button, Checkbox, Input, Tabs, Textarea } from "../components/ui";
 import type { Enterprise, Field, Row } from "./client";
 import EvidenceFiles from "./EvidenceFiles";
 import { useThemePalette } from "./themePalette";
@@ -46,15 +46,21 @@ export function Dashboard({enterprise, enterprises = [], onSelectEnterprise}:{en
   const entCur = Math.min(entPage, entPages - 1);
   const entSlice = entFiltered.slice(entCur * 10, (entCur + 1) * 10);
   return <Page title="Financial command centre" description={enterprise.name+" · "+enterprise.district+", "+enterprise.state}>
-    <div className="plat-hero"><div><span>FINANCIAL INTELLIGENCE</span><h2>See the full picture of your business.</h2>
-      <p>Track cash, run simulations and follow the evidence behind each credit review.</p>
-      <Link className="plat-primary" to="/registry">Open your registry →</Link></div><div className="plat-hero-graphic" aria-hidden="true"><i/><i/><i/><strong>₹</strong></div></div>
+    <section className="plat-hero" aria-labelledby="plat-hero-title">
+      <div className="plat-hero__copy">
+        <p className="cs-eyebrow">Financial intelligence</p>
+        <h2 id="plat-hero-title">See the full picture of your business.</h2>
+        <p>Track cash, run simulations and follow the evidence behind each credit review.</p>
+        <Link className="cs-btn cs-btn--primary" to="/registry">Open your registry</Link>
+      </div>
+      <div className="plat-hero__mark" aria-hidden="true"><span>₹</span></div>
+    </section>
     <Status error={overview.error} busy={overview.busy}/>
     <div className="plat-kpis">{kpis.map(([label,value,path])=><Link to={"/"+path} key={label}><small>{label}</small><strong>{value}</strong><span>View detail ↗</span></Link>)}</div>
     <div className="plat-split"><Panel title="Monthly cash movement">
       {d?.monthly.length ? <div className="plat-chart"><ResponsiveContainer><BarChart data={d.monthly}>
         <CartesianGrid vertical={false} stroke={pal.border}/><XAxis dataKey="month"/><YAxis/><Tooltip formatter={value=>money(value)}/>
-        <Legend/><Bar dataKey="income" isAnimationActive={false} fill={pal.accent} radius={[5,5,0,0]}/><Bar dataKey="expense" isAnimationActive={false} fill={pal.refer} radius={[5,5,0,0]}/>
+        <Legend/><Bar dataKey="income" isAnimationActive={false} fill={pal.chart.indigo} radius={[5,5,0,0]}/><Bar dataKey="expense" isAnimationActive={false} fill={pal.chart.saffron} radius={[5,5,0,0]}/>
       </BarChart></ResponsiveContainer></div> : <p className="plat-empty">Add income and expenses to populate the cash-flow chart.</p>}
     </Panel><Panel title="Upcoming obligations">
       {d && <dl className="plat-facts"><dt>Supplier payables</dt><dd>{money(d.payables_due)}</dd><dt>Recorded debt principal</dt><dd>{money(d.debt_outstanding)}</dd>
@@ -64,32 +70,26 @@ export function Dashboard({enterprise, enterprises = [], onSelectEnterprise}:{en
     {enterprises.length > 1 && (
       <div className="plat-split" style={{ marginTop: 16 }}>
         <Panel title={`All enterprises in workspace (${entFiltered.length})`}>
-          <div className="plat-tools" style={{ marginBottom: 8 }}>
-            <input type="search" placeholder="Search enterprises…" value={entSearch} onChange={e=>{setEntSearch(e.target.value);setEntPage(0);}} />
-          </div>
-          <div className="plat-table"><table aria-label="Workspace enterprises">
-            <thead><tr><th>ID</th><th>Enterprise</th><th>Sector</th><th>District</th><th>State</th><th>Action</th></tr></thead>
-            <tbody>{entSlice.map(e => (
-              <tr key={e.id} className={e.id === enterprise.id ? "highlight" : ""}>
-                <td>{e.id}</td><td><strong>{e.name}</strong></td><td>{e.sector}</td><td>{e.district}</td><td>{e.state}</td>
-                <td>{onSelectEnterprise && <button type="button" onClick={() => onSelectEnterprise(e.id)}>
-                  {e.id === enterprise.id ? "Active" : "Inspect"}
-                </button>}</td>
-              </tr>
-            ))}</tbody>
-          </table></div>
+          <Input label="Search enterprises" type="search" placeholder="Name, sector, district or ID" value={entSearch}
+            onChange={e=>{setEntSearch(e.target.value);setEntPage(0);}} />
+          <GridTable caption="Workspace enterprises" headers={["ID","Enterprise","Sector","District","State","Action"]} numeric={[0]} literal={[1]}
+            rows={entSlice.map(e => ({ key: e.id, highlight: e.id === enterprise.id, cells: [
+              e.id, <strong key="n">{e.name}</strong>, e.sector, e.district, e.state,
+              onSelectEnterprise ? <Button key="a" size="sm" variant={e.id === enterprise.id ? "primary" : "secondary"} onClick={() => onSelectEnterprise(e.id)}>
+                {e.id === enterprise.id ? "Active" : "Inspect"}</Button> : null,
+            ] }))} />
           <div className="plat-tools plat-paging">
             <small>{entFiltered.length} enterprises · page {entCur + 1} of {entPages}</small>
             {entPages > 1 && <>
-              <button type="button" disabled={entCur === 0} onClick={() => setEntPage(entCur - 1)}>←</button>
-              <button type="button" disabled={entCur + 1 >= entPages} onClick={() => setEntPage(entCur + 1)}>→</button>
+              <Button size="sm" variant="secondary" disabled={entCur === 0} onClick={() => setEntPage(entCur - 1)}>← Previous</Button>
+              <Button size="sm" variant="secondary" disabled={entCur + 1 >= entPages} onClick={() => setEntPage(entCur + 1)}>Next →</Button>
             </>}
           </div>
         </Panel>
         <Panel title="Enterprises by sector">
           <div className="plat-chart"><ResponsiveContainer><BarChart data={sectorCounts}>
             <CartesianGrid vertical={false} stroke={pal.border}/><XAxis dataKey="sector" tick={{ fontSize: 11 }}/><YAxis allowDecimals={false}/><Tooltip/>
-            <Bar dataKey="count" name="Enterprises" isAnimationActive={false} fill={pal.cyan} radius={[5,5,0,0]}/>
+            <Bar dataKey="count" name="Enterprises" isAnimationActive={false} fill={pal.chart.cyan} radius={[5,5,0,0]}/>
           </BarChart></ResponsiveContainer></div>
         </Panel>
       </div>
@@ -143,15 +143,15 @@ export function Registry({enterprise, enterprises = [], onSelectEnterprise, onCh
           onChange={id => { onSelectEnterprise?.(id); setRecord(undefined); setCreatingEnterprise(false); }}
         />
       )}
-      <div className="plat-segments" style={{ margin: 0 }}>{["profile",...Object.keys(fields),"files"].map(key=><button key={key} className={collection===key?"selected":""}
-        onClick={()=>{setCollection(key);setRecord(undefined);}}>{key}</button>)}</div>
     </div>
+    <Tabs label="Registry sections" value={collection} onChange={key=>{setCollection(key);setRecord(undefined);}}
+      items={["profile",...Object.keys(fields),"files"].map(key=>({id:key,label:pretty(key),content:key===collection?<>
     {readOnly ? (collection==="files" ? <EvidenceFiles enterprise={enterprise.id} all readOnly/> : collection==="profile" ? <Panel title={enterprise.name}><Records rows={enterprises} columns={["name","applicant_name","sector","district","state","employee_count"]} onSelect={row=>onSelectEnterprise?.(row.id)}/></Panel> : <Panel title={`Saved ${collection} for ${enterprise.name}`}><Status error={records.error} busy={records.busy}/><Records rows={records.data||[]} columns={fields[collection].map(f=>f.name)}/></Panel>) : collection==="files" ? <EvidenceFiles enterprise={enterprise.id} all/> : <div className="plat-split"><Panel title={collection==="profile" ? (creatingEnterprise ? "Add new enterprise" : "Edit enterprise profile: " + enterprise.name) : (record ? "Edit record" : "Add "+collection+" record")}>
       {collection==="profile" && (
         <div className="plat-tools" style={{ marginBottom: 10 }}>
-          <button type="button" onClick={()=>setCreatingEnterprise(!creatingEnterprise)}>
+          <Button variant="secondary" onClick={()=>setCreatingEnterprise(!creatingEnterprise)}>
             {creatingEnterprise ? "← Back to edit selected" : "+ Add new enterprise"}
-          </button>
+          </Button>
         </div>
       )}
       <Editor key={collection+":"+(creatingEnterprise?"new":enterprise.id)+":"+record?.id+":"+record?.version} fields={activeFields} reset={creatingEnterprise || (!record&&collection!=="profile")} button={collection==="profile" ? (creatingEnterprise ? "Create enterprise" : "Save profile changes") : "Save record"} submit={async values=>{
@@ -175,8 +175,8 @@ export function Registry({enterprise, enterprises = [], onSelectEnterprise, onCh
       <Status error={error}/>
       {record && (
         <div className="plat-tools" style={{ marginTop: 8 }}>
-          <button type="button" onClick={()=>setRecord(undefined)}>Cancel edit</button>
-          <button type="button" onClick={async ()=>{
+          <Button variant="secondary" onClick={()=>setRecord(undefined)}>Cancel edit</Button>
+          <Button variant="danger" onClick={async ()=>{
             setError("");
             try {
               await call(base+"/"+collection+"/"+record.id, "DELETE");
@@ -184,12 +184,12 @@ export function Registry({enterprise, enterprises = [], onSelectEnterprise, onCh
               records.reload();
               if(collection==="accounts")accounts.reload();
             } catch(e) { setError((e as Error).message); }
-          }}>Delete record</button>
+          }}>Delete record</Button>
         </div>
       )}
       {collection==="profile" && !creatingEnterprise && (
         <div className="plat-tools" style={{ marginTop: 8 }}>
-          <button type="button" onClick={async ()=>{
+          <Button variant="danger" onClick={async ()=>{
             setError("");
             // Enterprises are archived, never deleted: the audit trail, workflows and loans are
             // kept and the enterprise disappears from every list. The server's own reason is shown
@@ -199,7 +199,7 @@ export function Registry({enterprise, enterprises = [], onSelectEnterprise, onCh
               await call(base, "DELETE");
               onChange();
             } catch(e) { setError((e as Error).message); }
-          }}>Archive enterprise</button>
+          }}>Archive enterprise</Button>
         </div>
       )}
     </Panel>{collection==="profile" ? (
@@ -212,66 +212,15 @@ export function Registry({enterprise, enterprises = [], onSelectEnterprise, onCh
         <Records rows={records.data||[]} columns={fields[collection].slice(0,6).map(f=>f.name)} name={"registry-"+collection} onSelect={setRecord}/>
       </Panel>
     )}</div>}
+      </>:null}))}/>
     {record&&["transactions","invoices","payables"].includes(collection)&&<EvidenceFiles enterprise={enterprise.id} relation={collection.slice(0,-1)} recordId={record.id}/>}
     {!readOnly && collection==="transactions" && <Panel title="Import a CSV">
       <p>Use the account ID in the ledger. Required headers are posted_on, account_id, kind, category and amount.</p>
-      <label>CSV file<input type="file" accept=".csv,text/csv" onChange={e=>{const file=e.currentTarget.files?.[0];if(file&&file.size<=150000)void file.text().then(t=>{setCsv(t);setPreview(undefined);});else if(file)setError("CSV exceeds 150 KB.");}}/></label>
-      <label>CSV text<textarea rows={4} value={csv} onChange={e=>{setCsv(e.target.value);setPreview(undefined);}}/></label>
-      <Status error={error}/><div className="plat-tools"><button disabled={busy||csv.length<10} onClick={()=>void importCsv(false)}>Preview import</button>
-      <button disabled={busy||!preview} onClick={()=>void importCsv(true)}>Import records</button></div>
+      <Input label="CSV file" type="file" accept=".csv,text/csv" onChange={e=>{const file=e.currentTarget.files?.[0];if(file&&file.size<=150000)void file.text().then(t=>{setCsv(t);setPreview(undefined);});else if(file)setError("CSV exceeds 150 KB.");}}/>
+      <Textarea label="CSV text" rows={4} value={csv} onChange={e=>{setCsv(e.target.value);setPreview(undefined);}}/>
+      <Status error={error}/><div className="plat-tools"><Button variant="secondary" disabled={busy||csv.length<10} onClick={()=>void importCsv(false)}>Preview import</Button>
+      <Button disabled={busy||!preview} onClick={()=>void importCsv(true)}>Import records</Button></div>
       {preview!==undefined && <pre>{JSON.stringify(preview,null,2)}</pre>}
-    </Panel>}
-  </Page>;
-}
-
-export function Assessment({enterprise}:{enterprise:number}) {
-  const pal = useThemePalette();
-  const [card,setCard] = useState<ModelCard>();
-  const [sample,setSample] = useState(0);
-  const [error,setError] = useState("");
-  const [selected,setSelected] = useState<Row>();
-  const history = useResource<Row[]>("/enterprises/"+enterprise+"/assessments");
-  const score = selected?.result as ScoreResponse | undefined;
-  const [source,setSource]=useState("");
-  const [saving,setSaving]=useState(false);
-  const fields=card?.features.filter(f=>f.feature!=="age") || [];
-  const past=history.data?.find(r=>String(r.id)===source);
-  const inputs=(past?.features || (sample>=0?card?.samples[sample]?.features:undefined)) as Record<string,number>|undefined;
-  const inputType=past?"saved_assessment":inputs?"synthetic_sample":"manual_entry";
-  return <Page title="Loan officer workspace" description="Create a model estimate using the original seven measured features. Each run records the inputs, model version and explanation.">
-    <div className="plat-split"><Panel title="Model inputs">
-      {!card && <button className="plat-primary" onClick={()=>void api.modelCard().then(setCard).catch(e=>setError(e.message))}>Load model feature definitions</button>}
-      <Status error={error}/>{card && <><label>Starting profile<select value={sample} onChange={e=>setSample(+e.target.value)}>
-        <option value={-1}>Enter measured values</option>{card.samples.map((s,i)=><option value={i} key={i}>{s.label}</option>)}</select></label>
-        <label>Copy saved input values<select value={source} onChange={e=>setSource(e.target.value)}>
-          <option value="">Use starting profile</option>{history.data?.map(row=><option key={row.id} value={row.id}>Assessment #{row.id}</option>)}
-        </select></label>
-        <form key={sample+":"+source} onSubmit={async event=>{
-          event.preventDefault();setError("");setSaving(true);
-          const form=new FormData(event.currentTarget);
-          const features=Object.fromEntries(fields.map(f=>[f.feature,Number(form.get(f.feature))]));
-          const input_sources=Object.fromEntries(fields.map(f=>[f.feature,inputs?.[f.feature]===features[f.feature]?inputType:"manual_entry"]));
-          try{
-            setSelected(await call("/enterprises/"+enterprise+"/assessments","POST",{features,input_sources,
-              sample_label:past?"Copied assessment #"+past.id:sample>=0?card.samples[sample]?.label||"":""}));
-            history.reload();
-          }catch(e){setError((e as Error).message);}finally{setSaving(false);}
-        }}><div className="plat-table"><table><thead><tr><th>Feature</th><th>Value</th><th>Unit and bounds</th><th>Starting source</th></tr></thead>
-          <tbody>{fields.map(f=><tr key={f.feature}><th scope="row">{f.label}</th>
-            <td><input required aria-label={f.label} type="number" min={f.min} max={f.max} step="any" name={f.feature} defaultValue={inputs?.[f.feature]}/></td>
-            <td>{f.unit} · {f.min}–{f.max}</td><td>{inputType.split("_").join(" ")}</td></tr>)}</tbody>
-        </table></div><button className="plat-primary" disabled={saving}>{saving?"Scoring…":"Score and save assessment"}</button></form></>}
-    </Panel><Panel title="Historical assessments"><Status error={history.error} busy={history.busy}/>
-      <Records rows={(history.data||[]).map(r=>({...r,probability:percent((r.result as ScoreResponse).probability),decision:(r.result as ScoreResponse).decision}))}
-        columns={["id","sample_label","probability","decision","created_at"]} onSelect={setSelected}/>
-    </Panel></div>
-    {score && <Panel title={"Assessment #"+selected?.id}><div className="plat-tools"><strong>{percent(score.probability)} repayment estimate</strong>
-      <span className="plat-pill">{score.decision}</span><small>{score.model_version}</small></div>
-      <div className="plat-chart"><ResponsiveContainer><BarChart data={score.explanation.contributions} layout="vertical" margin={{left:30,right:12}}>
-        <XAxis type="number"/><YAxis type="category" dataKey="label" width={112} tick={{fontSize:10}}/><Tooltip/><Bar dataKey="shap" fill={pal.accent}/>
-      </BarChart></ResponsiveContainer></div><p>Contributions are measured in raw model log-odds. The probability is calibrated separately.</p>
-      <h3>Model recourse</h3>{score.recourse.changes.length ? <ul>{score.recourse.changes.map(c=><li key={c.feature}>{c.plain_text}</li>)}</ul> : <p>{score.recourse.status.split("_").join(" ")}.</p>}
-      <div className="plat-links"><Link to="/observatory">Compare alternatives in the observatory ↗</Link><Link to={"/workflow?assessment="+selected?.id}>Submit this assessment for review ↗</Link></div>
     </Panel>}
   </Page>;
 }
@@ -290,7 +239,7 @@ export function Planning({enterprise}:{enterprise:number}) {
     <div className="plat-split"><Panel title="New stress scenario">
     {observation.data&&<div className="plat-source"><b>{observation.data.title} · {period}</b><p>{observation.data.value.toFixed(2)}%. Annual national observation.</p>
       <a href={observation.data.source_url} target="_blank" rel="noreferrer">Open official observation ↗</a>
-      <label><input type="checkbox" checked={useObservation} onChange={e=>setObservation(e.target.checked)}/>Use this value as an illustrative expense shock</label>
+      <Checkbox label="Use this value as an illustrative expense shock" checked={useObservation} onChange={e=>setObservation(e.target.checked)}/>
     </div>}<Editor key={String(useObservation)} fields={[txt("name","Scenario name"),number("amount","Loan amount (₹)",50000),
       number("annual_rate","Annual interest (%)",12),{...number("months","Months",24),step:1},number("monthly_income","Monthly income (₹)",25000),
       number("monthly_expense","Monthly expense (₹)",15000),{name:"revenue_shock",label:"Revenue change (−0.2 = −20%)",type:"number",min:-1,max:1,initial:-0.2},
@@ -299,12 +248,12 @@ export function Planning({enterprise}:{enterprise:number}) {
       button="Calculate and save" submit={async v=>{S(await call("/enterprises/"+enterprise+"/simulations","POST",{...v,observation_period:useObservation?period:null}));results.reload();}}/></Panel>
       <Panel title="Saved scenarios"><Status error={results.error}/><Records rows={results.data||[]} columns={["name","created_at"]} onSelect={S}/></Panel></div>
     {answer&&<Panel title={String(active?.name)}>
-      <button onClick={()=>exportRows("creditsetu-amortisation",answer.schedule,["month","payment","principal","interest","balance"])}>Export payment schedule</button>
+      <Button variant="secondary" onClick={()=>exportRows("creditsetu-amortisation",answer.schedule,["month","payment","principal","interest","balance"])}>Export payment schedule</Button>
       <p>{(active?.configuration as {observation_period?:string}|undefined)?.observation_period&&"Expense scenario referenced an official annual inflation observation."}</p><ul className="plat-statlist"><li>Monthly payment <b>{money(answer.monthly_payment)}</b></li>
       <li>Total interest <b>{money(answer.total_interest)}</b></li><li>Cash after payment <b>{money(answer.base_cash_after_payment)}</b></li>
       <li>Stressed cash after payment <b>{money(answer.stressed_cash_after_payment)}</b></li></ul>
       <div className="plat-chart"><ResponsiveContainer><LineChart data={answer.schedule}><XAxis dataKey="month"/><YAxis/><Tooltip formatter={v=>money(v)}/>
-        <CartesianGrid vertical={false}/><Line dataKey="balance" type="monotone" stroke={pal.accent} dot={false}/></LineChart></ResponsiveContainer></div></Panel>}
+        <CartesianGrid vertical={false}/><Line dataKey="balance" type="monotone" stroke={pal.chart.indigo} dot={false}/></LineChart></ResponsiveContainer></div></Panel>}
   </Page>;
 }
 

@@ -155,7 +155,7 @@ export const ROLE_NAV: Record<Role, NavGroup[]> = {
           description: "Model card, experiments A–E, real-data checks, claims and known limits.",
         },
         {
-          to: "/research/model-lab",
+          to: "/model-lab",
           label: "XGBoost Model Lab",
           Icon: BrainCircuit,
           description: "Inspect decision trees, raw margin accumulation and calibration.",

@@ -10,11 +10,25 @@ export interface TabsProps {
   items: TabItem[];
   label: string;
   defaultId?: string;
+  /** Controlled mode: the selected tab id (with `onChange`). */
+  value?: string;
+  onChange?: (id: string) => void;
 }
 
-export function Tabs({ items, label, defaultId }: TabsProps) {
+/** Tab ids may be display names ("Latest updates", "Grievances & Policies"): DOM ids and
+ *  aria-controls references must not contain spaces, so they are slugged. */
+function slug(id: string): string {
+  return id.replace(/[^A-Za-z0-9_-]+/g, "-");
+}
+
+export function Tabs({ items, label, defaultId, value, onChange }: TabsProps) {
   const base = useId();
-  const [active, setActive] = useState(defaultId ?? items[0]?.id);
+  const [internal, setInternal] = useState(defaultId ?? items[0]?.id);
+  const active = value ?? internal;
+  const setActive = (id: string) => {
+    if (value === undefined) setInternal(id);
+    onChange?.(id);
+  };
   const buttons = useRef<Array<HTMLButtonElement | null>>([]);
 
   if (items.length === 0) return null;
@@ -57,12 +71,12 @@ export function Tabs({ items, label, defaultId }: TabsProps) {
               ref={(node) => {
                 buttons.current[index] = node;
               }}
-              id={`${base}-tab-${item.id}`}
+              id={`${base}-tab-${slug(item.id)}`}
               className="cs-tab"
               type="button"
               role="tab"
               aria-selected={selected}
-              aria-controls={`${base}-panel-${item.id}`}
+              aria-controls={`${base}-panel-${slug(item.id)}`}
               tabIndex={selected ? 0 : -1}
               onClick={() => setActive(item.id)}
             >
@@ -73,9 +87,9 @@ export function Tabs({ items, label, defaultId }: TabsProps) {
       </div>
       <div
         className="cs-tabs__panel"
-        id={`${base}-panel-${items[activeIndex].id}`}
+        id={`${base}-panel-${slug(items[activeIndex].id)}`}
         role="tabpanel"
-        aria-labelledby={`${base}-tab-${items[activeIndex].id}`}
+        aria-labelledby={`${base}-tab-${slug(items[activeIndex].id)}`}
         tabIndex={0}
       >
         {items[activeIndex].content}

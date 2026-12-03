@@ -554,8 +554,9 @@ describe("A3 Credit Assistant", () => {
       </MemoryRouter>,
     );
 
-    expect(screen.getByRole("button", { name: /^Regulatory chat$/i })).toHaveAttribute("aria-pressed", "true");
-    fireEvent.click(screen.getByRole("button", { name: /^Application assistant$/i }));
+    // Ask Setu: the page opens in "Rules" mode; "My result" is the application assistant.
+    expect(screen.getByRole("tab", { name: /^Rules$/i })).toHaveAttribute("aria-selected", "true");
+    fireEvent.click(screen.getByRole("tab", { name: /^My result$/i }));
     await waitFor(() => expect(container.querySelector(".cs-copilot-page .cs-copilot--workspace")).toBeInTheDocument());
     expect(screen.getByText("gemini-2.5-flash")).toBeInTheDocument();
 

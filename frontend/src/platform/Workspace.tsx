@@ -9,6 +9,8 @@ import { usePlatformAccess } from "./Access";
 import { call, Editor, EnterpriseCombobox, Page, Panel, Status, useResource } from "./client";
 import type { Enterprise } from "./client";
 import { canOpenPlatform, platformRoute } from "./navigation";
+import { navSimplified } from "../navModel";
+import { RouteTabs } from "../components/ui";
 import "./platform.css";
 
 const Dashboard = lazy(() => import("./Finance").then(m => ({ default: m.Dashboard })));
@@ -27,7 +29,6 @@ const Governance = lazy(() => import("./Lifecycle").then(m => ({ default: m.Gove
 const Workflow = lazy(() => import("./Workflow"));
 const Observatory = lazy(() => import("./Observatory"));
 const Geography = lazy(() => import("./Geography"));
-const Published = lazy(() => import("./Published"));
 const ModelLab = lazy(() => import("./ModelLab"));
 const Admin = lazy(() => import("./Admin"));
 const Newsroom = lazy(() => import("./Newsroom"));
@@ -56,7 +57,7 @@ function WorkspaceContent({ path, officerAudit }: { path: string; officerAudit?:
   const identity = usePlatformAccess();
   const user = identity?.data;
   const { session } = useAuth();
-  const [params, setParams] = useSearchParams();
+  const [params] = useSearchParams();
   const grievances = params.get("tab") === "grievances";
   const canSelect = Boolean(user && session?.role !== "researcher");
   const enterprises = useResource<Enterprise[]>(canSelect ? "/enterprises" : null);
@@ -109,15 +110,11 @@ function WorkspaceContent({ path, officerAudit }: { path: string; officerAudit?:
     case "/financing": content = <Financing enterprise={enterprise?.id} />; break;
     case "/regulatory": content = <Regulatory />; break;
     case "/officer/settings": content = user?.role === "admin" ? withCompany(e => <Governance enterprise={e.id} user={user} section="staff" />) : null; break;
-    case "/officer/audit": content = <><div className="plat-segments" role="group" aria-label="Governance sections">
-      <button type="button" aria-pressed={!grievances} onClick={() => setParams({})}>Audit</button>
-      <button type="button" aria-pressed={grievances} onClick={() => setParams({tab:"grievances"})}>Grievances &amp; policies</button>
-    </div>{grievances ? <>{enterprise && <EnterpriseCombobox enterprises={companies} value={enterprise.id} onChange={select} />}{withCompany(e => <Governance enterprise={e.id} user={user!} section="grievances" />)}</> : officerAudit}</>; break;
+    case "/officer/audit": content = <>{!navSimplified() && <RouteTabs label="Governance sections" tabs={[
+      { to: "/officer/audit", label: "Audit" }, { to: "/officer/audit?tab=grievances", label: "Grievances & policies" }]} />}{grievances ? <>{enterprise && <EnterpriseCombobox enterprises={companies} value={enterprise.id} onChange={select} />}{withCompany(e => <Governance enterprise={e.id} user={user!} section="grievances" />)}</> : officerAudit}</>; break;
     case "/governance": content = withCompany(e => <Governance enterprise={e.id} user={user!} />); break;
     case "/admin": content = <Admin />; break;
-    case "/research/published": content = <Published fairness={false} />; break;
-    case "/fairness": content = <Published fairness />; break;
-    case "/research/model-lab": content = <ModelLab />; break;
+    case "/research/model-lab": case "/model-lab": content = <ModelLab />; break;
   }
   const spoken = ({"/registry":"registry", "/registry/new":"registry", "/portfolio":"portfolio", "/economy":"news"} as Record<string,string>)[path];
   return <div className="plat-shell">

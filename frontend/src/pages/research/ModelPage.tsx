@@ -1,6 +1,6 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { api, num, pct, type CI, type ComprehensionSummary, type ModelCard } from "../../api";
-import { Button, Card, EmptyState, Skeleton } from "../../components/ui";
+import { Button, Card, DataTable, EmptyState, Skeleton } from "../../components/ui";
 import { DriftTimeline } from "../../components/research/DriftTimeline";
 import { ReliabilityScrubber } from "../../components/research/ReliabilityScrubber";
 import { driftQuarters, reliabilityBins } from "../../lib/research";
@@ -149,48 +149,24 @@ function ModelCardSection({ card, technical }: { card: ModelCard; technical: boo
   return (
     <Section title="Model card" sub={card.model_version}>
       {technical ? (
-        <div className="cs-table-wrap">
-          <table className="cs-table">
-            <tbody>
-              <tr>
-                <th scope="row">Version</th>
-                <td className="cs-mono">{card.model_version}</td>
-              </tr>
-              <tr>
-                <th scope="row">Trained</th>
-                <td>{new Date(card.trained_at).toLocaleString()}</td>
-              </tr>
-              <tr>
-                <th scope="row">Family / calibration</th>
-                <td>
-                  {card.model.family} · {card.model.calibration}
-                </td>
-              </tr>
-              <tr>
-                <th scope="row">Decision rule</th>
-                <td>{card.decision_policy.rule}</td>
-              </tr>
-              <tr>
-                <th scope="row">Threshold derivation</th>
-                <td>{card.decision_policy.derivation}</td>
-              </tr>
-              <tr>
-                <th scope="row">Hyperparameters</th>
-                <td className="cs-mono">{JSON.stringify(card.model.hyperparameters)}</td>
-              </tr>
-              <tr>
-                <th scope="row">Tuning</th>
-                <td>{card.model.tuning}</td>
-              </tr>
-              <tr>
-                <th scope="row">Test period</th>
-                <td className="cs-mono">
-                  {m.test_period[0]} → {m.test_period[1]} · n = {m.n_test.toLocaleString()}
-                </td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
+        <DataTable
+          caption="Model card"
+          columns={[
+            { id: "field", rowHeader: true, header: "Field", cell: (row: { key: string; label: string; value: ReactNode }) => <strong>{row.label}</strong> },
+            { id: "value", header: "Value", cell: (row: { key: string; label: string; value: ReactNode }) => row.value },
+          ]}
+          getRowId={(row) => row.key}
+          rows={[
+            { key: "version", label: "Version", value: <span className="cs-mono">{card.model_version}</span> },
+            { key: "trained", label: "Trained", value: new Date(card.trained_at).toLocaleString() },
+            { key: "family", label: "Family / calibration", value: `${card.model.family} · ${card.model.calibration}` },
+            { key: "rule", label: "Decision rule", value: card.decision_policy.rule },
+            { key: "derivation", label: "Threshold derivation", value: card.decision_policy.derivation },
+            { key: "hyper", label: "Hyperparameters", value: <span className="cs-mono">{JSON.stringify(card.model.hyperparameters)}</span> },
+            { key: "tuning", label: "Tuning", value: card.model.tuning },
+            { key: "test", label: "Test period", value: <span className="cs-mono">{m.test_period[0]} → {m.test_period[1]} · n = {m.n_test.toLocaleString()}</span> },
+          ]}
+        />
       ) : (
         <>
           <div className="cs-health">
@@ -257,32 +233,22 @@ function ComprehensionPanel() {
       {report.total_responses === 0 ? (
         <p className="cs-caption">No teach-back comprehension responses recorded yet.</p>
       ) : (
-        <div className="cs-table-wrap">
+        <div className="cs-stack">
           <p className="cs-caption">
             {report.total_responses} anonymised responses · overall {pct(report.both_correct_rate)} answered both questions accurately.
           </p>
-          <table className="cs-table">
-            <thead>
-              <tr>
-                <th scope="col">Language</th>
-                <th scope="col" className="cs-table__num">Responses</th>
-                <th scope="col" className="cs-table__num">Decision understood (Q1)</th>
-                <th scope="col" className="cs-table__num">No guarantee understood (Q2)</th>
-                <th scope="col" className="cs-table__num">Both correct</th>
-              </tr>
-            </thead>
-            <tbody>
-              {report.by_language.map((row) => (
-                <tr key={row.language}>
-                  <th scope="row">{row.language}</th>
-                  <td className="cs-table__num">{row.total}</td>
-                  <td className="cs-table__num">{pct(row.q1_accuracy)}</td>
-                  <td className="cs-table__num">{pct(row.q2_accuracy)}</td>
-                  <td className="cs-table__num">{pct(row.both_correct_rate)}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+          <DataTable
+            caption="Teach-back comprehension by language"
+            columns={[
+              { id: "lang", rowHeader: true, header: "Language", cell: (row) => <strong>{row.language}</strong> },
+              { id: "n", header: "Responses", align: "right", cell: (row) => row.total },
+              { id: "q1", header: "Decision understood (Q1)", align: "right", cell: (row) => pct(row.q1_accuracy) },
+              { id: "q2", header: "No guarantee understood (Q2)", align: "right", cell: (row) => pct(row.q2_accuracy) },
+              { id: "both", header: "Both correct", align: "right", cell: (row) => pct(row.both_correct_rate) },
+            ]}
+            rows={report.by_language}
+            getRowId={(row) => row.language}
+          />
         </div>
       )}
     </Section>

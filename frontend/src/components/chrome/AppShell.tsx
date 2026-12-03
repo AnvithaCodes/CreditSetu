@@ -9,7 +9,6 @@ import {
   Check,
   ChevronDown,
   Languages,
-  MessageCircle,
   Newspaper,
   LayoutDashboard,
   LogOut,
@@ -44,6 +43,9 @@ import { AuroraBackdrop } from "../../brand/AuroraBackdrop";
 import { caseLabel } from "../../lib/ids";
 import { platformNav } from "../../platform/navigation";
 import { usePlatformAccess } from "../../platform/Access";
+import { navEntries, navSimplified, type NavEntry } from "../../navModel";
+import { HubTabs, NavMenu, SimpleSidebarNav } from "./SimpleNav";
+import { AskSetu } from "./AskSetu";
 
 type Density = "comfortable" | "compact";
 type TextSize = "a" | "a-plus" | "a-plus-plus";
@@ -186,11 +188,29 @@ function useApplicantNav(): NavGroup[] {
   }));
 }
 
+/** Simplified applicant entries with translated labels ("My business" only when signed in). */
+function useApplicantEntries(signedIn: boolean): NavEntry[] {
+  const { t } = useTranslation();
+  const tabLabel: Record<string, string> = {
+    "/registry": t("platformNav.registry"),
+    "/portfolio": t("platformNav.portfolio"),
+    "/economy": t("platformNav.news"),
+  };
+  return navEntries("applicant")
+    .filter((entry) => signedIn || !entry.menu)
+    .map((entry) => ({
+      ...entry,
+      label: entry.menu
+        ? t("appNav.business", { defaultValue: entry.label })
+        : t(`appNav.${entry.to.replace(/^\//, "")}`, { defaultValue: entry.label }),
+      tabs: entry.tabs.map((tab) => ({ ...tab, label: tabLabel[tab.to] ?? tab.label })),
+    }));
+}
+
 function ApplicantChrome({ prefs }: { prefs: Preferences }) {
   const { t } = useTranslation();
   const [navOpen, setNavOpen] = useState(false);
   const location = useLocation();
-  const navigate = useNavigate();
   const { theme } = useTheme();
   const logoVariant = theme === "night" ? "dark" : "light";
   const applicationGroups = useApplicantNav();
@@ -206,11 +226,20 @@ function ApplicantChrome({ prefs }: { prefs: Preferences }) {
       return extra ? [item, {...extra,label:t(extra.to === "/registry" ? "platformNav.registry" : "platformNav.portfolio")}] : [item];
     }),
   }));
-  const groups = [...primary, ...additional.map(group => ({
+  const classicGroups = [...primary, ...additional.map(group => ({
     ...group,
     items: group.items.filter(item => !["/registry", "/portfolio", "/economy", "/regulatory"].includes(item.to)),
   })).filter(group => group.items.length)];
-  const items = primary.flatMap(group => group.items);
+  // Simplified navigation: the five applicant pages, plus "My business" (registry, loans and
+  // repayments, newsroom) as one menu. The classic set stays behind ?nav=classic.
+  const simple = navSimplified();
+  const simpleEntries = useApplicantEntries(Boolean(session));
+  const menuEntry = simpleEntries.find(entry => entry.menu);
+  const appGroup = applicationGroups[0];
+  const items = simple ? appGroup.items : primary.flatMap(group => group.items);
+  const groups: NavGroup[] = simple
+    ? [appGroup, ...(menuEntry ? [{ label: menuEntry.label, items: menuEntry.tabs.map(tab => ({ to: tab.to, label: tab.label, Icon: menuEntry.Icon, description: "" })) }] : [])]
+    : classicGroups;
 
   useEffect(() => {
     setNavOpen(false);
@@ -249,7 +278,8 @@ function ApplicantChrome({ prefs }: { prefs: Preferences }) {
         </nav>
 
         <div className="cs-topbar__actions">
-          {session && <Link className="cs-btn cs-btn--secondary cs-applicant-tool" to="/economy" aria-label={t("platformNav.news")} title={t("platformNav.news")}>
+          {simple && menuEntry ? <NavMenu entry={menuEntry} label={menuEntry.label} /> : null}
+          {session && !simple && <Link className="cs-btn cs-btn--secondary cs-applicant-tool" to="/economy" aria-label={t("platformNav.news")} title={t("platformNav.news")}>
             <Newspaper size={18} aria-hidden="true" /><span className="cs-shell__label">{t("platformNav.news")}</span>
           </Link>}
           <LanguageMenu />
@@ -272,26 +302,13 @@ function ApplicantChrome({ prefs }: { prefs: Preferences }) {
       </SyntheticStrip>
 
       <main className="cs-app__main" id="main" tabIndex={-1}>
-        <PageTransition />
+        <div className="cs-page-frame">
+          {simple ? <HubTabs entries={simpleEntries} /> : null}
+          <PageTransition />
+        </div>
       </main>
 
-      {session && location.pathname !== "/help" && location.pathname !== "/copilot" ? (
-        <button
-          type="button"
-          className="cs-applicant-chat"
-          aria-label={t("platformNav.chat")}
-          onClick={() =>
-            navigate("/copilot", {
-              state: { from: `${location.pathname}${location.search}${location.hash}` },
-            })
-          }
-        >
-          <span className="cs-applicant-chat__icon" aria-hidden="true">
-            <MessageCircle size={23} />
-          </span>
-          <span>{t("platformNav.chat")}</span>
-        </button>
-      ) : null}
+      {session ? <AskSetu role="applicant" /> : null}
       <NavDrawer
         open={navOpen}
         onClose={() => setNavOpen(false)}
@@ -334,9 +351,19 @@ function WorkspaceChrome({ role, prefs }: { role: Role; prefs: Preferences }) {
   const platformIdentity = usePlatformAccess();
   const extraGroups = platformNav(role, platformIdentity?.data?.role);
   const groups = role === "officer" ? officerNavigation(extraGroups) : [...ROLE_NAV[role], ...extraGroups];
+  const simple = navSimplified();
+  const entries = navEntries(role, platformIdentity?.data?.role);
+  // The command palette lists every page: each entry, and each tab of each hub.
+  const pages = simple
+    ? entries.flatMap((entry) =>
+        entry.tabs.length
+          ? entry.tabs.map((tab) => ({ to: tab.to, label: `${entry.label}: ${tab.label}` }))
+          : [{ to: entry.to, label: entry.label }],
+      )
+    : [...flatNav(role), ...extraGroups.flatMap((group) => group.items)];
 
   const commands: CommandItem[] = [
-    ...[...flatNav(role), ...extraGroups.flatMap((group) => group.items)].map((item) => ({
+    ...pages.map((item) => ({
       id: item.to,
       label: item.label,
       hint: ROLE_LABEL[role],
@@ -404,7 +431,7 @@ function WorkspaceChrome({ role, prefs }: { role: Role; prefs: Preferences }) {
   return (
     <div className="cs-workspace">
       <aside className="cs-sidebar" aria-label={`${ROLE_LABEL[role]} navigation`}>
-        <NavGroups groups={groups} />
+        {simple ? <SimpleSidebarNav entries={entries} /> : <NavGroups groups={groups} />}
       </aside>
 
       <div className="cs-workspace__col">
@@ -446,16 +473,26 @@ function WorkspaceChrome({ role, prefs }: { role: Role; prefs: Preferences }) {
         </SyntheticStrip>
 
         <main className="cs-app__main cs-workspace__main" id="main" tabIndex={-1}>
-          <PageTransition />
+          <div className="cs-page-frame">
+            {simple ? <HubTabs entries={entries} /> : null}
+            <PageTransition />
+          </div>
         </main>
       </div>
 
-      <NavDrawer
-        open={drawerOpen}
-        onClose={() => setDrawerOpen(false)}
-        title={`${ROLE_LABEL[role]} menu`}
-        groups={groups}
-      />
+      {simple ? (
+        <Drawer open={drawerOpen} onClose={() => setDrawerOpen(false)} title={`${ROLE_LABEL[role]} menu`}>
+          <SimpleSidebarNav entries={entries} variant="drawer" onNavigate={() => setDrawerOpen(false)} />
+        </Drawer>
+      ) : (
+        <NavDrawer
+          open={drawerOpen}
+          onClose={() => setDrawerOpen(false)}
+          title={`${ROLE_LABEL[role]} menu`}
+          groups={groups}
+        />
+      )}
+      <AskSetu role={role} />
     </div>
   );
 }

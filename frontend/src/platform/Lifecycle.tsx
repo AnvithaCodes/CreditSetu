@@ -1,7 +1,8 @@
 import { useSearchParams } from "react-router-dom";
 import { useMemo, useState } from "react";
 import { Bar, BarChart, CartesianGrid, Cell, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
-import { call, Editor, money, Page, Panel, Records, Status, today, useResource } from "./client";
+import { call, Editor, money, Page, Panel, Records, Status, today, useResource, GridTable } from "./client";
+import { Checkbox, Input, Select, Tabs } from "../components/ui";
 import type { Enterprise, Row, User } from "./client";
 import { useThemePalette } from "./themePalette";
 
@@ -69,9 +70,10 @@ export function Cohorts({enterprises}:{enterprises:Enterprise[]}) {
   const stats = useMemo(() => group.data?.members?.length ? computeCohortStats(group.data.members, metric) : null, [group.data, metric]);
   return <Page title="Cohort intelligence" description="Compare enterprises you can access. Use a fixed member list or a filter that updates when the registry changes.">
     <div className="plat-split"><Panel title="Define a cohort">
-      <label>Cohort type<select value={fixed?"fixed":"dynamic"} onChange={e=>F(e.target.value==="fixed")}><option value="dynamic">Dynamic filter</option><option value="fixed">Fixed membership</option></select></label>
-      {fixed&&<div className="plat-tools">{enterprises.map(e=><label key={e.id}><input type="checkbox" checked={members.includes(e.id)}
-        onChange={event=>M(event.target.checked?[...members,e.id]:members.filter(id=>id!==e.id))}/>{e.name}</label>)}</div>}
+      <Select label="Cohort type" value={fixed?"fixed":"dynamic"} onChange={e=>F(e.target.value==="fixed")}
+        options={[{value:"dynamic",label:"Dynamic filter"},{value:"fixed",label:"Fixed membership"}]}/>
+      {fixed&&<fieldset className="plat-checklist"><legend>Members</legend>{enterprises.map(e=><Checkbox key={e.id} label={e.name} checked={members.includes(e.id)}
+        onChange={event=>M(event.target.checked?[...members,e.id]:members.filter(id=>id!==e.id))}/>)}</fieldset>}
       <Editor key={String(fixed)} fields={[field("name","Cohort name"),...(!fixed?[field("sector","Sector",true),field("district","District",true)]:[])]}
         button="Save cohort" submit={async v=>{const r=await call<Row>("/cohorts","POST",{...v,...(fixed?{enterprise_ids:members}:{})});S(r.id);list.reload();}}/>
     </Panel><Panel title="Saved cohort definitions"><Status error={list.error} busy={list.busy}/>
@@ -88,13 +90,8 @@ export function Cohorts({enterprises}:{enterprises:Enterprise[]}) {
         <>
           <div className="plat-tools" style={{ marginTop: 14, justifyContent: "space-between", alignItems: "center" }}>
             <h3 style={{ margin: 0 }}>Statistical inference &amp; peer benchmarking ({METRIC_LABEL[metric]}, n = {stats.n})</h3>
-            <label>Analyze metric
-              <select value={metric} onChange={e => setMetric(e.target.value as CohortMetric)}>
-                {(Object.keys(METRIC_LABEL) as CohortMetric[]).map(k => (
-                  <option key={k} value={k}>{METRIC_LABEL[k]}</option>
-                ))}
-              </select>
-            </label>
+            <Select label="Analyse metric" value={metric} onChange={e => setMetric(e.target.value as CohortMetric)}
+              options={(Object.keys(METRIC_LABEL) as CohortMetric[]).map(k => ({ value: k, label: METRIC_LABEL[k] }))} />
           </div>
           {stats.n < 5 && (
             <p className="plat-muted plat-warn">Small-cohort warning (n = {stats.n}): dispersion estimates are illustrative only.</p>
@@ -115,11 +112,11 @@ export function Cohorts({enterprises}:{enterprises:Enterprise[]}) {
                 const row=event?.activePayload?.[0]?.payload as Row|undefined;if(row)setMember(row.id);
               }}><CartesianGrid vertical={false}/><XAxis dataKey="shortName" tick={{ fontSize: 10 }}/><YAxis domain={[-2.5, 2.5]}/><Tooltip formatter={(v: number) => `Z = ${v.toFixed(2)}`} />
                 <ReferenceLine y={0} stroke={pal.borderStrong} />
-                <ReferenceLine y={1} stroke={pal.approve} strokeDasharray="3 3" />
-                <ReferenceLine y={-1} stroke={pal.reject} strokeDasharray="3 3" />
+                <ReferenceLine y={1} stroke={pal.chart.success} strokeDasharray="3 3" />
+                <ReferenceLine y={-1} stroke={pal.chart.saffron} strokeDasharray="3 3" />
                 <Bar dataKey="z" name="Z-score" isAnimationActive={false}>
                   {stats.rows.map(r => (
-                    <Cell key={r.id} fill={r.z >= 1 ? pal.approve : r.z <= -1 ? pal.reject : pal.cyan} />
+                    <Cell key={r.id} fill={r.z >= 1 ? pal.chart.success : r.z <= -1 ? pal.chart.saffron : pal.chart.cyan} />
                   ))}
                 </Bar>
               </BarChart></ResponsiveContainer></div>
@@ -130,34 +127,23 @@ export function Cohorts({enterprises}:{enterprises:Enterprise[]}) {
                 const row=event?.activePayload?.[0]?.payload as Row|undefined;if(row)setMember(row.id);
               }}><CartesianGrid vertical={false}/><XAxis dataKey="shortName" tick={{ fontSize: 10 }}/><YAxis unit="%"/><Tooltip formatter={(v: number) => `${v}%`} />
                 <ReferenceLine y={0} stroke={pal.borderStrong} />
-                <Bar dataKey="margin" name="Operating margin %" fill={pal.accent} isAnimationActive={false} radius={[4,4,0,0]} />
+                <Bar dataKey="margin" name="Operating margin %" fill={pal.chart.indigo} isAnimationActive={false} radius={[4,4,0,0]} />
               </BarChart></ResponsiveContainer></div>
             </div>
           </div>
 
-          <div className="plat-table" style={{ marginTop: 10 }}>
-            <table aria-label="Cohort Z-score inferences">
-              <thead><tr><th>Enterprise</th><th>{METRIC_LABEL[metric]}</th><th>Z-score</th><th>Operating margin</th><th>Inference</th></tr></thead>
-              <tbody>
-                {stats.rows.map(r => (
-                  <tr key={r.id}>
-                    <td><strong>{r.name}</strong></td>
-                    <td>{money(r.value)}</td>
-                    <td><strong>{r.z >= 0 ? "+" : ""}{r.z.toFixed(2)}</strong></td>
-                    <td>{r.margin}%</td>
-                    <td><span className="plat-pill">{r.status}</span></td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+          <GridTable caption="Cohort Z-score inferences" headers={["Enterprise", METRIC_LABEL[metric], "Z-score", "Operating margin", "Inference"]} numeric={[1,2,3]} literal={[0]}
+            rows={stats.rows.map(r => ({ key: r.id, cells: [
+              <strong key="n">{r.name}</strong>, money(r.value), <strong key="z">{r.z >= 0 ? "+" : ""}{r.z.toFixed(2)}</strong>,
+              `${r.margin}%`, <span key="s" className="plat-pill">{r.status}</span>,
+            ] }))} />
         </>
       )}
 
       {!!group.data.members.length&&<div style={{ marginTop: 14 }}><h4>Income vs Expense</h4><div className="plat-chart"><ResponsiveContainer><BarChart data={group.data.members} onClick={event=>{
         const row=event?.activePayload?.[0]?.payload as Row|undefined;if(row)setMember(row.id);
       }}><CartesianGrid vertical={false}/><XAxis dataKey="name"/><YAxis/><Tooltip formatter={value=>money(value)}/>
-        <Bar dataKey="income" fill={pal.approve} isAnimationActive={false}/><Bar dataKey="expense" fill={pal.refer} isAnimationActive={false}/>
+        <Bar dataKey="income" fill={pal.chart.success} isAnimationActive={false}/><Bar dataKey="expense" fill={pal.chart.saffron} isAnimationActive={false}/>
       </BarChart></ResponsiveContainer></div></div>}
       {member&&<p>Chart selection: {String(group.data.members.find(row=>row.id===member)?.name||"record")}</p>}
     </Panel>}
@@ -185,13 +171,13 @@ export function Portfolio({enterprise, readOnly=false}:{enterprise:number; readO
   const refresh=()=>{loans.reload();repayments.reload();portfolio.reload();};
   const repaymentRecords=<Records rows={repayments.data||[]} columns={["loan_id","paid_on","amount","reference"]}/>;
   return <Page title="Portfolio and repayments" description="Track scheduled and recorded payments for registered loan accounts.">
-    <Panel title="Servicing position"><label>As of<input type="date" value={asOf} onChange={e=>D(e.target.value||today())}/></label>
+    <Panel title="Servicing position"><div className="plat-fields"><Input label="As of" type="date" value={asOf} onChange={e=>D(e.target.value||today())}/></div>
       <Status error={portfolio.error} busy={portfolio.busy}/>
       {portfolio.data&&<><ul className="plat-statlist"><li>Principal recorded <b>{money(portfolio.data.principal_recorded)}</b></li>
         <li>Repayments recorded <b>{money(portfolio.data.repayments_recorded)}</b></li><li>Scheduled arrears <b>{money(portfolio.data.overdue_scheduled_amount)}</b></li></ul>
         {!!portfolio.data.accounts.length&&<div className="plat-chart"><ResponsiveContainer><BarChart data={portfolio.data.accounts}>
           <CartesianGrid vertical={false}/><XAxis dataKey="name"/><YAxis/><Tooltip formatter={v=>money(v)}/>
-          <Bar dataKey="paid" fill={pal.approve}/><Bar dataKey="overdue" fill={pal.reject}/>
+          <Bar dataKey="paid" fill={pal.chart.success}/><Bar dataKey="overdue" fill={pal.chart.saffron}/>
         </BarChart></ResponsiveContainer></div>}
         <Records rows={portfolio.data.accounts} columns={["name","principal","paid","scheduled_remaining","overdue"]}/></>}
     </Panel>
@@ -275,11 +261,8 @@ export function Governance({enterprise,user,section}:{enterprise:number;user:Use
     : ["Grievances & Policies", "Audit timeline"];
 
   return <Page title={section === "staff" ? "Staff & access" : section === "grievances" ? "Grievances & policies" : "Governance and audit"} description={section === "staff" ? "Manage staff accounts and enterprise access." : "Review requests, policy versions and consent history."}>
-    {!section && <div className="plat-segments" role="tablist" aria-label="Governance sections">
-      {tabs.map(t => (
-        <button key={t} type="button" className={tab === t ? "selected" : ""} onClick={() => setTab(t)}>{t}</button>
-      ))}
-    </div>}
+    {(() => {
+      const body = <>
 
     {tab === "Grievances & Policies" && (
       <div className="plat-split"><Panel title="Requests for review">
@@ -317,5 +300,9 @@ export function Governance({enterprise,user,section}:{enterprise:number;user:Use
             if (String(row.object_type).toLowerCase().includes("grievance")) setParams({tab:"grievances",request:String(row.object_id)});
           } : undefined}/></Panel>
     )}
+      </>;
+      return section ? body : <Tabs label="Governance sections" value={tab} onChange={id => setTab(id as typeof localTab)}
+        items={tabs.map(t => ({ id: t, label: t, content: t === tab ? body : null }))}/>;
+    })()}
   </Page>;
 }

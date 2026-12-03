@@ -1,3 +1,4 @@
+import { Input } from "../components/ui";
 import { ReactNode, useEffect, useState } from "react";
 import {
   Contribution, Decision, DECISION_TEXT, FeatureInfo, Features, FEATURE_KEYS, formatFeature, pct, Recourse, Thresholds,
@@ -133,28 +134,25 @@ export function FeatureForm({
   const info = (k: string) => catalog.find((c) => c.feature === k)!;
   const keys = [...FEATURE_KEYS, "age"] as const;
   return (
-    <div>
+    <div className="plat-fields">
       {keys.map((k) => {
         const f = info(k);
         if (!f) return null;
         const step = f.max - f.min > 1000 ? 500 : f.max - f.min > 20 ? 1 : 0.01;
         return (
-          <div className="field" key={k}>
-            <label htmlFor={k}>
-              <span>{f.label}</span>
-              <span className="unit">{f.unit}</span>
-            </label>
-            <input
-              id={k} type="number" min={f.min} max={f.max} step={step}
-              value={value[k as keyof Features] ?? ""}
-              onChange={(e) => onChange({ ...value, [k]: e.target.value === "" ? (k === "age" ? null : NaN) : Number(e.target.value) })}
-            />
-            <span className="hint">
+          <Input
+            key={k}
+            id={k}
+            label={<>{f.label} <span className="unit">{f.unit}</span></>}
+            type="number" min={f.min} max={f.max} step={step}
+            value={value[k as keyof Features] ?? ""}
+            onChange={(e) => onChange({ ...value, [k]: e.target.value === "" ? (k === "age" ? null : NaN) : Number(e.target.value) })}
+            hint={<>
               {f.min.toLocaleString("en-IN")} – {f.max.toLocaleString("en-IN")}
               {!f.actionable && " · immutable"}
               {k === "age" && " · context only, not used by the model"}
-            </span>
-          </div>
+            </>}
+          />
         );
       })}
     </div>

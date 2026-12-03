@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis, CartesianGrid } from "recharts";
-import { call, Editor, Page, Panel, pretty, Status, useResource } from "./client";
+import { call, Editor, Page, Panel, pretty, Status, useResource, GridTable } from "./client";
+import { Button, Select, Tabs } from "../components/ui";
 import { useThemePalette } from "./themePalette";
 import type { User } from "./client";
 
@@ -36,20 +37,19 @@ function Explorer({datasets}:{datasets:Dataset[]}) {
   return <Panel title="World Bank indicator explorer">
     {dataset ? <>
       <div className="plat-tools">
-        <label>Series<select value={dataset.id} onChange={e=>{setSeries(e.target.value);setYear("");setFrom("");setTo("");}}>
-          {datasets.map(row=><option key={row.id} value={row.id}>{row.title}</option>)}
-        </select></label>
-        <label>From year<select value={from} onChange={e=>setFrom(e.target.value)}><option value="">Earliest</option>
-          {dataset.points.map(p=><option key={p.period}>{p.period}</option>)}</select></label>
-        <label>Through year<select value={to} onChange={e=>setTo(e.target.value)}><option value="">Latest</option>
-          {dataset.points.map(p=><option key={p.period}>{p.period}</option>)}</select></label>
+        <Select label="Series" value={dataset.id} onChange={e=>{setSeries(e.target.value);setYear("");setFrom("");setTo("");}}
+          options={datasets.map(row=>({value:row.id,label:row.title}))}/>
+        <Select label="From year" value={from} onChange={e=>setFrom(e.target.value)}
+          options={[{value:"",label:"Earliest"},...dataset.points.map(p=>({value:p.period,label:p.period}))]}/>
+        <Select label="Through year" value={to} onChange={e=>setTo(e.target.value)}
+          options={[{value:"",label:"Latest"},...dataset.points.map(p=>({value:p.period,label:p.period}))]}/>
       </div>
       <p className="plat-muted">Annual India observations. Select a chart year or open a row to inspect its source.</p>
       {points.length ? <div className="plat-chart"><ResponsiveContainer>
         <LineChart data={points} onClick={e=>{if(e?.activeLabel)setYear(String(e.activeLabel));}}>
           <CartesianGrid vertical={false} opacity={.3}/><XAxis dataKey="period"/><YAxis unit="%"/>
           <Tooltip formatter={(v:number)=>[fixed(v)+"%",dataset.title]}/>
-          <Line type="linear" dataKey="value" name={dataset.title} stroke={pal.accent} strokeWidth={2.5} dot={{r:3}}/>
+          <Line type="linear" dataKey="value" name={dataset.title} stroke={pal.chart.indigo} strokeWidth={2.5} dot={{r:3}}/>
         </LineChart>
       </ResponsiveContainer></div> : <p className="plat-empty">No values in this year range.</p>}
       {!!missing.length&&<p className="plat-muted">Missing years: {missing.join(", ")}. The chart connects available observations.</p>}
@@ -61,10 +61,10 @@ function Explorer({datasets}:{datasets:Dataset[]}) {
           {dataset.id==="FP.CPI.TOTL.ZG"&&<Link to={"/planning?observation="+dataset.id+"&period="+selected.period}>
             Review as a planning assumption ↗</Link>}</div>
       </div>}
-      <div className="plat-table" style={{maxHeight:300,overflow:"auto"}}><table><thead><tr><th>Observation year</th><th>Reported value</th></tr></thead>
-        <tbody>{[...points].reverse().map(point=><tr key={point.period}><td><button type="button" aria-pressed={selected?.period===point.period}
-          onClick={()=>setYear(point.period)}>{point.period}</button></td><td>{fixed(point.value)}%</td></tr>)}</tbody>
-      </table></div>
+      <GridTable caption={`${dataset.title}: observations`} headers={["Observation year","Reported value"]} numeric={[1]}
+        rows={[...points].reverse().map(point=>({key:point.period,highlight:selected?.period===point.period,cells:[
+          <Button key="y" size="sm" variant="ghost" aria-pressed={selected?.period===point.period} onClick={()=>setYear(point.period)}>{point.period}</Button>,
+          `${fixed(point.value)}%`]}))}/>
     </> : <p className="plat-empty">No World Bank snapshots have been saved.</p>}
   </Panel>;
 }
@@ -115,20 +115,18 @@ export default function Newsroom({ user }:{user?:User}) {
   }
 
   return <Page title="Economic newsroom" description="Follow official updates, study the annual indicators and inspect when each source was refreshed.">
-    <div className="plat-tools" role="group" aria-label="Newsroom pages">
-      {views.map(label=><button key={label} type="button" aria-pressed={view===label}
-        className={view===label?"plat-primary":""} onClick={()=>{setView(label);setError("");}}>{label}</button>)}
-    </div>
     <Status error={error}/>
+    <Tabs label="Newsroom pages" value={view} onChange={label=>{setView(label as typeof view);setError("");}}
+      items={views.map(label=>({id:label,label,content:label===view?<>
     {view==="Latest updates"&&<div className="plat-split">
       <Panel title={savedOnly?"Bookmarked notices":"RBI notifications"}>
         <div className="plat-tools">
-          <label>Topic<select value={topic} onChange={e=>setTopic(e.target.value)}>{topics.map(t=><option key={t} value={t}>{pretty(t)}</option>)}</select></label>
-          {hasWorkspace&&<button onClick={()=>{setSavedOnly(!savedOnly);setTopic("all");}}>{savedOnly?"Show all notices":"Show bookmarks"}</button>}
-          {text&&<button type="button" onClick={()=>setText("")}>Clear watchlist filter ({text})</button>}
-          {user?.role==="admin"&&<button disabled={saving||Boolean(activeJob)} className="plat-primary" onClick={()=>void action(async()=>{
+          <Select label="Topic" value={topic} onChange={e=>setTopic(e.target.value)} options={topics.map(t=>({value:t,label:pretty(t)}))}/>
+          {hasWorkspace&&<Button size="sm" variant="secondary" onClick={()=>{setSavedOnly(!savedOnly);setTopic("all");}}>{savedOnly?"Show all notices":"Show bookmarks"}</Button>}
+          {text&&<Button size="sm" variant="secondary" onClick={()=>setText("")}>Clear watchlist filter ({text})</Button>}
+          {user?.role==="admin"&&<Button size="sm" disabled={saving||Boolean(activeJob)} onClick={()=>void action(async()=>{
             const job=await call<Job>("/newsroom/refresh","POST");setRequest(job);feed.reload();health.reload();
-          })}>{activeJob?"Refresh running…":"Refresh now"}</button>}
+          })}>{activeJob?"Refresh running…":"Refresh now"}</Button>}
         </div>
         <Status busy={feed.busy||bookmarks.busy} error={feed.error||bookmarks.error}/>
         <p className="plat-muted">Snapshot retrieved {stamp(feed.data?.retrieved)} · {visible.length} matching notices</p>
@@ -143,7 +141,7 @@ export default function Newsroom({ user }:{user?:User}) {
         <h3>{picked.title}</h3><p>{picked.date||"Date unavailable"}</p>
         <div className="plat-tools">
           <a href={picked.url} target="_blank" rel="noreferrer">Open official notice ↗</a>
-          {hasWorkspace&&<button disabled={saving} onClick={()=>void action(()=>toggleBookmark(picked))}>{bookmarkByURL.has(picked.url)?"Remove bookmark":"Bookmark notice"}</button>}
+          {hasWorkspace&&<Button size="sm" variant="secondary" disabled={saving} onClick={()=>void action(()=>toggleBookmark(picked))}>{bookmarkByURL.has(picked.url)?"Remove bookmark":"Bookmark notice"}</Button>}
         </div>
       </> : <p className="plat-empty">Select a notice to inspect its publication and official link.</p>}
       </Panel>
@@ -160,8 +158,8 @@ export default function Newsroom({ user }:{user?:User}) {
           <div className="plat-feed">{(lists.data||[]).map(list=><div className="plat-source" key={list.id}>
             <strong>{list.name}</strong><p>{pretty(list.category)} · {list.keyword||"Any keyword"}</p>
             <div className="plat-tools">
-              <button onClick={()=>{setText(list.keyword);setTopic(list.category);setSavedOnly(false);setView("Latest updates");}}>View matches</button>
-              <button disabled={saving} onClick={()=>void action(async()=>{await call("/newsroom/watchlists/"+list.id,"DELETE");lists.reload();})}>Remove</button>
+              <Button size="sm" variant="secondary" onClick={()=>{setText(list.keyword);setTopic(list.category);setSavedOnly(false);setView("Latest updates");}}>View matches</Button>
+              <Button size="sm" variant="secondary" disabled={saving} onClick={()=>void action(async()=>{await call("/newsroom/watchlists/"+list.id,"DELETE");lists.reload();})}>Remove</Button>
             </div>
           </div>)}</div>
           <Editor fields={[{name:"name",label:"Watchlist name"},{name:"keyword",label:"Keyword",optional:true},
@@ -176,6 +174,7 @@ export default function Newsroom({ user }:{user?:User}) {
         {!bookmarks.data?.length&&!bookmarks.busy&&<p className="plat-empty">No bookmarks to show.</p>}
       </Panel>
     </div>}
+      </>:null}))}/>
   </Page>;
 }
 

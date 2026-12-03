@@ -86,10 +86,17 @@ test("applicant sees only the five applicant destinations", async ({ page }) => 
   await page.goto("/home");
 
   const nav = page.getByRole("navigation", { name: "Primary" });
-  await expect(nav.getByRole("link")).toHaveCount(7);
+  await expect(nav.getByRole("link")).toHaveCount(5);
   for (const label of ["Home", "My result", "Improve", "Consent", "Help"]) {
     await expect(nav.getByRole("link", { name: label })).toBeVisible();
   }
+  // "My business" (registry, loans and repayments, newsroom) is one menu beside the nav.
+  await page.getByRole("button", { name: "My business" }).click();
+  const menu = page.getByRole("dialog", { name: "My business" });
+  for (const label of ["Enterprise Registry", "Loans & repayments", "Economic newsroom"]) {
+    await expect(menu.getByRole("link", { name: label })).toBeVisible();
+  }
+  await page.keyboard.press("Escape");
 
   await expect(page.locator(".cs-sidebar")).toHaveCount(0);
   await expect(page.getByRole("link", { name: "Overview" })).toHaveCount(0);
@@ -99,7 +106,7 @@ test("applicant sees only the five applicant destinations", async ({ page }) => 
   await expect(page.locator(".cs-app")).toHaveAttribute("data-density", "comfortable");
 });
 
-test("officer gets a 248px grouped sidebar that collapses, then becomes a drawer", async ({ page }) => {
+test("officer gets a 248px sidebar of at most seven entries that collapses, then becomes a drawer", async ({ page }) => {
   await asRole(page, "officer");
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/officer/overview");
@@ -108,17 +115,25 @@ test("officer gets a 248px grouped sidebar that collapses, then becomes a drawer
   const sidebar = page.locator(".cs-sidebar");
   await expect(sidebar).toBeVisible();
   expect(await sidebar.evaluate((element) => Math.round(element.getBoundingClientRect().width))).toBe(248);
-  await expect(sidebar.getByText("Workspace", { exact: true })).toBeVisible();
-  await expect(sidebar.getByText("Governance", { exact: true })).toBeVisible();
-  for (const label of ["Overview", "Queue", "Compare", "Audit", "Memo"]) {
+  const entries = ["Overview", "Queue", "Lending", "Analyse", "Model lab", "Governance", "Regulatory and news"];
+  await expect(sidebar.getByRole("link")).toHaveCount(entries.length);
+  for (const label of entries) {
     await expect(sidebar.getByRole("link", { name: label })).toBeVisible();
   }
+  // A hub opens its first section, with the others as route tabs.
+  await sidebar.getByRole("link", { name: "Governance" }).click();
+  await expect(page).toHaveURL(/\/officer\/audit$/);
+  const tabs = page.getByRole("navigation", { name: "Governance sections" });
+  for (const label of ["Audit", "Memo", "Policies", "Settings"]) {
+    await expect(tabs.getByRole("link", { name: label })).toBeVisible();
+  }
+  await expect(tabs.getByRole("link", { name: "Audit" })).toHaveAttribute("aria-current", "page");
+  await page.goto("/officer/overview");
 
   await page.setViewportSize({ width: 1024, height: 768 });
   expect(await sidebar.evaluate((element) => Math.round(element.getBoundingClientRect().width))).toBe(72);
   await expect(sidebar.getByRole("link", { name: "Overview" })).toBeVisible();
   await expect(sidebar.getByRole("link", { name: "Overview" })).toHaveAttribute("title", "Overview");
-  await expect(sidebar.getByText("Workspace", { exact: true })).toBeHidden();
 
   await page.setViewportSize({ width: 390, height: 844 });
   await expect(sidebar).toBeHidden();

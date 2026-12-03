@@ -1,37 +1,23 @@
-import { NavLink } from "react-router-dom";
 import { useAuth } from "../auth";
-import { useResource, Status } from "./client";
-import { FairnessPage } from "./FairnessPage";
-import { ResearchPage } from "./ResearchPage";
-import type { ModelCard } from "./researchApi";
+import { RouteTabs } from "../components/ui";
+import { navSimplified } from "../navModel";
 import "./research.css";
 
+/** Research workspace links (classic navigation only: the simplified sidebar and the Model lab
+ *  hub tabs already cover these pages). */
 export function ResearchNavigation() {
   const { session } = useAuth();
+  if (navSimplified()) return null;
+  const researcher = session?.role === "researcher";
   return (
-    <nav className="plat-segments plat-research-nav" aria-label="Research workspace">
-      {session?.role === "researcher" && <NavLink to="/research/model">Model &amp; experiments</NavLink>}
-      <NavLink to="/research/model-lab">XGBoost Model Lab</NavLink>
-      <NavLink to="/observatory">3D Observatory</NavLink>
-      {session?.role === "researcher" && <NavLink to="/admin">Data Explorer</NavLink>}
-    </nav>
-  );
-}
-
-export default function Published({ fairness }: { fairness: boolean }) {
-  const card = useResource<ModelCard>(fairness ? null : "/model-card");
-  return (
-    <>
-      <ResearchNavigation />
-      <div className="published-research">
-        {fairness ? (
-          <FairnessPage />
-        ) : card.data ? (
-          <ResearchPage card={card.data} />
-        ) : (
-          <Status busy={card.busy} error={card.error} />
-        )}
-      </div>
-    </>
+    <RouteTabs
+      label="Research workspace"
+      tabs={[
+        ...(researcher ? [{ to: "/research/model", label: "Model & experiments" }] : []),
+        { to: "/model-lab", label: "XGBoost Model Lab" },
+        { to: "/observatory", label: "3D Observatory" },
+        ...(researcher ? [{ to: "/admin", label: "Data Explorer" }] : []),
+      ]}
+    />
   );
 }

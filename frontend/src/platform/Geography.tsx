@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
 import { call, Editor, Page, Panel, pretty, Status, today, useResource } from "./client";
+import { Button, Input, Select, Switch } from "../components/ui";
 import type { Enterprise, User } from "./client";
 import { useThemePalette } from "./themePalette";
 
@@ -173,12 +174,12 @@ export default function Geography({ enterprise, user }: { enterprise?: Enterpris
     <div className="plat-split">
       <Panel title="Shopfront & field visits map">
         <div className="plat-tools">
-          {own.data && <label><input type="checkbox" checked={showEnterprise} onChange={e => setShowEnterprise(e.target.checked)} /> Enterprise shopfront</label>}
-          {own.data && <button type="button" onClick={() => { if (own.data) { setShowEnterprise(true); centerMap(map.current, own.data); } }}>Center on shopfront</button>}
-          {staff && <label><input type="checkbox" checked={showVisits} onChange={e => setShowVisits(e.target.checked)} /> Field visits ({visibleVisits.length})</label>}
-          {enterprise && <button type="button" aria-pressed={placing} onClick={() => { placeOnClick.current = !placeOnClick.current; setPlacing(placeOnClick.current); }}>
+          {own.data && <Switch label="Enterprise shopfront" checked={showEnterprise} onChange={setShowEnterprise} />}
+          {staff && <Switch label={`Field visits (${visibleVisits.length})`} checked={showVisits} onChange={setShowVisits} />}
+          {own.data && <Button size="sm" variant="secondary" onClick={() => { if (own.data) { setShowEnterprise(true); centerMap(map.current, own.data); } }}>Center on shopfront</Button>}
+          {enterprise && <Button size="sm" variant={placing ? "primary" : "secondary"} aria-pressed={placing} onClick={() => { placeOnClick.current = !placeOnClick.current; setPlacing(placeOnClick.current); }}>
             {placing ? "Click anywhere on map…" : "Pick shopfront on map"}
-          </button>}
+          </Button>}
         </div>
         <div ref={container} className="plat-map" aria-label="Interactive shopfront and field visits map" />
         {tileError && <p role="status" className="plat-muted">The tile provider did not respond. Visit and shopfront records are still active below.</p>}
@@ -189,22 +190,18 @@ export default function Geography({ enterprise, user }: { enterprise?: Enterpris
         <Panel title="Set shopfront location">
           <p className="plat-muted">Enter the shop address/locality or click <strong>Pick shopfront on map</strong> — coordinates are resolved automatically.</p>
           <div className="plat-fields">
-            <label>Shop address or locality
-              <input type="text" placeholder={`${enterprise.address || enterprise.district}, ${enterprise.state}`}
-                value={addressQuery} onChange={e => { setAddressQuery(e.target.value); setPickedCoords(undefined); }} />
-            </label>
-            <label>Location label
-              <input type="text" value={locLabel} onChange={e => setLocLabel(e.target.value)} />
-            </label>
-            <label><input type="checkbox" checked={shareOnMap} onChange={e => setShareOnMap(e.target.checked)} /> Show this location to authorised enterprise members</label>
+            <Input label="Shop address or locality" type="text" placeholder={`${enterprise.address || enterprise.district}, ${enterprise.state}`}
+              value={addressQuery} onChange={e => { setAddressQuery(e.target.value); setPickedCoords(undefined); }} />
+            <Input label="Location label" type="text" value={locLabel} onChange={e => setLocLabel(e.target.value)} />
+            <Switch label="Show this location to authorised enterprise members" checked={shareOnMap} onChange={setShareOnMap} />
           </div>
           {pickedCoords && <p className="plat-pill">Pinned from map: {pickedCoords.latitude}, {pickedCoords.longitude}</p>}
           {own.data && !pickedCoords && <p className="plat-muted">Currently saved: {own.data.purpose} ({own.data.latitude.toFixed(4)}, {own.data.longitude.toFixed(4)})</p>}
           <Status error={locError} />
           <div className="plat-tools">
-            <button type="button" className="plat-primary" disabled={locBusy} onClick={() => void saveLocationByAddressOrPin()}>
+            <Button disabled={locBusy} onClick={() => void saveLocationByAddressOrPin()}>
               {locBusy ? "Resolving & saving…" : "Find & save shop location"}
-            </button>
+            </Button>
           </div>
         </Panel>
       )}
@@ -226,9 +223,8 @@ export default function Geography({ enterprise, user }: { enterprise?: Enterpris
           }} />}
       </Panel>
       <Panel title="Field visit register">
-        <label>Visit status<select value={visitFilter} onChange={e => { setVisitFilter(e.target.value); setSelectedVisit(undefined); }}>
-          <option value="active">Open visits</option><option value="all">All</option>
-          {statuses.map(status => <option value={status} key={status}>{pretty(status)}</option>)}</select></label>
+        <Select label="Visit status" value={visitFilter} onChange={e => { setVisitFilter(e.target.value); setSelectedVisit(undefined); }}
+          options={[{ value: "active", label: "Open visits" }, { value: "all", label: "All" }, ...statuses.map(status => ({ value: status, label: pretty(status) }))]} />
         <Status error={visits.error} busy={visits.busy} />
         {!visibleVisits.length && !visits.busy && <p className="plat-empty">No visits match this filter.</p>}
         <div className="plat-feed">{visibleVisits.map(visit => <button key={visit.id} aria-pressed={selectedVisit === visit.id}

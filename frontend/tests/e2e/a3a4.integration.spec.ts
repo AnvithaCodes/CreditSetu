@@ -39,17 +39,18 @@ test("A4 (Bridge Builder, Fairness Receipt, Public /verify/:code, Teach-back) & 
   await teachbackCard.getByRole("button", { name: /Check understanding/i }).click();
   await expect(teachbackCard.locator(".cs-teachback__feedback")).toBeVisible();
 
-  // Clicking Regulatory chat opens full-tab /copilot workspace with a Back option
-  const fab = page.getByRole("button", { name: "Regulatory chat" });
-  await expect(fab).toBeVisible();
-  await fab.click();
-  await expect(page).toHaveURL(/\/copilot$/);
-  await expect(page.getByRole("heading", { name: "Regulatory chat" })).toBeVisible();
-  await page.getByRole("button", { name: "Source library" }).click();
-  await expect(page.getByRole("heading", { name: "Official source library" })).toBeVisible();
-  await page.getByRole("button", { name: "Application assistant" }).click();
-  await expect(page.locator(".cs-copilot-page .cs-copilot--workspace")).toBeVisible();
-  await page.getByRole("button", { name: /^Back$/i }).click();
+  // Ask Setu: one launcher; its drawer has two modes (My result, Rules) and the page stays put.
+  const launcher = page.getByRole("button", { name: "Ask Setu" });
+  await expect(launcher).toBeVisible();
+  await launcher.click();
+  const drawer = page.getByRole("dialog", { name: "Ask Setu" });
+  await expect(drawer.getByRole("tab", { name: "My result" })).toHaveAttribute("aria-selected", "true");
+  await expect(drawer.locator(".cs-copilot")).toBeVisible();
+  await drawer.getByRole("tab", { name: "Rules" }).click();
+  await drawer.getByRole("tab", { name: "Source library" }).click();
+  await expect(drawer.getByRole("heading", { name: "Official source library" })).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(drawer).toBeHidden();
   await expect(page).toHaveURL(/\/result$/);
 
   // 3) /improve: Bridge Builder (arch bridge, animated planks, traveller moves on slider, non-promise copy)
@@ -89,7 +90,7 @@ test("A4 (Bridge Builder, Fairness Receipt, Public /verify/:code, Teach-back) & 
   // 5) Help links to the assistant, where application mode retains streaming and feedback.
   await page.goto("/help");
   await page.getByRole("link", { name: "Credit Assistant" }).click();
-  await page.getByRole("button", { name: "Application assistant" }).click();
+  await page.getByRole("tab", { name: "My result" }).click();
   const workspace = page.locator(".cs-copilot--workspace");
   await expect(workspace).toBeVisible();
   await expect(workspace.locator(".cs-copilot__pane--list")).toBeVisible();

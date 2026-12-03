@@ -16,6 +16,7 @@ import {
 } from "lucide-react";
 import type { Role } from "../auth";
 import type { NavGroup, NavItem } from "../navigation";
+import { hubLabel, navSimplified } from "../navModel";
 
 export const platformGroups: NavGroup[] = [
   {
@@ -62,6 +63,7 @@ const researchPaths = new Set([
   "/economy",
   "/regulatory",
   "/research/model-lab",
+  "/model-lab",
 ]);
 
 const applicantPaths = new Set([
@@ -76,6 +78,8 @@ const applicantPaths = new Set([
   "/map",
 ]);
 
+// The XGBoost lab is open to officers in the simplified navigation (Model lab hub); the API
+// already serves it to every signed-in role.
 const officerResearchTabs = new Set(["/research/model-lab", "/research/published", "/fairness"]);
 
 export function canOpenPlatform(path: string, role: Role, platformRole?: string) {
@@ -103,4 +107,13 @@ export function platformNav(role: Role, platformRole?: string): NavGroup[] {
 
 export function platformRoute(path: string): NavItem | undefined {
   return platformRoutes.find((item) => item.to === path);
+}
+
+/** Eyebrow for a Platform page: its hub in the simplified navigation, else its group. */
+export function platformEyebrow(path: string): string | undefined {
+  if (navSimplified()) {
+    const hub = hubLabel(path);
+    if (hub) return hub;
+  }
+  return platformGroups.find(group => group.items.some(item => item.to === path))?.label;
 }

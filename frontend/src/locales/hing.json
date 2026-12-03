@@ -170,7 +170,8 @@
     "portal": "Applicant portal",
     "menu": "Menu",
     "openMenu": "Menu kholo",
-    "strip": "Demo: synthetic data"
+    "strip": "Demo: synthetic data",
+    "business": "Mera business"
   },
   "home": {
     "eyebrow": "Applicant",
@@ -735,5 +736,11 @@
     "quickReasons": "Yeh reasons kyun aaye?",
     "quickImprove": "Estimate behtar kaise hoga?",
     "quickConsent": "Mera consent status dikhao"
+  },
+  "askSetu": {
+    "name": "Setu se poochho",
+    "rules": "Niyam",
+    "modes": "Assistant mode",
+    "intro": "Apne result ke baare mein poochho, ya official lending niyam dekho."
   }
 }

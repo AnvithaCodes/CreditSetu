@@ -5,6 +5,7 @@ import {
   Area, AreaChart, Bar, BarChart, CartesianGrid, Cell, ResponsiveContainer, Tooltip, XAxis, YAxis,
 } from "recharts";
 import { call, Page, Panel, pretty, Status, useResource } from "./client";
+import { Button, Checkbox, DataTable, Input, Select, Textarea, type Column } from "../components/ui";
 import "./admin.css";
 import { useThemePalette } from "./themePalette";
 
@@ -174,7 +175,7 @@ function TableAnalytics({ table, rows, total, onPickFilter }: {
                 <XAxis dataKey="label" tick={{ fontSize: 10 }} />
                 <YAxis tick={{ fontSize: 11 }} />
                 <Tooltip />
-                <Area type="monotone" dataKey="value" name={pretty(stats.numCol)} stroke={pal.cyan} fill={pal.cyan} fillOpacity={0.2} strokeWidth={2} />
+                <Area type="monotone" dataKey="value" name={pretty(stats.numCol)} stroke={pal.chart.cyan} fill={pal.chart.cyan} fillOpacity={0.2} strokeWidth={2} />
               </AreaChart>
             </ResponsiveContainer>
           </div>
@@ -190,7 +191,7 @@ function TableAnalytics({ table, rows, total, onPickFilter }: {
                 <XAxis dataKey="label" tick={{ fontSize: 10 }} />
                 <YAxis allowDecimals={false} tick={{ fontSize: 11 }} />
                 <Tooltip />
-                <Area type="monotone" dataKey="count" name="Events" stroke={pal.accent} fill={pal.accent} fillOpacity={0.2} strokeWidth={2} />
+                <Area type="monotone" dataKey="count" name="Events" stroke={pal.chart.indigo} fill={pal.chart.indigo} fillOpacity={0.2} strokeWidth={2} />
               </AreaChart>
             </ResponsiveContainer>
           </div>
@@ -208,7 +209,7 @@ function TableAnalytics({ table, rows, total, onPickFilter }: {
                 <XAxis type="number" allowDecimals={false} tick={{ fontSize: 11 }} />
                 <YAxis type="category" dataKey="name" width={100} tick={{ fontSize: 10 }} />
                 <Tooltip />
-                <Bar dataKey="count" name="Records" fill={pal.approve} radius={[0, 4, 4, 0]} />
+                <Bar dataKey="count" name="Records" fill={pal.chart.success} radius={[0, 4, 4, 0]} />
               </BarChart>
             </ResponsiveContainer>
           </div>
@@ -279,31 +280,30 @@ function RecordDrawer({ table, id, onClose, onSaved }: {
     {current && <>
       <div className="plat-admin-actions">
         {Object.keys(current.actions).length ? (Object.keys(current.actions) as Action[]).map(item =>
-          <button key={item} type="button" disabled={busy} aria-pressed={item === action}
+          <Button key={item} variant={item === action ? "primary" : "secondary"} size="sm" disabled={busy} aria-pressed={item === action}
             onClick={() => { setAction(item); setError(""); setMessage(""); setReason(""); }}>
             {item === "update" ? "Edit allowed fields" : actionLabels[item]}
-          </button>) : <span className="plat-pill">Inspection only</span>}
+          </Button>) : <span className="plat-pill">Inspection only</span>}
       </div>
       {action && <form className="plat-admin-action-form" key={current.revision + action} onSubmit={submit}>
         <h3>{actionLabels[action]}</h3>
         <p>{current.actions[action]}</p>
         {action === "update" && <div className="plat-fields">
-          {table.editable.map(key => <label key={key}>{pretty(key)}
-            {key === "description" ? <textarea name={key} rows={3} defaultValue={String(current.record[key] ?? "")} /> :
-              <input name={key} defaultValue={String(current.record[key] ?? "")} />}
-          </label>)}
+          {table.editable.map(key => key === "description"
+            ? <Textarea key={key} label={pretty(key)} name={key} rows={3} defaultValue={String(current.record[key] ?? "")} />
+            : <Input key={key} label={pretty(key)} name={key} defaultValue={String(current.record[key] ?? "")} />)}
         </div>}
-        <label>Reason for this action<textarea required minLength={8} maxLength={500}
-          value={reason} rows={2} onChange={event => setReason(event.target.value)} /></label>
+        <Textarea label="Reason for this action" required minLength={8} maxLength={500}
+          value={reason} rows={2} onChange={event => setReason(event.target.value)} />
         <Status error={error}/>
         <div className="plat-tools">
-          <button type="submit" disabled={busy || reason.trim().length < 8} className={action === "delete" ? "plat-admin-danger" : "plat-primary"}>
+          <Button type="submit" disabled={busy || reason.trim().length < 8} variant={action === "delete" ? "danger" : "primary"}>
             {busy ? "Working…" : actionLabels[action]}
-          </button>
-          <button type="button" disabled={busy} onClick={() => { setAction(undefined); setError(""); }}>Cancel</button>
-          {error && <button type="button" disabled={busy} onClick={() => {
+          </Button>
+          <Button variant="secondary" disabled={busy} onClick={() => { setAction(undefined); setError(""); }}>Cancel</Button>
+          {error && <Button variant="secondary" disabled={busy} onClick={() => {
             setAction(undefined); setError(""); setReason(""); record.reload(); onSaved();
-          }}>Reload current record</button>}
+          }}>Reload current record</Button>}
         </div>
       </form>}
       <dl className="plat-admin-detail">{Object.entries(current.record).map(([key, value]) =>
@@ -327,6 +327,13 @@ function TableBrowser({ table }: { table: Table }) {
   const displayed = table.columns.filter(key => !hidden.includes(key));
   const pages = Math.max(1, Math.ceil((list.data?.total ?? 0) / limit));
 
+  type ListRow = Record<string, unknown>;
+  const columns: Column<ListRow>[] = [
+    ...displayed.map(key => ({ id: key, header: pretty(key), sortable: true, cell: (row: ListRow) => dataCell(key, row[key]) })),
+    { id: "__inspect", header: "Inspect", cell: (row: ListRow) =>
+      <Button size="sm" variant="secondary" aria-label={"Open record " + String(row[table.key])} onClick={() => setOpen(String(row[table.key]))}>Open</Button> },
+  ];
+
   function sortBy(key: string) {
     setPage(1);
     setSort({ key, order: sort.key === key && sort.order === "asc" ? "desc" : "asc" });
@@ -345,45 +352,29 @@ function TableBrowser({ table }: { table: Table }) {
       )}
       <div className="plat-admin-filter">
         <form onSubmit={event => { event.preventDefault(); setQuery(input.trim()); setPage(1); }}>
-          <label>{table.searchable ? "Search table" : "Find exact record ID"}
-            <input type="search" maxLength={120} value={input} onChange={e => setInput(e.target.value)} />
-          </label>
-          <button className="plat-primary">Search</button>
-          {query && <button type="button" onClick={() => { setQuery(""); setInput(""); setPage(1); }}>Clear</button>}
+          <Input label={table.searchable ? "Search table" : "Find exact record ID"} type="search" maxLength={120} value={input} onChange={e => setInput(e.target.value)} />
+          <Button type="submit">Search</Button>
+          {query && <Button variant="secondary" onClick={() => { setQuery(""); setInput(""); setPage(1); }}>Clear</Button>}
         </form>
-        <label>Rows per page<select value={limit} onChange={e => { setLimit(+e.target.value); setPage(1); }}>
-          {[25, 50, 100].map(size => <option key={size}>{size}</option>)}
-        </select></label>
-        <details className="plat-admin-columns"><summary>Columns</summary>
-          {table.columns.map(key => <label key={key}><input type="checkbox" checked={!hidden.includes(key)} disabled={key === table.key}
-            onChange={() => setHidden(values => values.includes(key) ? values.filter(value => value !== key) : [...values, key])} />{pretty(key)}</label>)}
+        <Select label="Rows per page" value={String(limit)} onChange={e => { setLimit(+e.target.value); setPage(1); }}
+          options={[25, 50, 100].map(size => ({ value: String(size), label: String(size) }))} />
+        <details className="plat-columns"><summary>Columns</summary>
+          <div className="plat-columns__list">{table.columns.map(key => <Checkbox key={key} label={pretty(key)} checked={!hidden.includes(key)} disabled={key === table.key}
+            onChange={() => setHidden(values => values.includes(key) ? values.filter(value => value !== key) : [...values, key])} />)}</div>
         </details>
         {list.data && list.data.rows.length > 0 && (
-          <button type="button" onClick={() => downloadCsv(table, list.data!.rows)}>Export CSV</button>
+          <Button variant="secondary" onClick={() => downloadCsv(table, list.data!.rows)}>Export CSV</Button>
         )}
       </div>
       <Status error={list.error} busy={list.busy} />
       {list.data && (list.data.rows.length
-        ? <div className="plat-table plat-admin-table"><table aria-label={table.title}>
-          <thead><tr>
-            {displayed.map(key => <th key={key} scope="col"
-              aria-sort={key === sort.key ? sort.order === "asc" ? "ascending" : "descending" : "none"}>
-              <button onClick={() => sortBy(key)}>{pretty(key)}{key === sort.key ? sort.order === "asc" ? " ↑" : " ↓" : ""}</button>
-            </th>)}
-            <th scope="col">Inspect</th>
-          </tr></thead>
-          <tbody>{list.data.rows.map(row => {
-            const id = String(row[table.key]);
-            return <tr key={id}>{displayed.map(key => <td key={key}>{dataCell(key, row[key])}</td>)}
-              <td><button aria-label={"Open record " + id} onClick={() => setOpen(id)}>Open</button></td>
-            </tr>;
-          })}</tbody>
-        </table></div>
+        ? <div className="plat-admin-table"><DataTable caption={table.title} columns={columns} rows={list.data.rows}
+            getRowId={row => String(row[table.key])} sort={{ id: sort.key, descending: sort.order === "desc" }} onSortChange={sortBy} /></div>
         : <p className="plat-empty">{query ? "No records match this search." : "No records have been created for this table."}</p>)}
       <div className="plat-admin-pagination">
         <span aria-live="polite">{list.data ? list.data.total.toLocaleString("en-IN") + " matching records · Page " + page + " of " + pages : ""}</span>
-        <button disabled={page <= 1 || list.busy} onClick={() => setPage(p => p - 1)}>Previous</button>
-        <button disabled={page >= pages || list.busy} onClick={() => setPage(p => p + 1)}>Next</button>
+        <Button size="sm" variant="secondary" disabled={page <= 1 || list.busy} onClick={() => setPage(p => p - 1)}>Previous</Button>
+        <Button size="sm" variant="secondary" disabled={page >= pages || list.busy} onClick={() => setPage(p => p + 1)}>Next</Button>
       </div>
     </Panel>
     {open && <RecordDrawer key={table.id + ":" + open} table={table} id={open}
@@ -402,11 +393,10 @@ export default function Admin() {
     <Panel title={`All platform tables (${catalogue.data?.length ?? 36}) · ${totalRecords.toLocaleString("en-IN")} total records`}>
       <Status error={catalogue.error} busy={catalogue.busy}/>
       {table && <div className="plat-tools">
-        <label>Record table<select value={selected} onChange={e => setSelected(e.target.value)}>
-          {groups.map(group => <optgroup key={group} label={group}>
-            {catalogue.data?.filter(row => row.group === group).map(row => <option value={row.id} key={row.id}>{row.title}{row.count !== undefined ? ` (${row.count})` : ""}</option>)}
-          </optgroup>)}
-        </select></label>
+        <Select label="Record table" value={selected} onChange={e => setSelected(e.target.value)}
+          options={groups.flatMap(group => (catalogue.data ?? []).filter(row => row.group === group).map(row => ({
+            value: row.id, group, label: row.title + (row.count !== undefined ? ` (${row.count})` : ""),
+          })))} />
         <Link to="/governance">Governance and staff</Link>
         <Link to="/economy">Public data sources</Link>
       </div>}

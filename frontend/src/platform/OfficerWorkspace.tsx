@@ -3,7 +3,8 @@ import { Link } from "react-router-dom";
 import { Features, FEATURE_KEYS, ModelCard, pct, ScoreResponse } from "./researchApi";
 import { ScoreResult } from "./OfficerScoreResult";
 import { DecisionBadge, ErrorBox, FeatureForm, Loading } from "./ResearchComponents";
-import { call, useResource } from "./client";
+import { call, Page, Panel, useResource } from "./client";
+import { Button, DataTable, Input, Select, type Column } from "../components/ui";
 import "./research.css";
 import type { Enterprise } from "./client";
 
@@ -62,120 +63,81 @@ export function OfficerPage({
     onSelectEnterprise?.(e.id);
   }
 
-  return (
-    <div className="published-research"><div className="page">
-      <div className="page-head">
-        <div>
-          <h1>Loan officer workspace</h1>
-          <p>Score a thin-file micro-business application directly from manual values, a held-out sample, or a workspace enterprise. Every decision is saved to an append-only audit log with exact TreeSHAP and recourse.</p>
-        </div>
-      </div>
+  const enterpriseColumns: Column<Enterprise>[] = [
+    { id: "id", header: "ID", align: "right", cell: (e) => e.id },
+    { id: "name", header: "Enterprise", literal: true, cell: (e) => <strong>{e.name}</strong> },
+    { id: "sector", header: "Sector", cell: (e) => e.sector },
+    { id: "district", header: "District", cell: (e) => e.district },
+    { id: "act", header: "Actions", cell: (e) => <Button size="sm" variant="secondary" onClick={() => loadEnterpriseProfile(e)}>Select</Button> },
+  ];
+  const recentColumns: Column<Assessment>[] = [
+    { id: "id", header: "#", align: "right", cell: (item) => item.id },
+    { id: "ref", header: "Reference", literal: true, cell: (item) => item.sample_label || enterprise.name },
+    { id: "decision", header: "Decision", cell: (item) => <DecisionBadge decision={item.result.decision} /> },
+    { id: "p", header: "P(repay)", align: "right", cell: (item) => pct(item.result.probability) },
+    { id: "when", header: "When", cell: (item) => new Date(item.created_at * 1000).toLocaleString("en-IN") },
+    { id: "act", header: "Actions", cell: (item) => <span className="plat-row-actions">
+      <Button size="sm" variant="secondary" onClick={() => { setFeatures(item.features); setResult(item.result); }}>Open</Button>
+      <Link to={"/workflow?assessment=" + item.id}>Review</Link>
+    </span> },
+  ];
 
-      <div className="split">
-        <div className="card">
-          <div className="card-head">
-            <h2>New application</h2>
+  return (
+    <Page title="Loan officer workspace" description="Score a thin-file application from manual values, a held-out sample or a workspace enterprise; every decision is saved with its explanation.">
+      <div className="plat-split published-research">
+        <Panel title="New application">
+          <div className="plat-fields">
+            <Select id="sample" label="Load a held-out sample applicant" defaultValue="0"
+              options={card.samples.map((s, i) => ({ value: String(i), label: s.label }))}
+              onChange={(e) => { setFeatures(card.samples[Number(e.target.value)].features); setResult(null); }} />
+            <Input id="ref" label="Case reference (optional)" type="text" maxLength={64} value={reference}
+              placeholder="e.g. KRM-2026-0142" onChange={(e) => setReference(e.target.value)} />
           </div>
-          <div className="field">
-            <label htmlFor="sample">Load a held-out sample applicant</label>
-            <select id="sample" defaultValue="0" onChange={(e) => { setFeatures(card.samples[Number(e.target.value)].features); setResult(null); }}>
-              {card.samples.map((s, i) => <option key={i} value={i}>{s.label}</option>)}
-            </select>
-          </div>
-          <div className="field">
-            <label htmlFor="ref">Case reference <span className="unit">optional</span></label>
-            <input id="ref" type="text" maxLength={64} value={reference} placeholder="e.g. KRM-2026-0142" onChange={(e) => setReference(e.target.value)} />
-          </div>
-          <div className="divider" />
           <FeatureForm catalog={card.features} value={features} onChange={setFeatures} />
           {error && <ErrorBox error={error} />}
-          <button className="btn btn-primary" style={{ width: "100%", marginTop: 8 }} disabled={busy || invalid} onClick={submit}>
+          <Button className="plat-block-btn" disabled={busy || invalid} onClick={submit}>
             {busy ? "Scoring…" : "Score and save decision"}
-          </button>
-        </div>
+          </Button>
+        </Panel>
 
-        <div className="stack">
+        <div className="plat-stack">
           {result ? (
             <ScoreResult result={result} showLinks={false} />
           ) : (
-            <div className="card">
-              <h2>How a decision is made</h2>
-              <ol className="list-plain muted" style={{ marginTop: 10 }}>
+            <Panel title="How a decision is made">
+              <ol className="plat-steps">
                 <li>One monotone-constrained XGBoost model scores the behavioural signals.</li>
                 <li>A time-aware calibrator turns the score into P(repay), the probability of repayment within 180 days (no 90+ DPD).</li>
                 <li>The illustrative policy: <strong>approve</strong> if P ≥ {pct(card.thresholds.approve)}, <strong>refer</strong> if ≥ {pct(card.thresholds.refer)}, otherwise <strong>decline</strong>.</li>
                 <li>Exact SHAP explains the same model that scored. For refer/decline, a constrained search proposes at most three realistic changes.</li>
               </ol>
-              <p className="callout" style={{ marginTop: 14 }}>Research prototype trained on synthetic, literature-grounded data. It is not a validated credit-scoring system.</p>
-            </div>
+              <p className="callout">Research prototype trained on synthetic, literature-grounded data. It is not a validated credit-scoring system.</p>
+            </Panel>
           )}
 
           {enterprises.length > 0 && (
-            <div className="card">
-              <div className="card-head">
-                <h2>Enterprises ({entFiltered.length})</h2>
-                <span className="sub">Select an enterprise for scoring</span>
+            <Panel title={`Enterprises (${entFiltered.length})`}>
+              <Input label="Search enterprises" type="search" placeholder="Name, sector, district or ID"
+                value={entSearch} onChange={(e) => { setEntSearch(e.target.value); setEntPage(0); }} />
+              <DataTable caption="Workspace enterprises" columns={enterpriseColumns} rows={entSlice} getRowId={(e) => e.id} />
+              <div className="plat-tools plat-paging">
+                <small>{entFiltered.length} matching · page {entCurrentPage + 1} of {entPages}</small>
+                {entPages > 1 && <>
+                  <Button size="sm" variant="secondary" disabled={entCurrentPage === 0} onClick={() => setEntPage(entCurrentPage - 1)}>← Previous</Button>
+                  <Button size="sm" variant="secondary" disabled={entCurrentPage + 1 >= entPages} onClick={() => setEntPage(entCurrentPage + 1)}>Next →</Button>
+                </>}
               </div>
-              <div className="field" style={{ marginBottom: 10 }}>
-                <input
-                  type="search"
-                  placeholder="Search enterprises by name, sector, district, or ID…"
-                  value={entSearch}
-                  onChange={(e) => { setEntSearch(e.target.value); setEntPage(0); }}
-                />
-              </div>
-              <div className="table-wrap">
-                <table>
-                  <thead><tr><th>ID</th><th>Enterprise</th><th>Sector</th><th>District</th><th>Actions</th></tr></thead>
-                  <tbody>
-                    {entSlice.map((e) => (
-                      <tr key={e.id}>
-                        <td>{e.id}</td>
-                        <td><strong>{e.name}</strong></td>
-                        <td>{e.sector}</td>
-                        <td>{e.district}</td>
-                        <td className="row" style={{ gap: 6 }}>
-                          <button type="button" className="btn btn-sm" onClick={() => void loadEnterpriseProfile(e)}>Select</button>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-              <div className="row" style={{ justifyContent: "space-between", marginTop: 10 }}>
-                <span className="faint">
-                  {entFiltered.length} matching · Page {entCurrentPage + 1} of {entPages}
-                </span>
-                {entPages > 1 && (
-                  <div className="row" style={{ gap: 6 }}>
-                    <button type="button" className="btn btn-sm" disabled={entCurrentPage === 0} onClick={() => setEntPage(entCurrentPage - 1)}>←</button>
-                    <button type="button" className="btn btn-sm" disabled={entCurrentPage + 1 >= entPages} onClick={() => setEntPage(entCurrentPage + 1)}>→</button>
-                  </div>
-                )}
-              </div>
-            </div>
+            </Panel>
           )}
 
-          <div className="card">
-            <div className="card-head">
-              <h2>Recent decisions</h2>
-              <span className="sub">{enterprise.name}</span>
-            </div>
+          <Panel title={`Recent decisions · ${enterprise.name}`}>
             {recent.busy ? <Loading /> : recent.error ? <ErrorBox error={recent.error} /> :
-              recent.data?.length ? <div className="table-wrap"><table>
-                <thead><tr><th>#</th><th>Reference</th><th>Decision</th><th>P(repay)</th><th>When</th><th>Actions</th></tr></thead>
-                <tbody>{recent.data.map(item => <tr key={item.id}>
-                  <td>{item.id}</td><td>{item.sample_label || enterprise.name}</td>
-                  <td><DecisionBadge decision={item.result.decision}/></td><td>{pct(item.result.probability)}</td>
-                  <td>{new Date(item.created_at * 1000).toLocaleString("en-IN")}</td>
-                  <td><button type="button" className="btn btn-sm" onClick={()=>{setFeatures(item.features);setResult(item.result);}}>Open</button>{" "}
-                    <Link to={"/workflow?assessment="+item.id}>Review</Link></td>
-                </tr>)}</tbody>
-              </table></div> : <p className="muted">No decisions yet.</p>}
-          </div>
+              recent.data?.length ? <DataTable caption="Recent decisions" columns={recentColumns} rows={recent.data} getRowId={(item) => item.id} />
+              : <p className="plat-empty">No decisions yet.</p>}
+          </Panel>
         </div>
       </div>
-    </div></div>
+    </Page>
   );
 }
 

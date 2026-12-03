@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { API, Panel, Status, useResource } from "./client";
+import { API, GridTable, Panel, Status, useResource } from "./client";
+import { Button, Input } from "../components/ui";
 
 type Item={id:number;name:string;relation:string;record_id:number|null;sha256:string;size:number;created_at:string};
 export default function EvidenceFiles({enterprise,relation="enterprise",recordId,all=false,readOnly=false}:{
@@ -24,15 +25,15 @@ export default function EvidenceFiles({enterprise,relation="enterprise",recordId
         form.reset();files.reload();
       }catch(e){E((e as Error).message);}finally{W(false);}
     }}>
-      <label>Evidence file<input name="evidence" type="file" accept=".pdf,.png,.jpg,.jpeg" required/></label>
-      <button type="submit" disabled={working}>{working?"Uploading…":"Attach evidence"}</button>
+      <Input label="Evidence file" name="evidence" type="file" accept=".pdf,.png,.jpg,.jpeg" required/>
+      <Button type="submit" variant="secondary" disabled={working}>{working?"Uploading…":"Attach evidence"}</Button>
     </form>}
     <Status error={error||files.error} busy={files.busy}/>
-    {files.data?.length ? <div className="plat-table"><table><thead><tr><th>File</th><th>Linked record</th><th>Size</th><th>Fingerprint</th></tr></thead>
-      <tbody>{files.data.map(f=><tr key={f.id}>
-        <td><a href={API+base+"/"+f.id+"/download"}>{f.name}</a></td>
-        <td>{f.relation}{f.record_id&&" #"+f.record_id}</td><td>{Math.ceil(f.size/1024)} KB</td>
-        <td title={f.sha256}>{f.sha256.slice(0,12)}…</td>
-      </tr>)}</tbody></table></div>:!files.busy&&<p className="plat-empty">No attachments for this view.</p>}
+    {files.data?.length ? <GridTable caption="Evidence files" headers={["File","Linked record","Size","Fingerprint"]} numeric={[2]} literal={[0,3]}
+      rows={files.data.map(f=>({key:f.id,cells:[
+        <a key="f" href={API+base+"/"+f.id+"/download"}>{f.name}</a>,
+        <>{f.relation}{f.record_id&&" #"+f.record_id}</>, `${Math.ceil(f.size/1024)} KB`,
+        <span key="h" title={f.sha256}>{f.sha256.slice(0,12)}…</span>,
+      ]}))}/>:!files.busy&&<p className="plat-empty">No attachments for this view.</p>}
   </Panel>;
 }

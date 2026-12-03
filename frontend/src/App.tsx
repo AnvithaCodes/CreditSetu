@@ -12,6 +12,7 @@ import { LandingPage } from "./pages/LandingPage";
 import { ROLE_NAV, roleHome } from "./navigation";
 import { PlatformAccess } from "./platform/Access";
 import { platformRoutes } from "./platform/navigation";
+import { NAV_REDIRECTS } from "./navModel";
 import {
   AppShell,
   ApplicantHome,
@@ -115,6 +116,12 @@ export function App() {
             <Route element={<PlatformAccess><AppShell /></PlatformAccess>}>
               {platformRoutes.map(item => <Route key={item.to} path={item.to} element={<Page><EnterpriseWorkspace /></Page>} />)}
               <Route path="/registry/new" element={<Page><EnterpriseWorkspace /></Page>} />
+              {/* The XGBoost lab, for officers (Model lab hub) and researchers. */}
+              <Route path="/model-lab" element={<Page><EnterpriseWorkspace /></Page>} />
+              {/* Hub URLs and retired routes of the simplified navigation (src/navModel.ts). */}
+              {Object.entries(NAV_REDIRECTS).map(([from, to]) => (
+                <Route key={from} path={from} element={<Navigate to={to} replace />} />
+              ))}
               <Route path="/research" element={<Navigate to="/research/model" replace />} />
               <Route path="/design" element={<Page><DesignPage /></Page>} />
               <Route path="/design/motion" element={<Page><MotionPage /></Page>} />
@@ -188,7 +195,6 @@ export function App() {
               {(
                 [
                   ["/research/model", <ModelPage />],
-                  ["/research/model-lab", <EnterpriseWorkspace />],
                   ["/research/fairness", <FairnessLabPage />],
                   ["/research/claims", <ClaimsPage />],
                   ["/research/audit", <AuditPage audience="research" />],
@@ -255,7 +261,7 @@ export function App() {
                         item.to !== "/officer/settings" &&
                         item.to !== "/officer/memo" &&
                         item.to !== "/research/model" &&
-                        item.to !== "/research/model-lab" &&
+                        item.to !== "/model-lab" &&
                         item.to !== "/research/fairness" &&
                         item.to !== "/research/claims" &&
                         item.to !== "/research/audit",

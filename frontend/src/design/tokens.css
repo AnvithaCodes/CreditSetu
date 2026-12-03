@@ -37,6 +37,9 @@
  /* The 90-second demo (src/demo): the scrim around the spotlight, and a QR code drawn dark on
     light in both themes (scanners expect it). The same in both themes. */
  --tour-scrim:#0A0E1FB3; --qr-ink:#0A0E1F; --qr-bg:#FFFFFF;
+ /* Chart series: the only colours a chart may use, in this order (indigo, cyan, saffron,
+    success). Each clears 3:1 against every surface (check-contrast.ts). */
+ --chart-indigo:#5B3DF5; --chart-cyan:#0A7C99; --chart-saffron:#D06F00; --chart-success:#0F7B4F;
  --aurora: radial-gradient(60% 50% at 15% 0%,rgba(91,61,245,.16),transparent 60%),
            radial-gradient(50% 45% at 90% 10%,rgba(10,124,153,.12),transparent 60%);
 }
@@ -50,6 +53,7 @@
  --aurora-1:#7C5CFF2E; --aurora-2:#22D3EE24; --aurora-3:#E879F926;
  --glass-card:#121830D1; --glass-border:#FFFFFF1F;
  --accent-2:#B07BFF;
+ --chart-indigo:#8B7BFF; --chart-cyan:#35D0F5; --chart-saffron:#F5A524; --chart-success:#4ADE9A;
 }
 
 /* -------------------------------------------------------------------------
@@ -93,6 +97,12 @@
   --space-8: 32px;
   --space-12: 48px;
   --space-16: 64px;
+
+  /* Page container: every routed page sits in this frame (max width, side gutter, the gap
+   * between sections). The gutter grows from 24px on phones to 48px on wide screens. */
+  --page-max: 1280px;
+  --page-gutter: clamp(24px, 4vw, 48px);
+  --section-gap: var(--space-8);
 
   /* Radii */
   --radius-1: 8px;

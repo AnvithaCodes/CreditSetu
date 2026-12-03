@@ -6,6 +6,17 @@ export interface Column<T> {
   header: string;
   align?: "left" | "right";
   cell: (row: T) => ReactNode;
+  /** The header becomes a sort button (the caller sorts `rows`; see `sort` / `onSortChange`). */
+  sortable?: boolean;
+  /** Keep the cell's text untranslated by page translation (ids, names, hashes). */
+  literal?: boolean;
+  /** The column names its row (rendered as <th scope="row">, e.g. the field of a key-value table). */
+  rowHeader?: boolean;
+}
+
+export interface TableSort {
+  id: string;
+  descending: boolean;
 }
 
 export interface DataTableProps<T> {
@@ -19,6 +30,9 @@ export interface DataTableProps<T> {
   rowClassName?: (row: T) => string | undefined;
   /** Window the rows (render only what is on screen) above this many rows. */
   virtualizeAbove?: number;
+  /** Current sort, shown on the sortable column headers (aria-sort). */
+  sort?: TableSort | null;
+  onSortChange?: (id: string) => void;
 }
 
 const ESTIMATED_ROW = 44;
@@ -39,6 +53,8 @@ export function DataTable<T>({
   onRowActivate,
   rowClassName,
   virtualizeAbove = 120,
+  sort = null,
+  onSortChange,
 }: DataTableProps<T>) {
   const wrap = useRef<HTMLDivElement>(null);
   const head = useRef<HTMLTableSectionElement>(null);
@@ -122,11 +138,27 @@ export function DataTable<T>({
         <caption className="cs-sr-only">{caption}</caption>
         <thead ref={head}>
           <tr aria-rowindex={1}>
-            {columns.map((column) => (
-              <th key={column.id} scope="col" style={{ textAlign: column.align ?? "left" }}>
-                {column.header}
-              </th>
-            ))}
+            {columns.map((column) => {
+              const sorted = sort?.id === column.id;
+              const canSort = column.sortable && onSortChange;
+              return (
+                <th
+                  key={column.id}
+                  scope="col"
+                  style={{ textAlign: column.align ?? "left" }}
+                  aria-sort={canSort ? (sorted ? (sort.descending ? "descending" : "ascending") : "none") : undefined}
+                >
+                  {canSort ? (
+                    <button type="button" className="cs-table__sort" onClick={() => onSortChange(column.id)}>
+                      {column.header}
+                      <span aria-hidden="true">{sorted ? (sort.descending ? " ↓" : " ↑") : ""}</span>
+                    </button>
+                  ) : (
+                    column.header
+                  )}
+                </th>
+              );
+            })}
           </tr>
         </thead>
         <tbody>
@@ -145,11 +177,19 @@ export function DataTable<T>({
                 onClick={onRowActivate ? () => onRowActivate(row) : undefined}
                 onKeyDown={onRowActivate ? (event) => onKeyDown(event, row) : undefined}
               >
-                {columns.map((column) => (
-                  <td key={column.id} className={column.align === "right" ? "cs-table__num" : undefined}>
-                    {column.cell(row)}
-                  </td>
-                ))}
+                {columns.map((column) => {
+                  const Cell = column.rowHeader ? "th" : "td";
+                  return (
+                    <Cell
+                      key={column.id}
+                      scope={column.rowHeader ? "row" : undefined}
+                      className={column.align === "right" ? "cs-table__num" : undefined}
+                      translate={column.literal ? "no" : undefined}
+                    >
+                      {column.cell(row)}
+                    </Cell>
+                  );
+                })}
               </tr>
             );
           })}

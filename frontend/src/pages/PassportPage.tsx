@@ -14,7 +14,7 @@ import {
 import { useAuth } from "../auth";
 import { CardListen } from "../components/applicant/CardListen";
 import { FairnessReceipt } from "../components/applicant/FairnessReceipt";
-import { Button, EmptyState, Skeleton } from "../components/ui";
+import { Button, EmptyState, Select, Skeleton } from "../components/ui";
 import { QrCard } from "../demo/QrCard";
 import { caseLabel } from "../lib/ids";
 import { usePlatformText } from "../platform/usePlatformText";
@@ -184,25 +184,19 @@ export function PassportPage() {
       </div>
 
       <div className="plat-shell cs-no-print">
-        <label>
-          {label("Passport for")}
-          <select
-            aria-label={label("Passport for")}
-            value={enterpriseId}
-            disabled={generating}
-            onChange={(event) => {
-              setEnterpriseId(event.target.value);
-              setGenerationError("");
-            }}
-          >
-            <option value="">{label("My application")}</option>
-            {enterprises.data?.map((row) => (
-              <option key={row.id} value={row.id} translate="no">
-                {row.name}
-              </option>
-            ))}
-          </select>
-        </label>
+        <Select
+          label={label("Passport for")}
+          value={enterpriseId}
+          disabled={generating}
+          onChange={(event) => {
+            setEnterpriseId(event.target.value);
+            setGenerationError("");
+          }}
+          options={[
+            { value: "", label: label("My application") },
+            ...(enterprises.data ?? []).map((row) => ({ value: String(row.id), label: row.name })),
+          ]}
+        />
         <Status busy={enterprises.busy} error={enterprises.error} />
         <CardListen
           id="passport-read-aloud"

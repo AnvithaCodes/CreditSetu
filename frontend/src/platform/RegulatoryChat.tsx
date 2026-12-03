@@ -7,6 +7,7 @@ import { lazy, Suspense, useState } from "react";
 import type { FormEvent } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { call, Editor, Page, Status, today, useResource } from "./client";
+import { Button, Checkbox, Input, Select, Tabs, Textarea } from "../components/ui";
 import type { User } from "./client";
 import "./regulatory-chat.css";
 
@@ -64,7 +65,7 @@ function SourceRegistry({ documents }: { documents: Document[] }) {
       <div><strong>{new Set(documents.map(entry => entry.authority)).size}</strong><span>Authorities</span></div>
     </div>
     <p className="reg-meta">Commercial-bank directions have an indexing gap from 28 November 2025 to 31 March 2026. <a href="https://www.rbi.org.in/Scripts/NotificationPreVersion.aspx?Id=13156&amp;Histid=19" target="_blank" rel="noreferrer">Official archive ↗</a></p>
-    <label>Filter sources<input type="search" value={query} onChange={event => setQuery(event.target.value)} placeholder="Title or authority"/></label>
+    <Input label="Filter sources" type="search" value={query} onChange={event => setQuery(event.target.value)} placeholder="Title or authority"/>
     {entries.length === 0 && <p className="plat-empty">No matching indexed editions.</p>}
     <div className="reg-registry">{entries.map(doc => <article key={doc.id}>
       <span className="reg-meta">{doc.authority} · {doc.status} · {doc.published}</span>
@@ -89,7 +90,7 @@ function Compare({ documents }: { documents: Document[] }) {
   const result = useResource<Diff>(request);
   const from = earlier || editions[0]?.id || "";
   const to = later || editions[editions.length - 1]?.id || "";
-  const options = editions.map(doc => <option key={doc.id} value={doc.id}>{doc.published}</option>);
+  const options = editions.map(doc => ({ value: doc.id, label: doc.published }));
   return <section className="reg-panel">
     <header><h2>{label("Compare editions")}</h2><p>Inspect textual changes in the commercial-bank digital lending chapter by clause locator.</p></header>
     <form className="reg-filters" onSubmit={event => {
@@ -97,9 +98,9 @@ function Compare({ documents }: { documents: Document[] }) {
       const current = new URLSearchParams({ earlier: from, later: to });
       setRequest(BASE + "/compare?" + current.toString());
     }}>
-      <label>Earlier edition<select value={from} onChange={event => setEarlier(event.target.value)}>{options}</select></label>
-      <label>Later edition<select value={to} onChange={event => setLater(event.target.value)}>{options}</select></label>
-      <button className="plat-primary" disabled={!from || !to || from === to || result.busy}>Compare passages</button>
+      <Select label="Earlier edition" value={from} onChange={event => setEarlier(event.target.value)} options={options}/>
+      <Select label="Later edition" value={to} onChange={event => setLater(event.target.value)} options={options}/>
+      <Button type="submit" disabled={!from || !to || from === to || result.busy}>Compare passages</Button>
     </form>
     <Status error={result.error} busy={result.busy}/>
     {result.data && <div className="reg-compare">
@@ -181,7 +182,7 @@ function AnswerCard({ answer, task }: { answer: Answer; task: number }) {
       <details className="reg-evidence-details" onToggle={event => setGraphVisible(event.currentTarget.open)}>
         <summary>Evidence network · {answer.graph.edges.length} links</summary>
         {graphVisible && <>
-          <label className="reg-check"><input type="checkbox" checked={showTopics} onChange={event => setShowTopics(event.target.checked)}/> Show topic matches</label>
+          <Checkbox label="Show topic matches" checked={showTopics} onChange={event => setShowTopics(event.target.checked)}/>
           {graph.edges.length ? <Suspense fallback={<Status busy/>}><EvidenceGraph graph={graph} onSelect={focus}/></Suspense>
             : <p className="reg-meta">No explicit cross-references among these passages.</p>}
           {graph.edges.length > 0 && <ul className="reg-relationships">{graph.edges.map((edge, index) => <li key={index}>
@@ -259,18 +260,16 @@ export default function Regulatory({embedded=false,voiceActive=true}:{embedded?:
   }
 
   const content = <>
-    <div className="reg-nav" aria-label="Regulatory intelligence sections">
-      <button type="button" aria-pressed={section === "chat"} onClick={() => setSection("chat")}>Regulatory chat</button>
-      <button type="button" aria-pressed={section === "sources"} onClick={() => setSection("sources")}>{label("Source library")}</button>
-      <button type="button" aria-pressed={section === "compare"} onClick={() => setSection("compare")}>{label("Compare editions")}</button>
-    </div>
+    <Tabs label="Regulatory intelligence sections" value={section} onChange={id => setSection(id as typeof section)}
+      items={([["chat", "Regulatory chat"], ["sources", label("Source library")], ["compare", label("Compare editions")]] as const)
+        .map(([id, name]) => ({ id, label: name, content: id === section ? <>
     {section !== "chat" && <Status error={docs.error} busy={docs.busy}/>}
     {section === "sources" && docs.data && <SourceRegistry documents={docs.data}/>}
     {section === "compare" && docs.data && <Compare documents={docs.data}/>}
     {section === "chat" && <div className="reg-layout">
       <aside className="reg-panel reg-history">
         <h2>Conversations</h2>
-        <button type="button" disabled={busy} onClick={() => openThread(null)}>＋ New conversation</button>
+        <Button variant="secondary" size="sm" disabled={busy} onClick={() => openThread(null)}>＋ New conversation</Button>
         {!canSaveHistory && <p className="reg-meta">{auth.data ? "Questions stay in this session view for research accounts." : "Guest questions stay in this view. Sign in to save your history."}</p>}
         {canSaveHistory && <Status error={threads.error} busy={threads.busy}/>}
         <div className="reg-thread-list">
@@ -281,9 +280,9 @@ export default function Regulatory({embedded=false,voiceActive=true}:{embedded?:
         </div>
         {active !== null && (confirmRemove ? <div className="reg-confirm">
           <p>Delete this conversation and its saved answers?</p>
-          <button type="button" disabled={busy} onClick={remove}>Delete</button>
-          <button type="button" disabled={busy} onClick={() => setConfirmRemove(false)}>Cancel</button>
-        </div> : <button type="button" disabled={busy} onClick={() => setConfirmRemove(true)}>Delete conversation</button>)}
+          <Button size="sm" variant="danger" disabled={busy} onClick={remove}>Delete</Button>
+          <Button size="sm" variant="secondary" disabled={busy} onClick={() => setConfirmRemove(false)}>Cancel</Button>
+        </div> : <Button size="sm" variant="ghost" disabled={busy} onClick={() => setConfirmRemove(true)}>Delete conversation</Button>)}
       </aside>
       <section className="reg-panel reg-chat">
         <header><div className="reg-inline"><h2>Ask a regulatory question</h2>
@@ -305,36 +304,31 @@ export default function Regulatory({embedded=false,voiceActive=true}:{embedded?:
         <Status error={error} busy={busy}/>
         <form className="reg-composer" onSubmit={ask}>
           <div className="reg-composer-row">
-            <textarea aria-label={label("Your question")} value={question} onChange={event => setQuestion(event.target.value)}
+            <Textarea label={label("Your question")} hideLabel value={question} onChange={event => setQuestion(event.target.value)}
               onKeyDown={e => { if (e.key === "Enter" && !e.shiftKey && question.trim().length >= 8 && !busy) { e.preventDefault(); e.currentTarget.form?.requestSubmit(); } }}
               placeholder={label("Your question")} minLength={8} maxLength={500} rows={2} required/>
-            <button className="plat-primary" disabled={busy || question.trim().length < 8}>{busy ? label("Loading…") : label("Find evidence")}</button>
+            <Button type="submit" disabled={busy || question.trim().length < 8}>{busy ? label("Loading…") : label("Find evidence")}</Button>
           </div>
           {embedded && <RegulatoryMic onTranscript={setQuestion} disabled={busy} active={voiceActive}/>}
           <details className="reg-filters-details">
             <summary>Filters (As-of date: {date}{authority ? ` · ${authority}` : ""}{document ? " · 1 edition" : ""})</summary>
             <div className="reg-filters" style={{ marginTop: 8 }}>
-              <label>As-of date<input required type="date" value={date} onChange={event => setDate(event.target.value)}/></label>
-              <label>Authority<select value={authority} onChange={event => { setAuthority(event.target.value); setDocument(""); }}>
-                <option value="">All authorities</option>{[...new Set((docs.data || []).map(doc => doc.authority))].map(name => <option key={name}>{name}</option>)}
-              </select></label>
-              <label>Edition<select value={document} onChange={event => {
+              <Input label="As-of date" required type="date" value={date} onChange={event => setDate(event.target.value)}/>
+              <Select label="Authority" value={authority} onChange={event => { setAuthority(event.target.value); setDocument(""); }}
+                options={[{ value: "", label: "All authorities" }, ...[...new Set((docs.data || []).map(doc => doc.authority))].map(name => ({ value: name, label: name }))]}/>
+              <Select label="Edition" value={document} onChange={event => {
                 const edition = availableDocs.find(doc => doc.id === event.target.value);
                 setDocument(event.target.value);
                 if (edition && (date < edition.published || (edition.end && date >= edition.end))) setDate(edition.published);
-              }}>
-                <option value="">Applicable indexed editions</option>
-                {availableDocs.map(doc => <option key={doc.id} value={doc.id}>{doc.title}</option>)}
-              </select></label>
+              }} options={[{ value: "", label: "Applicable indexed editions" }, ...availableDocs.map(doc => ({ value: doc.id, label: doc.title }))]}/>
             </div>
           </details>
-          {!embedded && provider.data?.provider_configured && auth.data && <label className="reg-check">
-            <input type="checkbox" checked={draft} onChange={event => setDraft(event.target.checked)}/>
-            Request a Gemini draft ({provider.data.model}). My question contains only public information.
-          </label>}
+          {!embedded && provider.data?.provider_configured && auth.data && <Checkbox checked={draft} onChange={event => setDraft(event.target.checked)}
+            label={`Request a Gemini draft (${provider.data.model}). My question contains only public information.`}/>}
         </form>
       </section>
     </div>}
+      </> : null }))}/>
   </>;
   return embedded ? content : <Page title="Regulatory intelligence" description="Ask questions about official publications, follow dated citations, and inspect exactly how the source evidence was selected.">{content}</Page>;
 }

@@ -461,7 +461,9 @@ test("settings shows the live approve/refer thresholds and wraps long policy tex
   page,
 }) => {
   await openQueue(page);
-  await page.getByRole("link", { name: "Settings" }).click();
+  // Settings is a section of the Governance hub (simplified navigation).
+  await page.locator(".cs-sidebar").getByRole("link", { name: "Governance" }).click();
+  await page.getByRole("navigation", { name: "Governance sections" }).getByRole("link", { name: "Settings" }).click();
   await expect(page).toHaveURL(/\/officer\/settings$/);
   await expect(page.getByRole("heading", { level: 1, name: "Settings" })).toBeVisible();
 

@@ -36,12 +36,62 @@ function walk(dir) {
   return out;
 }
 
+/* CSS named colours are raw colours too (e.g. fill="brown"). Only colour-valued props and
+ * declarations are checked, so ordinary words in copy are never flagged. */
+const NAMED =
+  "brown|maroon|sienna|chocolate|peru|tan|orange|orangered|gold|goldenrod|olive|red|green|blue|navy|teal|purple|violet|pink|yellow|lime|aqua|fuchsia|silver|gray|grey|black|white|crimson|coral|salmon|khaki|beige|indigo|cyan|magenta|turquoise";
+const NAMED_PROP = new RegExp(
+  String.raw`\b(?:fill|stroke|color|stopColor|background|backgroundColor|borderColor)\s*[=:]\s*\{?\s*["'\x60](?:${NAMED})["'\x60]`,
+  "gi",
+);
+const NAMED_DECL = new RegExp(
+  String.raw`(?:^|[;{\s])(?:color|background(?:-color)?|fill|stroke|border(?:-color)?)\s*:\s*(?:${NAMED})\s*[;}!]`,
+  "gim",
+);
+
+/* Chart series (Recharts marks) may only use the chart palette: pal.chart.*, pal.series, or a
+ * --chart-* token. Semantic colours such as --refer (brown in the day theme) are banned there. */
+const SERIES_MARK = /<(Bar|Line|Area|Cell|Scatter|Pie|Radar|RadialBar)\b((?:\{[^{}]*(?:\{[^{}]*\}[^{}]*)*\}|"[^"]*"|[^>{"])*)>/g;
+const SERIES_PROP = /\b(fill|stroke)=(?:\{([^}]*)\}|"([^"]*)")/g;
+const SERIES_OK = /chart|series|^["']?(none|transparent|currentColor)["']?$|^url\(/;
+
+/** @param {string} source @param {number} index */
+function position(source, index) {
+  const before = source.slice(0, index);
+  return { line: before.split(/\r?\n/).length, column: index - before.lastIndexOf("\n") };
+}
+
 /** @param {string} file @returns {{line:number, column:number, text:string}[]} */
 function violations(file) {
   if (resolve(file) === TOKENS_FILE) return [];
   const source = readFileSync(file, "utf8");
   const lines = source.split(/\r?\n/);
   const found = [];
+  for (const re of [NAMED_PROP, NAMED_DECL]) {
+    re.lastIndex = 0;
+    let named;
+    while ((named = re.exec(source))) {
+      const at = position(source, named.index);
+      found.push({ ...at, text: `named colour: ${lines[at.line - 1].trim()}` });
+    }
+  }
+  if (/from\s+["']recharts["']/.test(source)) {
+    SERIES_MARK.lastIndex = 0;
+    let mark;
+    while ((mark = SERIES_MARK.exec(source))) {
+      SERIES_PROP.lastIndex = 0;
+      let prop;
+      while ((prop = SERIES_PROP.exec(mark[2]))) {
+        const value = (prop[2] ?? prop[3] ?? "").trim();
+        if (SERIES_OK.test(value)) continue;
+        const at = position(source, mark.index);
+        found.push({
+          ...at,
+          text: `off-palette chart series (${mark[1]} ${prop[1]}=${value}): use pal.chart.*, pal.series or var(--chart-*)`,
+        });
+      }
+    }
+  }
   for (const pattern of PATTERNS) {
     pattern.re.lastIndex = 0;
     let match;
@@ -78,8 +128,8 @@ for (const file of files) {
 }
 
 if (total > 0) {
-  console.error(`\n${total} raw colour value(s) found.`);
-  console.error("Use a CSS variable from frontend/src/design/tokens.css instead.");
+  console.error(`\n${total} raw or off-palette colour value(s) found.`);
+  console.error("Use a CSS variable from frontend/src/design/tokens.css instead (chart series: the --chart-* palette).");
   process.exit(1);
 }
 

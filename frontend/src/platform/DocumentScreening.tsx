@@ -1,6 +1,7 @@
 import { useState } from "react";
 import type { FormEvent } from "react";
-import { call, Editor, Panel, Status, today } from "./client";
+import { call, Editor, GridTable, Panel, Status, today } from "./client";
+import { Button, Input, Textarea } from "../components/ui";
 
 type Check = {label:string;status:string;excerpt:string|null;
   citation:{id:string;label:string;url:string;published:string;sha256:string}|null};
@@ -32,19 +33,19 @@ export default function DocumentScreening({task,canRecord,onRecord}:{
   }
   return <Panel title="Digital lending disclosure screening">
     <p className="plat-muted">Paste text from a commercial bank’s KFS or digital loan agreement. The local screen highlights four disclosure terms and supplies indexed citations. Review the complete document and applicable rules before recording a finding.</p>
-    <form onSubmit={examine}>
-      <label>Document date<input name="as_of" type="date" required defaultValue={today()}/></label>
-      <label>Disclosure text<textarea name="text" placeholder="Paste extracted disclosure text" rows={5} required minLength={25} maxLength={40000}/></label>
-      <button disabled={busy} type="submit" className="plat-primary">Screen disclosure text</button>
+    <form onSubmit={examine} className="plat-form">
+      <Input label="Document date" name="as_of" type="date" required defaultValue={today()}/>
+      <Textarea label="Disclosure text" name="text" placeholder="Paste extracted disclosure text" rows={5} required minLength={25} maxLength={40000}/>
+      <div className="plat-form__actions"><Button disabled={busy} type="submit">Screen disclosure text</Button></div>
     </form>
     <Status busy={busy} error={error}/>
-    {!!checks.length&&<div className="plat-table"><table>
-      <thead><tr><th>Disclosure</th><th>Screening</th><th>Text excerpt</th><th>Indexed source</th>{canRecord&&<th>Review</th>}</tr></thead>
-      <tbody>{checks.map(check=><tr key={check.label}><th scope="row">{check.label}</th><td>{status[check.status]}</td>
-        <td>{check.excerpt||"—"}</td>
-        <td>{check.citation?<a href={check.citation.url} target="_blank" rel="noreferrer">{check.citation.label} · {check.citation.published}</a>:"—"}</td>
-        {canRecord&&<td>{check.citation&&<button onClick={()=>setSelected(check)}>Review finding</button>}</td>}</tr>)}</tbody>
-    </table></div>}
+    {!!checks.length&&<GridTable caption="Disclosure screening results"
+      headers={["Disclosure","Screening","Text excerpt","Indexed source",...(canRecord?["Review"]:[])]}
+      rows={checks.map(check=>({key:check.label,cells:[
+        <strong key="l">{check.label}</strong>, status[check.status], check.excerpt||"—",
+        check.citation?<a key="c" href={check.citation.url} target="_blank" rel="noreferrer">{check.citation.label} · {check.citation.published}</a>:"—",
+        ...(canRecord?[check.citation?<Button key="r" size="sm" variant="secondary" onClick={()=>setSelected(check)}>Review finding</Button>:null]:[]),
+      ]}))}/>}
     {selected?.citation&&<Editor key={selected.label} fields={[{name:"note",label:"Reviewed finding note"}]}
       submit={async values=>{await call("/workflow-tasks/"+task+"/findings","POST",{clause_id:selected.citation!.id,note:values.note});
         onRecord();setSelected(undefined);}} button={"Record finding for "+selected.label}/>}

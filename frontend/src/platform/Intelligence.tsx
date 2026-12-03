@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Bar, BarChart, CartesianGrid, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
-import { call, Editor, money, Page, Panel, pretty, Status, useResource } from "./client";
+import { Editor, GridTable, Page, Panel, Status, call, money, pretty, useResource } from "./client";
+import { Button } from "../components/ui";
 import { useThemePalette } from "./themePalette";
 
 type Scheme = {id:string;name:string;floor:number;ceiling:number;prior:boolean;matches:boolean;source:string};
@@ -28,21 +29,21 @@ export function Financing({enterprise}:{enterprise?:number}) {
         <CartesianGrid horizontal={false}/><XAxis type="number" tickFormatter={v=>v/100000+"L"} domain={[0,2000000]}/>
         <YAxis type="category" dataKey="name" width={110} tick={{fontSize:11}}/>
         <Tooltip formatter={v=>Array.isArray(v)?v.map(n=>money(Number(n))).join(" to "):money(Number(v))}/>
-        {criteria.amount<=2000000&&<ReferenceLine x={criteria.amount} stroke={pal.refer} strokeWidth={2}/>}
-        <Bar dataKey="range" name="Published band" fill={pal.accent} isAnimationActive={false}/>
+        {criteria.amount<=2000000&&<ReferenceLine x={criteria.amount} stroke={pal.chart.saffron} strokeWidth={2}/>}
+        <Bar dataKey="range" name="Published band" fill={pal.chart.indigo} isAnimationActive={false}/>
       </BarChart></ResponsiveContainer></div>
-      <p className="plat-muted">The orange line shows the requested amount when it falls within the chart. L means lakh.</p>
+      <p className="plat-muted">The saffron line shows the requested amount when it falls within the chart. L means lakh.</p>
     </Panel></div>
     <div className="plat-kpis">{items.data?.map(s=><section key={s.id} className="plat-panel"><h2>{s.name}</h2>
       <p>{s.floor ? "Above "+money(s.floor)+" to " : "Up to "}{money(s.ceiling)}</p>
       {s.prior&&<p>Previous Tarun repayment required.</p>}<span className={"plat-pill "+(s.matches?"matched":"")}>{s.matches?"Matches selected conditions":"Outside selected conditions"}</span>
       <div className="plat-links"><a href={s.source} target="_blank" rel="noreferrer">Official scheme details ↗</a>
-        {endpoint&&<button onClick={()=>S(s.id)}>Shortlist</button>}</div></section>)}</div>
+        {endpoint&&<Button size="sm" variant="secondary" onClick={()=>S(s.id)}>Shortlist</Button>}</div></section>)}</div>
     {endpoint&&<Panel title="Enterprise financing shortlist"><Status busy={saved.busy} error={saved.error}/>
-      {!!saved.data?.length&&<div className="plat-table"><table><thead><tr><th>Band</th><th>Amount sought</th><th>Screening</th><th>Progress</th><th>Action</th></tr></thead>
-        <tbody>{saved.data.map(s=><tr key={s.id}><th scope="row">{s.name}</th><td>{money(s.amount)}</td>
-          <td>{s.matches?"Matches selected conditions":"Outside selected conditions"}</td><td>{pretty(s.stage)}</td>
-          <td><button onClick={()=>S(s.id)}>Edit {s.name}</button></td></tr>)}</tbody></table></div>}
+      {!!saved.data?.length&&<GridTable caption="Enterprise financing shortlist" headers={["Band","Amount sought","Screening","Progress","Action"]} numeric={[1]}
+        rows={saved.data.map(s=>({key:s.id,cells:[<strong key="n">{s.name}</strong>,money(s.amount),
+          s.matches?"Matches selected conditions":"Outside selected conditions",pretty(s.stage),
+          <Button key="e" size="sm" variant="secondary" onClick={()=>S(s.id)}>Edit {s.name}</Button>]}))}/>}
       {!saved.data?.length&&!saved.busy&&<p className="plat-empty">Use Shortlist on a band to track its follow-up.</p>}
       {option&&<Editor key={option.id+":"+criteria.amount+":"+criteria.repaid_tarun} fields={[
         {name:"amount",label:"Shortlisted amount (₹)",type:"number",min:1,max:100000000,step:1,initial:previous?.amount ?? criteria.amount},

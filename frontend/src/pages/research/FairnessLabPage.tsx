@@ -1,7 +1,12 @@
 import { useEffect, useMemo, useState, type CSSProperties } from "react";
 import { Check, Minus, RotateCcw, SkipForward } from "lucide-react";
 import { pct, type Results } from "../../api";
-import { Button, gapDetected, Skeleton, VerdictChip } from "../../components/ui";
+import { Button, DataTable, gapDetected, Skeleton, VerdictChip } from "../../components/ui";
+
+type RecourseWorld = {
+  by_group: Record<"urban_proxy" | "rural_proxy", { coverage: number; mean_cost: number }>;
+  group_gaps: { coverage: { value: number; lo: number; hi: number } };
+};
 import {
   expectationsStated,
   fmtSigned,
@@ -182,37 +187,22 @@ function MitigationPanel({ results, scenario }: { results: Results | null; scena
           </div>
         ))}
       </div>
-      <div className="cs-table-wrap">
-        <table className="cs-table cs-mitig__table">
-          <caption className="cs-sr-only">Mitigation trade-off in this world</caption>
-          <thead>
-            <tr>
-              <th scope="col">Method</th>
-              <th scope="col" className="cs-table__num">Rural default</th>
-              <th scope="col" className="cs-table__num">|DP|</th>
-              <th scope="col" className="cs-table__num">|EOD|</th>
-              <th scope="col" className="cs-table__num">CAL</th>
-              <th scope="col" className="cs-table__num">AUC</th>
-              <th scope="col" className="cs-table__num">Flagged</th>
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map((r) => (
-              <tr key={r.key} aria-selected={r.key === method} onClick={() => setMethod(r.key)}>
-                <th scope="row">{METHODS.find((m) => m.key === r.key)?.short}</th>
-                <td className="cs-table__num">{pct(r.ruralDefault.mean)}</td>
-                <td className="cs-table__num">{Math.abs(r.dp.mean).toFixed(3)}</td>
-                <td className="cs-table__num">{Math.abs(r.eod.mean).toFixed(3)}</td>
-                <td className="cs-table__num">{fmtSigned(r.cal.mean)}</td>
-                <td className="cs-table__num">{r.auc.mean.toFixed(3)}</td>
-                <td className="cs-table__num">
-                  {r.flagged}/{r.runs}
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+      <DataTable
+        caption="Mitigation trade-off in this world (select a row to compare that method)"
+        columns={[
+          { id: "method", rowHeader: true, header: "Method", cell: (r) => <strong>{METHODS.find((m) => m.key === r.key)?.short}</strong> },
+          { id: "rural", header: "Rural default", align: "right", cell: (r) => pct(r.ruralDefault.mean) },
+          { id: "dp", header: "|DP|", align: "right", cell: (r) => Math.abs(r.dp.mean).toFixed(3) },
+          { id: "eod", header: "|EOD|", align: "right", cell: (r) => Math.abs(r.eod.mean).toFixed(3) },
+          { id: "cal", header: "CAL", align: "right", cell: (r) => fmtSigned(r.cal.mean) },
+          { id: "auc", header: "AUC", align: "right", cell: (r) => r.auc.mean.toFixed(3) },
+          { id: "flag", header: "Flagged", align: "right", cell: (r) => `${r.flagged}/${r.runs}` },
+        ]}
+        rows={rows}
+        getRowId={(r) => r.key}
+        selectedId={method}
+        onRowActivate={(r) => setMethod(r.key)}
+      />
     </div>
   );
 }
@@ -372,43 +362,23 @@ function RecourseSection({ results, technical }: { results: Results | null; tech
         when it does not. They are measurements, unlike claims, which are <strong>Verified</strong> or <strong>Not verified</strong>.
       </p>
       {technical ? (
-        <div className="cs-table-wrap cs-chart__table">
-          <table className="cs-table">
-            <caption className="cs-sr-only">Recourse coverage by group and scenario</caption>
-            <thead>
-              <tr>
-                <th scope="col">World</th>
-                <th scope="col" className="cs-table__num">Coverage urban</th>
-                <th scope="col" className="cs-table__num">Coverage rural</th>
-                <th scope="col" className="cs-table__num">Coverage gap</th>
-                <th scope="col">Finding</th>
-                <th scope="col" className="cs-table__num">Cost urban</th>
-                <th scope="col" className="cs-table__num">Cost rural</th>
-              </tr>
-            </thead>
-            <tbody>
-              {[["served", served] as const, ...Object.entries(results.C.by_scenario ?? {})].map(([key, value]) => {
-                const w = value as {
-                  by_group: Record<"urban_proxy" | "rural_proxy", { coverage: number; mean_cost: number }>;
-                  group_gaps: { coverage: { value: number; lo: number; hi: number } };
-                };
-                const wg = w.group_gaps.coverage;
-                return (
-                  <tr key={key}>
-                    <td>{key === "served" ? "Served model" : SCENARIO_NAME[key] ?? key}</td>
-                    <td className="cs-table__num">{pct(w.by_group.urban_proxy.coverage)}</td>
-                    <td className="cs-table__num">{pct(w.by_group.rural_proxy.coverage)}</td>
-                    <td className="cs-table__num">{(wg.value * 100).toFixed(1)} pts</td>
-                    <td>
-                      <VerdictChip kind="finding" gap={gapDetected(wg)} />
-                    </td>
-                    <td className="cs-table__num">{w.by_group.urban_proxy.mean_cost.toFixed(3)}</td>
-                    <td className="cs-table__num">{w.by_group.rural_proxy.mean_cost.toFixed(3)}</td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
+        <div className="cs-chart__table">
+          <DataTable
+            caption="Recourse coverage by group and scenario"
+            columns={[
+              { id: "world", rowHeader: true, header: "World", cell: ([key]) => (key === "served" ? "Served model" : SCENARIO_NAME[key] ?? key) },
+              { id: "cu", header: "Coverage urban", align: "right", cell: ([, w]) => pct(w.by_group.urban_proxy.coverage) },
+              { id: "cr", header: "Coverage rural", align: "right", cell: ([, w]) => pct(w.by_group.rural_proxy.coverage) },
+              { id: "gap", header: "Coverage gap", align: "right", cell: ([, w]) => `${(w.group_gaps.coverage.value * 100).toFixed(1)} pts` },
+              { id: "finding", header: "Finding", cell: ([, w]) => <VerdictChip kind="finding" gap={gapDetected(w.group_gaps.coverage)} /> },
+              { id: "costu", header: "Cost urban", align: "right", cell: ([, w]) => w.by_group.urban_proxy.mean_cost.toFixed(3) },
+              { id: "costr", header: "Cost rural", align: "right", cell: ([, w]) => w.by_group.rural_proxy.mean_cost.toFixed(3) },
+            ]}
+            rows={([["served", served], ...Object.entries(results.C.by_scenario ?? {})] as Array<[string, unknown]>).map(
+              ([key, value]) => [key, value as RecourseWorld] as const,
+            )}
+            getRowId={([key]) => key}
+          />
         </div>
       ) : null}
       <Means>
