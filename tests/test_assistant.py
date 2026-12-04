@@ -307,3 +307,33 @@ def test_gemini_client_payload_tool_loop_and_env_selection(client, bundle, monke
         assert calls[0][2]["x-goog-api-key"] == "AIzaSy-test-key"
     finally:
         set_llm_client(prev)
+
+
+def test_read_only_demo_answers_without_saving(client, bundle, monkeypatch):
+    # The public demo is read-only: the copilot must still answer ("Mera result range samjhao"),
+    # but store no conversation and file no review request.
+    rate_limiter.reset()
+    _seed_app(client, bundle, reference="COPILOT-READONLY")
+    prev = llm_mod._override_client
+    try:
+        llm_mod.set_llm_client(None)
+        monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
+        monkeypatch.delenv("GEMINI_API_KEY", raising=False)
+        monkeypatch.setenv("DEMO_MODE", "1")
+        monkeypatch.setenv("RATE_LIMIT_PER_MIN", "0")
+        before = len(client.get("/api/assistant/conversations").json())
+
+        r = client.post("/api/assistant/chat", json={"message": "Mera result range samjhao", "language": "hing"})
+        assert r.status_code == 200 and r.headers["content-type"].startswith("text/event-stream")
+        done = [d for ev, d in _parse_sse(r.text) if ev == "done"][0]
+        assert done["content"] and done["conversation_id"] is None
+
+        review = client.post("/api/assistant/chat", json={"message": "Please request a human review", "language": "en"})
+        assert review.status_code == 200
+        assert not any(a.get("type") == "review_requested"
+                       for ev, d in _parse_sse(review.text) if ev == "done" for a in d["actions"])
+        assert len(client.get("/api/assistant/conversations").json()) == before
+        # Other writes stay blocked.
+        assert client.put("/api/assistant/preferences", json={"opt_in": False}).status_code == 403
+    finally:
+        llm_mod.set_llm_client(prev)

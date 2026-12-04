@@ -20,7 +20,7 @@ class TtsRequest(BaseModel):
 
 
 class EngineInfo(BaseModel):
-    engine: str | None = Field(None, description="bhashini, espeak-ng, or null when unavailable")
+    engine: str | None = Field(None, description="bhashini, gemini, espeak-ng, or null when unavailable")
     languages: list[str]
 
 
@@ -39,7 +39,8 @@ class Transcript(BaseModel):
             description="The dashboard speaks with a device voice when the device has one for the "
                         "language, and otherwise with the server engine named here. Bhashini (when "
                         "BHASHINI_USER_ID / BHASHINI_API_KEY are set) gives natural voices and speech "
-                        "recognition; eSpeak NG (offline) gives text-to-speech only.")
+                        "recognition; Gemini (when GEMINI_API_KEY is set) gives natural voices; "
+                        "eSpeak NG (offline) is the fallback. The last two are text-to-speech only.")
 def voice_capabilities():
     return voice.capabilities()
 
@@ -50,8 +51,9 @@ def voice_capabilities():
                         502: {"description": "The engine failed"},
                         503: {"description": "No speech engine configured"}},
              description="Synthesises one or two sentences of UI text in the given language and "
-                         "returns WAV audio. With Bhashini configured the text is sent to Bhashini; "
-                         "with eSpeak NG it never leaves the server. Responses are cached.")
+                         "returns WAV audio. With Bhashini or Gemini configured the text is sent to "
+                         "that service; with eSpeak NG it never leaves the server. The X-Voice-Engine "
+                         "header names the engine that spoke. Responses are cached.")
 def voice_tts(req: TtsRequest):
     try:
         audio, engine = voice.synthesize(req.text.strip(), req.lang)

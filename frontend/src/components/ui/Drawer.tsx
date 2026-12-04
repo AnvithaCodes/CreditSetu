@@ -16,6 +16,12 @@ export function Drawer({ open, onClose, title, children }: DrawerProps) {
   const titleId = useId();
   const panelRef = useRef<HTMLDivElement>(null);
   const restoreRef = useRef<HTMLElement | null>(null);
+  // The latest onClose, read at call time. Callers usually pass a new arrow function each
+  // render; with onClose as an effect dependency, every parent re-render (e.g. focusing a text
+  // box inside) re-ran the open effect and moved focus back to the first control (Close), so
+  // typing went nowhere and Enter closed the panel.
+  const onCloseRef = useRef(onClose);
+  onCloseRef.current = onClose;
 
   useEffect(() => {
     if (!open) return;
@@ -30,7 +36,7 @@ export function Drawer({ open, onClose, title, children }: DrawerProps) {
     function onKeyDown(event: KeyboardEvent) {
       if (event.key === "Escape") {
         event.preventDefault();
-        onClose();
+        onCloseRef.current();
         return;
       }
       if (event.key !== "Tab" || !panel) return;
@@ -57,7 +63,7 @@ export function Drawer({ open, onClose, title, children }: DrawerProps) {
       document.body.style.overflow = previousOverflow;
       restoreRef.current?.focus();
     };
-  }, [open, onClose]);
+  }, [open]);
 
   if (!open) return null;
 

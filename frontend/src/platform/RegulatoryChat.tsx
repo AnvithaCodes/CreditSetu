@@ -259,7 +259,9 @@ export default function Regulatory({embedded=false,voiceActive=true}:{embedded?:
     finally { setBusy(false); }
   }
 
-  const content = <>
+  // .reg-root is a size container: the layout follows the space it is given (a side drawer
+  // or a full page), not the window width.
+  const content = <div className="reg-root">
     <Tabs label="Regulatory intelligence sections" value={section} onChange={id => setSection(id as typeof section)}
       items={([["chat", "Regulatory chat"], ["sources", label("Source library")], ["compare", label("Compare editions")]] as const)
         .map(([id, name]) => ({ id, label: name, content: id === section ? <>
@@ -329,6 +331,6 @@ export default function Regulatory({embedded=false,voiceActive=true}:{embedded?:
       </section>
     </div>}
       </> : null }))}/>
-  </>;
+  </div>;
   return embedded ? content : <Page title="Regulatory intelligence" description="Ask questions about official publications, follow dated citations, and inspect exactly how the source evidence was selected.">{content}</Page>;
 }

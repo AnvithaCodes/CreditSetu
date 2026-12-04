@@ -20,7 +20,8 @@ def _wav_seconds(data: bytes) -> float:
 
 @pytest.fixture(autouse=True)
 def _clean(monkeypatch):
-    for name in ("BHASHINI_USER_ID", "BHASHINI_API_KEY", "BHASHINI_PIPELINE_ID", "BHASHINI_CONFIG_URL"):
+    for name in ("BHASHINI_USER_ID", "BHASHINI_API_KEY", "BHASHINI_PIPELINE_ID", "BHASHINI_CONFIG_URL",
+                 "GEMINI_API_KEY", "GEMINI_TTS", "GEMINI_TTS_MODEL", "GEMINI_TTS_VOICE", "GEMINI_TTS_STYLE"):
         monkeypatch.delenv(name, raising=False)
     voice.clear_cache()
     yield
@@ -182,6 +183,124 @@ def test_bhashini_without_a_model_is_an_engine_error(monkeypatch):
     monkeypatch.setattr(voice.urllib.request, "urlopen", lambda *a, **k: _Response(b'{"pipelineResponseConfig": []}'))
     with pytest.raises(voice.VoiceEngineError, match="no tts model"):
         voice.BhashiniEngine("user", "key").synthesize("hello", "en")
+
+
+# --- Gemini adapter (mocked network) --------------------------------------------------------
+def _pcm_wav(seconds=0.5, rate=24000) -> bytes:
+    return voice.pcm_to_wav(b"\x01\x00" * int(seconds * rate), rate)
+
+
+class FakeGemini:
+    """Stands in for urllib.request.urlopen on the Interactions endpoint."""
+
+    def __init__(self, audio=None, mime="audio/wav", error=None, retry_after=None):
+        self.calls = []
+        self.audio = _pcm_wav() if audio is None else audio
+        self.mime, self.error, self.retry_after = mime, error, retry_after
+
+    def __call__(self, request, timeout=None):
+        self.calls.append((request.full_url, dict(request.header_items()),
+                           json.loads(request.data.decode("utf-8"))))
+        if self.error:
+            headers = {} if self.retry_after is None else {"Retry-After": str(self.retry_after)}
+            raise voice.urllib.error.HTTPError(request.full_url, self.error, "error", headers, None)
+        answer = {"steps": [
+            {"type": "user_input", "content": [{"type": "text", "text": "..."}]},
+            {"type": "model_output", "content": [
+                {"type": "audio", "mime_type": self.mime, "data": base64.b64encode(self.audio).decode()}]}]}
+        return _Response(json.dumps(answer).encode("utf-8"))
+
+
+@pytest.fixture()
+def gemini_key(monkeypatch):
+    monkeypatch.setenv("GEMINI_API_KEY", "AIza-test")
+
+
+def test_gemini_request_and_wav_response(monkeypatch, gemini_key):
+    fake = FakeGemini()
+    monkeypatch.setattr(voice.urllib.request, "urlopen", fake)
+    audio, engine = voice.synthesize("ಈ ವ್ಯಾಪ್ತಿ ಅನುಮೋದನೆ ರೇಖೆಯ ಮೇಲಿದೆ.", "kn")
+    assert engine == "gemini"
+    assert _wav_seconds(audio) == pytest.approx(0.5)
+    url, headers, body = fake.calls[0]
+    assert url == voice.GEMINI_TTS_URL
+    assert headers["X-goog-api-key"] == "AIza-test"
+    assert body["model"] == voice.GEMINI_TTS_MODEL
+    assert body["response_format"] == {"type": "audio"}
+    assert body["generation_config"] == {"speech_config": [{"voice": voice.GEMINI_TTS_VOICE}]}
+    text = body["input"][0]["content"][0]
+    assert text["text"] == "ಈ ವ್ಯಾಪ್ತಿ ಅನುಮೋದನೆ ರೇಖೆಯ ಮೇಲಿದೆ."          # the text is sent verbatim
+    assert text["annotations"][0]["type"] == "speech_metadata"     # delivery goes apart from it
+
+
+def test_gemini_headerless_pcm_is_wrapped_in_wav(monkeypatch, gemini_key):
+    monkeypatch.setattr(voice.urllib.request, "urlopen",
+                        FakeGemini(audio=b"\x00\x00" * 16000, mime="audio/l16;rate=16000"))
+    audio, _ = voice.synthesize("नमस्ते", "hi")
+    assert audio.startswith(b"RIFF") and _wav_seconds(audio) == pytest.approx(1.0)
+
+
+def test_gemini_settings_come_from_the_environment(monkeypatch, gemini_key):
+    monkeypatch.setenv("GEMINI_TTS_VOICE", "Erinome")
+    monkeypatch.setenv("GEMINI_TTS_MODEL", "gemini-3.8-flash-tts")
+    monkeypatch.setenv("GEMINI_TTS_STYLE", "")
+    fake = FakeGemini()
+    monkeypatch.setattr(voice.urllib.request, "urlopen", fake)
+    voice.synthesize("வணக்கம்", "ta")
+    body = fake.calls[0][2]
+    assert body["model"] == "gemini-3.8-flash-tts"
+    assert body["generation_config"]["speech_config"] == [{"voice": "Erinome"}]
+    assert "annotations" not in body["input"][0]["content"][0]
+
+
+def test_engine_order_bhashini_then_gemini_then_espeak(monkeypatch, gemini_key):
+    monkeypatch.setattr(voice, "find_espeak", lambda: ("espeak-ng", None))
+    assert [e.name for e in voice.engines()] == ["gemini", "espeak-ng"]
+    assert voice.capabilities()["tts"]["engine"] == "gemini"
+    assert voice.capabilities()["asr"]["engine"] is None
+    monkeypatch.setenv("BHASHINI_USER_ID", "user")
+    monkeypatch.setenv("BHASHINI_API_KEY", "key")
+    assert [e.name for e in voice.engines()] == ["bhashini", "gemini", "espeak-ng"]
+    monkeypatch.setenv("GEMINI_TTS", "0")
+    assert [e.name for e in voice.engines()] == ["bhashini", "espeak-ng"]
+
+
+@pytest.mark.parametrize("status,rest", [(429, True), (503, True), (403, True), (400, False)])
+def test_gemini_failure_falls_back_to_espeak_and_rests(monkeypatch, gemini_key, status, rest):
+    monkeypatch.setattr(voice, "find_espeak", lambda: ("espeak-ng", None))
+    monkeypatch.setattr(voice.EspeakEngine, "synthesize", lambda self, text, lang: b"RIFF-espeak")
+    fake = FakeGemini(error=status)
+    monkeypatch.setattr(voice.urllib.request, "urlopen", fake)
+    assert voice.synthesize("one", "mr") == (b"RIFF-espeak", "espeak-ng")
+    assert voice.synthesize("two", "mr") == (b"RIFF-espeak", "espeak-ng")
+    # While resting, the next sentence does not wait for Gemini's error again.
+    assert len(fake.calls) == (1 if rest else 2)
+
+
+def test_gemini_quota_rest_honours_retry_after(monkeypatch, gemini_key):
+    monkeypatch.setattr(voice, "find_espeak", lambda: None)
+    monkeypatch.setattr(voice.urllib.request, "urlopen", FakeGemini(error=429, retry_after=5))
+    now = [1000.0]
+    monkeypatch.setattr(voice.time, "monotonic", lambda: now[0])
+    with pytest.raises(voice.VoiceEngineError):
+        voice.synthesize("one", "te")
+    assert voice._gemini_resting()
+    now[0] += 6
+    assert not voice._gemini_resting()
+
+
+def test_gemini_without_audio_is_an_engine_error(monkeypatch):
+    monkeypatch.setattr(voice.urllib.request, "urlopen", lambda *a, **k: _Response(b'{"steps": []}'))
+    with pytest.raises(voice.VoiceEngineError, match="no audio"):
+        voice.GeminiEngine("key").synthesize("hello", "en")
+
+
+def test_cache_is_bounded_by_bytes(monkeypatch, gemini_key):
+    monkeypatch.setattr(voice, "CACHE_BYTES", 3 * len(_pcm_wav()))
+    monkeypatch.setattr(voice.urllib.request, "urlopen", FakeGemini())
+    for i in range(10):
+        voice.synthesize(f"sentence {i}", "hi")
+    assert len(voice._cache) == 3
 
 
 # --- API ----------------------------------------------------------------------------------------

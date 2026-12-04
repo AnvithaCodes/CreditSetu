@@ -243,9 +243,13 @@ export function OverviewPage() {
     try {
       setSim(on ? await api.simStart() : await api.simStop());
     } catch (cause) {
+      // A 403 has two causes: LIVE_SIM is off, or the deployment is a read-only demo. The
+      // server's own message says which; only fall back to the LIVE_SIM hint without one.
       setSimError(
         cause instanceof ApiError && cause.status === 403
-          ? "The simulator is off on this server (start the API with LIVE_SIM=1)."
+          ? /read-only/i.test(cause.message)
+            ? "This demo is read-only, so the simulator cannot write decisions. Set READ_ONLY=0 on the server to allow it."
+            : "The simulator is off on this server (start the API with LIVE_SIM=1)."
           : cause instanceof Error
             ? cause.message
             : "The simulator did not answer.",

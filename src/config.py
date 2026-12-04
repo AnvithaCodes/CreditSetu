@@ -150,6 +150,10 @@ READ_ONLY_ALLOWED = ("/api/whatif", "/api/voice/tts", "/api/voice/asr", "/api/pl
                      # Regulatory chat is evidence retrieval. In read-only mode src/platform_app/
                      # legal_chat.ask never persists a conversation (it returns conversation_id null).
                      "/api/platform/legal/chat/ask",
+                     # Setu Copilot answers about the signed-in applicant's own result. In read-only
+                     # mode src/assistant/router.chat_stream stores no conversation or message, and
+                     # the one writing tool (request human review) declines.
+                     "/api/assistant/chat",
                      # Sessions are not data changes: signing in, rotating and signing out stay
                      # possible on the read-only public demo ("Try demo"). Registering, staff
                      # invites and starting an application do not.
