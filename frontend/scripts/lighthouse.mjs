@@ -47,7 +47,19 @@ async function resetContext() {
 /** Sign in as the page's demo user (or sign out) in a throwaway tab. */
 async function prepareSession(persona) {
   const tab = await context.newPage();
-  await tab.goto(`${BASE}/api/health`);
+  // Any same-origin document will do. Chrome sometimes aborts a navigation (net::ERR_ABORTED)
+  // in the persistent profile right after a Lighthouse run, so retry and fall back.
+  let opened = false;
+  for (const path of ["/api/health", "/favicon.svg", "/api/health", "/"]) {
+    try {
+      await tab.goto(`${BASE}${path}`, { waitUntil: "commit" });
+      opened = true;
+      break;
+    } catch {
+      await tab.waitForTimeout(500);
+    }
+  }
+  if (!opened) throw new Error(`could not open ${BASE} to prepare the session`);
   const ok = await tab.evaluate(async (who) => {
     localStorage.clear();
     localStorage.setItem("creditsetu-tour", "1");
