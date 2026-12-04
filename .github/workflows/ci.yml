@@ -138,14 +138,18 @@ jobs:
       - run: npx playwright install --with-deps chromium
       - if: ${{ !inputs.update_visual_baselines }}
         run: npm run test:visual -- --workers=2
+      # Update mode writes every Linux screenshot baseline on this runner (fonts and rendering
+      # differ from the Playwright container): the visual set plus the chart and gauge elements.
       - if: ${{ inputs.update_visual_baselines }}
-        run: npm run test:visual -- --update-snapshots --workers=2
+        run: npx playwright test tests/e2e/visual.spec.ts tests/e2e/charts.spec.ts tests/e2e/gauge-popover.spec.ts --update-snapshots --workers=2
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: visual
           path: |
             frontend/tests/e2e/visual.spec.ts-snapshots
+            frontend/tests/e2e/charts.spec.ts-snapshots
+            frontend/tests/e2e/gauge-popover.spec.ts-snapshots
             frontend/test-results
           retention-days: 7
 

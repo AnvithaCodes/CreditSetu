@@ -130,6 +130,22 @@ try {
         ({ lhr, problem } = await measureOnce(page.path, formFactor));
       }
 
+      // Performance varies run to run on a shared CI machine (the same page has scored 79 and 90 on
+      // consecutive runs). If the first run is below the bar, measure twice more and judge the
+      // median of the three: the threshold is unchanged, one slow run no longer fails the job.
+      const perfOf = (r) => Math.round((r.categories?.performance?.score ?? 0) * 100);
+      if (!problem && perfOf(lhr) < MIN[formFactor].performance) {
+        const runs = [lhr];
+        for (let extra = 0; extra < 2; extra += 1) {
+          await prepareSession(page.persona);
+          const again = await measureOnce(page.path, formFactor);
+          if (!again.problem) runs.push(again.lhr);
+        }
+        runs.sort((x, y) => perfOf(x) - perfOf(y));
+        console.log(`        ${formFactor} ${page.path}: performance ${runs.map(perfOf).join(", ")} over ${runs.length} runs; judging the median`);
+        lhr = runs[Math.floor(runs.length / 2)];
+      }
+
       const scores = Object.fromEntries(CATEGORIES.map((c) => [c, Math.round((lhr.categories?.[c]?.score ?? 0) * 100)]));
       const audits = {
         lcp: lhr.audits?.["largest-contentful-paint"]?.displayValue,

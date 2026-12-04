@@ -40,7 +40,7 @@ test("A4 (Bridge Builder, Fairness Receipt, Public /verify/:code, Teach-back) & 
   await expect(teachbackCard.locator(".cs-teachback__feedback")).toBeVisible();
 
   // Ask Setu: one launcher; its drawer has two modes (My result, Rules) and the page stays put.
-  const launcher = page.getByRole("button", { name: "Ask Setu" });
+  const launcher = page.getByRole("button", { name: "Ask Setu", exact: true });
   await expect(launcher).toBeVisible();
   await launcher.click();
   const drawer = page.getByRole("dialog", { name: "Ask Setu" });
