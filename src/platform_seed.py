@@ -23,15 +23,24 @@ from src.db.models import Organization, User as DesktopUser
 from src.demo_seed import ensure_demo_users
 from src.platform_app import core
 from src.platform_app.core import EnterpriseMember
+from src.platform_app.geography import FieldVisit, Location
 from src.platform_app.registry import (
     Account,
+    Asset,
     Assessment,
+    Cohort,
     Consent,
+    Debt,
     Enterprise,
+    Invoice,
     Loan,
+    Payable,
     Policy,
     Repayment,
+    SimulationInput,
     Transaction,
+    amortize,
+    simulation,
 )
 from src.platform_app.workflow import (
     DEFAULT_EDGES,
@@ -91,18 +100,21 @@ ENTERPRISES = (
      "description": "Egg production and feed supply for nearby retailers."},
 )
 
-LEDGER = (
-    (date(2026, 7, 5), "income", "Retail sales", "185000.00", "Monthly counter sales"),
-    (date(2026, 7, 18), "expense", "Supplier payment", "121000.00", "Stock replenishment"),
-    (date(2026, 8, 5), "income", "Retail sales", "192000.00", "Monthly counter sales"),
-    (date(2026, 8, 19), "expense", "Rent and utilities", "48000.00", "Shop rent, power and water"),
-    (date(2026, 9, 6), "income", "UPI collections", "164000.00", "Digital collections"),
-    (date(2026, 9, 22), "expense", "Wages", "56000.00", "Staff wages"),
+# Twelve months of activity (December 2025 to November 2026), five postings a month. Each
+# enterprise scales the base amounts (LEDGER_SCALE) and follows its own season (SEASON), with
+# a small deterministic wobble, so the demo charts, cohort statistics and stress scenarios
+# show real differences between businesses and between months.
+LEDGER_MONTHS = tuple(date(2025 + (11 + i) // 12, (11 + i) % 12 + 1, 1) for i in range(12))
+MONTHLY_LINES = (
+    # (day, kind, category, base amount, description, follows the season)
+    (5, "income", "Counter sales", "118000.00", "Monthly counter sales", True),
+    (12, "income", "UPI collections", "62000.00", "Digital collections", True),
+    (8, "expense", "Supplier payment", "88000.00", "Stock and raw material", True),
+    (15, "expense", "Rent and utilities", "21000.00", "Premises rent, power and water", False),
+    (18, "expense", "Wages", "27000.00", "Staff wages", False),
 )
 
-# Per-enterprise (income, expense) multipliers on LEDGER, so the demo portfolio is not six
-# identical businesses: cohort statistics (spread, Z-scores, margins) then have something to
-# show. Asha Kirana Store keeps the base ledger.
+# Per-enterprise (income, expense) multipliers on the base amounts. Asha Kirana Store is 1.
 LEDGER_SCALE = {
     "Asha Kirana Store": (Decimal("1.00"), Decimal("1.00")),
     "Iyer Textiles": (Decimal("1.45"), Decimal("1.30")),
@@ -111,6 +123,64 @@ LEDGER_SCALE = {
     "Khan Handicrafts": (Decimal("0.48"), Decimal("0.71")),
     "Reddy Poultry": (Decimal("0.86"), Decimal("1.24")),
 }
+
+# Monthly activity index, December to November (1.00 = an ordinary month).
+SEASON = {
+    # Grocery: winter weddings, Holi in March, a monsoon lull, festive build-up in October.
+    "Asha Kirana Store": (1.06, 0.98, 0.96, 1.08, 1.00, 0.97, 0.95, 0.90, 0.93, 1.02, 1.18, 1.14),
+    # Textiles: the wedding season (Nov-Feb) peaks, the monsoon is slow.
+    "Iyer Textiles": (1.22, 1.18, 1.12, 0.96, 0.90, 0.88, 0.84, 0.80, 0.86, 0.98, 1.10, 1.24),
+    # Electrical services: air-conditioner installs in April-May, little work in the rains.
+    "Nair Electricals": (0.92, 0.90, 0.98, 1.12, 1.34, 1.38, 0.86, 0.74, 0.78, 0.90, 1.00, 0.96),
+    # Dairy: the winter milk flush, a summer yield dip.
+    "Deshmukh Dairy": (1.16, 1.14, 1.06, 0.96, 0.84, 0.80, 0.86, 0.94, 1.00, 1.02, 1.06, 1.12),
+    # Handicrafts: Diwali orders (Oct-Nov) dwarf the rest of the year.
+    "Khan Handicrafts": (0.86, 0.80, 0.78, 0.84, 0.82, 0.78, 0.76, 0.80, 0.92, 1.18, 1.72, 1.64),
+    # Poultry: cool-weather demand, a heat-stress dip in summer.
+    "Reddy Poultry": (1.14, 1.12, 1.04, 0.98, 0.86, 0.80, 0.84, 0.92, 0.98, 1.02, 1.08, 1.12),
+}
+
+
+def _wobble(*parts) -> Decimal:
+    """A deterministic factor in [0.95, 1.05] so months are not perfectly smooth."""
+    digest = hashlib.sha256("|".join(map(str, parts)).encode()).digest()
+    return Decimal(95 + digest[0] % 11) / Decimal(100)
+
+
+def ledger_rows(name: str):
+    """(posted_on, kind, category, amount, description) for one enterprise's twelve months."""
+    income_scale, expense_scale = LEDGER_SCALE.get(name, (Decimal(1), Decimal(1)))
+    season = SEASON.get(name, (1.0,) * 12)
+    for index, month in enumerate(LEDGER_MONTHS):
+        factor = Decimal(str(season[index]))
+        for day, kind, category, base, description, seasonal in MONTHLY_LINES:
+            scale = income_scale if kind == "income" else expense_scale
+            # Stock purchases follow sales, but only partly (fixed orders, credit terms).
+            month_factor = (factor if kind == "income" else Decimal("0.4") + Decimal("0.6") * factor) if seasonal else Decimal(1)
+            amount = (Decimal(base) * scale * month_factor * _wobble(name, month, category)).quantize(Decimal("0.01"))
+            yield date(month.year, month.month, day), kind, category, amount, description
+
+
+# Loan accounts, one per enterprise, each in a different servicing state.
+# (name, loan name, principal, annual rate, months, first due, repayment pattern)
+LOANS = (
+    ("Asha Kirana Store", "Working capital loan 2026", "150000.00", "12.500", 18, date(2026, 9, 1), "asha"),
+    ("Iyer Textiles", "Loom upgrade term loan", "300000.00", "11.000", 24, date(2026, 3, 1), "on_time"),
+    ("Nair Electricals", "Service van loan", "80000.00", "13.000", 12, date(2026, 6, 1), "stopped"),
+    ("Deshmukh Dairy", "Bulk milk chiller loan", "200000.00", "10.500", 36, date(2026, 1, 10), "on_time"),
+    ("Khan Handicrafts", "Festive stock credit line", "60000.00", "14.000", 12, date(2026, 5, 1), "partial"),
+    ("Reddy Poultry", "Shed expansion loan", "120000.00", "12.000", 24, date(2026, 8, 1), "late"),
+)
+SERVICING_CUTOFF = date(2026, 11, 20)
+
+# Shopfronts pinned for four enterprises; the other two show at their district centre.
+LOCATIONS = {
+    "Asha Kirana Store": (19.1364, 72.8296, "Primary shopfront (Andheri West)"),
+    "Iyer Textiles": (11.0183, 76.9725, "Weaving unit (Gandhipuram)"),
+    "Deshmukh Dairy": (18.5679, 73.9143, "Milk chilling centre"),
+    "Khan Handicrafts": (26.8696, 80.9097, "Workshop and showroom (Chowk)"),
+}
+
 
 ASSESSMENT_FEATURES = {
     "recharge_interval_cv": 0.21,
@@ -200,6 +270,88 @@ def _fingerprint(enterprise_id: int, posted_on: date, kind: str, amount: Decimal
     return hashlib.sha256(json.dumps(values).encode()).hexdigest()
 
 
+def _repayment_plan(loan: Loan, pattern: str):
+    """(paid_on, amount) rows for instalments due before SERVICING_CUTOFF."""
+    payment = Decimal(str(amortize(loan.principal, loan.months, loan.annual_rate)[0]["payment"]))
+    due_dates = []
+    for i in range(loan.months):
+        month_index = loan.first_due.month - 1 + i
+        due = date(loan.first_due.year + month_index // 12, month_index % 12 + 1, loan.first_due.day)
+        if due >= SERVICING_CUTOFF:
+            break
+        due_dates.append(due)
+    for number, due in enumerate(due_dates):
+        if pattern == "asha":                    # the original demo receipt, then on time
+            yield due + timedelta(days=4), Decimal("10000.00") if number == 0 else payment
+        elif pattern == "on_time":
+            yield due + timedelta(days=2), payment
+        elif pattern == "late":                  # pays, but 10-20 days after each due date
+            yield due + timedelta(days=10 + number * 5), payment
+        elif pattern == "partial":               # pays about 60% of each instalment
+            yield due + timedelta(days=6), (payment * Decimal("0.6")).quantize(Decimal("0.01"))
+        elif pattern == "stopped" and number < 2:  # two instalments, then nothing
+            yield due + timedelta(days=3), payment
+
+
+def _seed_obligations(db, enterprises) -> None:
+    """Receivables, supplier payables, existing debts and assets, scaled to each business."""
+    for enterprise in enterprises:
+        income_scale, expense_scale = LEDGER_SCALE.get(enterprise.name, (Decimal(1), Decimal(1)))
+        money = lambda base, scale: (Decimal(base) * scale).quantize(Decimal("0.01"))  # noqa: E731
+        for ref, who, issued, due, base, paid in (
+            ("INV-2026-101", "Local institutional buyer", date(2026, 10, 4), date(2026, 11, 3), "42000.00", "1.0"),
+            ("INV-2026-114", "Wholesale customer", date(2026, 10, 28), date(2026, 11, 27), "36500.00", "0.4"),
+            ("INV-2026-121", "Retail partner", date(2026, 11, 12), date(2026, 12, 12), "28000.00", "0"),
+        ):
+            amount = money(base, income_scale)
+            db.add(Invoice(enterprise_id=enterprise.id, reference=ref, counterparty=who, issued_on=issued,
+                           due_on=due, amount=amount, paid_amount=(amount * Decimal(paid)).quantize(Decimal("0.01")),
+                           description="Demo sales invoice"))
+        for ref, who, issued, due, base, paid in (
+            ("PO-2026-031", "Primary supplier", date(2026, 10, 20), date(2026, 11, 19), "31000.00", "0.5"),
+            ("PO-2026-044", "Packaging and logistics", date(2026, 11, 8), date(2026, 12, 8), "12500.00", "0"),
+        ):
+            amount = money(base, expense_scale)
+            db.add(Payable(enterprise_id=enterprise.id, reference=ref, counterparty=who, issued_on=issued,
+                           due_on=due, amount=amount, paid_amount=(amount * Decimal(paid)).quantize(Decimal("0.01")),
+                           description="Demo supplier bill"))
+        db.add(Asset(enterprise_id=enterprise.id, name="Cash in hand and float", category="cash",
+                     value=money("18000.00", income_scale), valued_on=date(2026, 11, 15), liquid=True))
+        db.add(Asset(enterprise_id=enterprise.id, name="Equipment and fittings", category="equipment",
+                     value=money("140000.00", expense_scale), valued_on=date(2026, 4, 1), liquid=False))
+    for name, debt_name, principal, rate, monthly, opened in (
+        ("Iyer Textiles", "NBFC equipment finance", "90000.00", "16.500", "4400.00", date(2025, 6, 1)),
+        ("Khan Handicrafts", "Informal supplier credit", "25000.00", "24.000", "2600.00", date(2026, 2, 1)),
+        ("Reddy Poultry", "Cooperative feed loan", "45000.00", "9.000", "2100.00", date(2025, 11, 1)),
+    ):
+        owner = next(e for e in enterprises if e.name == name)
+        db.add(Debt(enterprise_id=owner.id, name=debt_name, principal=Decimal(principal), annual_rate=Decimal(rate),
+                    monthly_payment=Decimal(monthly), opened_on=opened))
+
+
+def _seed_scenarios(db, enterprises, officer) -> int:
+    """Two saved stress scenarios per enterprise, computed by the Planning endpoint itself."""
+    count = 0
+    for enterprise in enterprises:
+        rows = list(ledger_rows(enterprise.name))
+        months = Decimal(len(LEDGER_MONTHS))
+        income = sum((r[3] for r in rows if r[1] == "income"), Decimal(0)) / months
+        expense = sum((r[3] for r in rows if r[1] == "expense"), Decimal(0)) / months
+        loan = next(spec for spec in LOANS if spec[0] == enterprise.name)
+        for name, revenue_shock, expense_shock in (
+            ("Base case: current loan", "0", "0"),
+            ("Lean season: sales -25%, costs +10%", "-0.25", "0.10"),
+        ):
+            payload = SimulationInput(
+                name=name, amount=Decimal(loan[2]), annual_rate=Decimal(loan[3]), months=loan[4],
+                monthly_income=income.quantize(Decimal("0.01")), monthly_expense=expense.quantize(Decimal("0.01")),
+                revenue_shock=Decimal(revenue_shock), expense_shock=Decimal(expense_shock),
+            )
+            simulation(enterprise.id, payload, db=db, user=officer)
+            count += 1
+    return count
+
+
 def reset_platform() -> None:
     """Drop and recreate the Platform tables (never the desktop ledger)."""
     # Importing the application registers every Platform model on core.Base.metadata.
@@ -271,15 +423,12 @@ def seed(db, reset: bool = False) -> dict:
             category="bank",
             purpose="business",
             opening_balance=Decimal("75000.00"),
-            opening_date=date(2026, 4, 1),
+            opening_date=date(2025, 11, 30),
             active=True,
         )
         db.add(account)
         db.flush()
-        income_scale, expense_scale = LEDGER_SCALE.get(enterprise.name, (Decimal(1), Decimal(1)))
-        for offset, (posted_on, kind, category, amount, description) in enumerate(LEDGER):
-            scale = income_scale if kind == "income" else expense_scale
-            value = (Decimal(amount) * scale).quantize(Decimal("0.01"))
+        for offset, (posted_on, kind, category, value, description) in enumerate(ledger_rows(enterprise.name)):
             db.add(
                 Transaction(
                     enterprise_id=enterprise.id,
@@ -312,25 +461,23 @@ def seed(db, reset: bool = False) -> dict:
     db.add(assessment)
     db.flush()
 
-    loan = Loan(
-        enterprise_id=first.id,
-        name="Working capital loan 2026",
-        principal=Decimal("150000.00"),
-        annual_rate=Decimal("12.500"),
-        months=18,
-        first_due=date(2026, 9, 1),
-    )
-    db.add(loan)
-    db.flush()
-    db.add(
-        Repayment(
-            enterprise_id=first.id,
-            loan_id=loan.id,
-            amount=Decimal("10000.00"),
-            paid_on=date(2026, 9, 5),
-            reference="DEMO-REPAY-001",
-        )
-    )
+    by_name = {enterprise.name: enterprise for enterprise in enterprises}
+    repayments = 0
+    for name, loan_name, principal, rate, months, first_due, pattern in LOANS:
+        owner = by_name[name]
+        loan = Loan(enterprise_id=owner.id, name=loan_name, principal=Decimal(principal),
+                    annual_rate=Decimal(rate), months=months, first_due=first_due)
+        db.add(loan)
+        db.flush()
+        for number, (paid_on, amount) in enumerate(_repayment_plan(loan, pattern), start=1):
+            db.add(Repayment(enterprise_id=owner.id, loan_id=loan.id, amount=amount, paid_on=paid_on,
+                             reference=f"DEMO-REPAY-{owner.id:02d}{number:03d}" if pattern != "asha" else f"DEMO-REPAY-{number:03d}"))
+            repayments += 1
+
+    _seed_obligations(db, enterprises)
+    for name, (latitude, longitude, purpose) in LOCATIONS.items():
+        db.add(Location(enterprise_id=by_name[name].id, latitude=latitude, longitude=longitude,
+                        purpose=purpose, provenance="user_entered"))
     db.add(
         Consent(
             enterprise_id=first.id,
@@ -402,12 +549,39 @@ def seed(db, reset: bool = False) -> dict:
         )
     )
 
+    # Field visits on the review case: one done, one coming up.
+    shop = LOCATIONS["Asha Kirana Store"]
+    for task, title, on, status, note in (
+        (tasks[2], "Shopfront verification", date(2026, 11, 24), "completed",
+         "Shop open, stock matches the supplier invoices; UPI QR displayed at the counter."),
+        (tasks[3], "Follow-up: festive stock check", date(2026, 12, 12), "scheduled",
+         "Confirm the festive stock was bought with the loan amount."),
+    ):
+        db.add(FieldVisit(enterprise_id=first.id, workflow_id=workflow.id, task_id=task.id,
+                          reviewer_id=rohan_profile.id, created_by=rohan_profile.id, title=title,
+                          scheduled_on=on, latitude=shop[0], longitude=shop[1], place_label=shop[2],
+                          status=status, note=note, version=1))
+
+    # Saved cohorts for the demo officer, so Cohort intelligence opens with something to compare.
+    for name, sector, district, members in (
+        ("Whole demo portfolio", None, None, None),
+        ("Manufacturing peers", None, None, ["Iyer Textiles", "Khan Handicrafts"]),
+        ("Agri-linked: dairy and poultry", None, None, ["Deshmukh Dairy", "Reddy Poultry"]),
+        ("Pune district", None, "Pune", None),
+    ):
+        db.add(Cohort(owner_id=rohan_profile.id, name=name, sector=sector, district=district,
+                      enterprise_ids=[by_name[m].id for m in members] if members else None))
+
     db.commit()
+    scenarios = _seed_scenarios(db, enterprises, rohan_profile)
     return {
         "seeded": True,
         "enterprises": len(enterprises),
         "accounts": len(enterprises),
-        "transactions": len(enterprises) * len(LEDGER),
+        "transactions": len(enterprises) * len(LEDGER_MONTHS) * len(MONTHLY_LINES),
+        "loans": len(LOANS),
+        "repayments": repayments,
+        "scenarios": scenarios,
         "assessments": 1,
         "workflows": 1,
         "policy": f"{POLICY_NAME} v{POLICY_VERSION}",

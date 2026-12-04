@@ -1,5 +1,5 @@
 import { useSearchParams } from "react-router-dom";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Bar, BarChart, CartesianGrid, Cell, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { call, Editor, money, Page, Panel, Records, Status, today, useResource, GridTable } from "./client";
 import { Checkbox, Input, Select, Tabs } from "../components/ui";
@@ -68,6 +68,10 @@ export function Cohorts({enterprises}:{enterprises:Enterprise[]}) {
   const notes=useResource<Row[]>(selected?"/cohort-reviews?cohort_id="+selected:null);
   const [member,setMember]=useState<number>();
   const stats = useMemo(() => group.data?.members?.length ? computeCohortStats(group.data.members, metric) : null, [group.data, metric]);
+  // Open the first saved cohort so the statistics are visible without an extra click.
+  useEffect(() => {
+    if (selected === undefined && list.data?.length) S(Number(list.data[0].id));
+  }, [list.data, selected]);
   return <Page title="Cohort intelligence" description="Compare enterprises you can access. Use a fixed member list or a filter that updates when the registry changes.">
     <div className="plat-split"><Panel title="Define a cohort">
       <Select label="Cohort type" value={fixed?"fixed":"dynamic"} onChange={e=>F(e.target.value==="fixed")}
@@ -83,7 +87,11 @@ export function Cohorts({enterprises}:{enterprises:Enterprise[]}) {
         return fa-fb || Number(a.id)-Number(b.id);
       })} columns={["name","sector","district","shared"]} onSelect={r=>S(r.id)}/></Panel></div>
     <Status error={group.error} busy={group.busy}/>{group.data&&<Panel title={group.data.count+" matching enterprises"}>
-      <Records rows={group.data.members.map((r,i)=>({...r,id:r.id||i}))} columns={["name","sector","district","income","expense","cash_flow","cash_balance"]}/>
+      <Records rows={group.data.members.map((r,i)=>{
+        // Ledger sums arrive as floats; show them to the paisa, not 564097.0799999998.
+        const tidy:Row={...r,id:r.id||i};
+        for(const k of ["income","expense","cash_flow","cash_balance"]) if(typeof r[k]==="number") tidy[k]=Math.round((r[k] as number)*100)/100;
+        return tidy;})} columns={["name","sector","district","income","expense","cash_flow","cash_balance"]}/>
       <p className="plat-muted">Amounts describe recorded ledger activity within the visible member set.</p>
 
       {stats && (

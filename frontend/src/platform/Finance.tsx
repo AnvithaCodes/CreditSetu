@@ -1,6 +1,6 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
-import { Bar, BarChart, CartesianGrid, Legend, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { Bar, BarChart, CartesianGrid, Cell, ComposedChart, Legend, Line, LineChart, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import type { ScoreResponse } from "./researchApi";
 import { call, Editor, EnterpriseCombobox, exportRows, GridTable, money, Page, Panel, percent, pretty, Records, Status, today, useResource } from "./client";
 import { Button, Checkbox, Input, Tabs, Textarea } from "../components/ui";
@@ -22,6 +22,18 @@ export const enterpriseFields:Field[] = [txt("name","Enterprise name"),select("c
   txt("state","State"),txt("district","District"),txt("pin","Six-digit PIN"),txt("address","Address",true),
   select("operating_model","Operating model",["physical","online","hybrid"],"physical"), {name:"seasonal",label:"Seasonal activity",type:"checkbox"}];
 
+/** ₹ axis labels in Indian units: 1.2L, 3.4Cr. */
+const compactRupees = (value: number) => {
+  const v = Math.abs(value), sign = value < 0 ? "−" : "";
+  if (v >= 1e7) return sign + "₹" + (v / 1e7).toFixed(1) + "Cr";
+  if (v >= 1e5) return sign + "₹" + (v / 1e5).toFixed(1) + "L";
+  if (v >= 1e3) return sign + "₹" + Math.round(v / 1e3) + "k";
+  return sign + "₹" + Math.round(v);
+};
+type SimResult = {monthly_payment:number;total_interest:number;stressed_cash_after_payment:number;base_cash_after_payment:number;
+  base_dscr?:number|null;stressed_dscr?:number|null;schedule:{month:number;balance:number}[]};
+type PeerNet = { id: number; name: string; net: number; balance: number };
+
 type Overview = {income:number;expense:number;cash_flow:number;cash_balance:number;invoices_due:number;payables_due:number;debt_outstanding:number;
   monthly:{month:string;income:number;expense:number;net:number}[]};
 export function Dashboard({enterprise, enterprises = [], onSelectEnterprise}:{enterprise:Enterprise; enterprises?:Enterprise[]; onSelectEnterprise?:(id:number)=>void}) {
@@ -35,9 +47,21 @@ export function Dashboard({enterprise, enterprises = [], onSelectEnterprise}:{en
   const d = overview.data;
   const kpis = d ? [["Cash balance",money(d.cash_balance),"registry"],["Net operating cash",money(d.cash_flow),"registry"],
     ["Outstanding invoices",money(d.invoices_due),"registry"],["Latest model estimate",latest?percent(latest.probability):"—","assessment"]] : [];
-  const sectorCounts = Object.entries(enterprises.reduce<Record<string,number>>((acc, e) => {
-    const k = e.sector || "Other"; acc[k] = (acc[k] || 0) + 1; return acc;
-  }, {})).map(([sector, count]) => ({ sector, count }));
+  // Net operating cash for every enterprise in the workspace, so the officer can see who is
+  // generating cash and who is burning it, and jump straight to any of them.
+  const [peers, setPeers] = useState<PeerNet[]>();
+  const peerKey = enterprises.slice(0, 24).map(e => e.id).join(",");
+  useEffect(() => {
+    if (enterprises.length < 2) return;
+    let live = true;
+    Promise.all(enterprises.slice(0, 24).map(e => call<Overview>(`/enterprises/${e.id}/overview`)
+      .then(o => ({ id: e.id, name: e.name, net: o.cash_flow, balance: o.cash_balance }))
+      .catch(() => null)))
+      .then(rows => { if (live) setPeers(rows.filter((r): r is PeerNet => r !== null).sort((a, b) => b.net - a.net)); });
+    return () => { live = false; };
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [peerKey]);
+  const burning = peers?.filter(p => p.net < 0).length ?? 0;
   const entFiltered = enterprises.filter(e => {
     const q = entSearch.trim().toLowerCase();
     return !q || [e.id, e.name, e.sector, e.district, e.state].some(v => String(v ?? "").toLowerCase().includes(q));
@@ -58,10 +82,12 @@ export function Dashboard({enterprise, enterprises = [], onSelectEnterprise}:{en
     <Status error={overview.error} busy={overview.busy}/>
     <div className="plat-kpis">{kpis.map(([label,value,path])=><Link to={"/"+path} key={label}><small>{label}</small><strong>{value}</strong><span>View detail ↗</span></Link>)}</div>
     <div className="plat-split"><Panel title="Monthly cash movement">
-      {d?.monthly.length ? <div className="plat-chart"><ResponsiveContainer><BarChart data={d.monthly}>
-        <CartesianGrid vertical={false} stroke={pal.border}/><XAxis dataKey="month"/><YAxis/><Tooltip formatter={value=>money(value)}/>
-        <Legend/><Bar dataKey="income" isAnimationActive={false} fill={pal.chart.indigo} radius={[5,5,0,0]}/><Bar dataKey="expense" isAnimationActive={false} fill={pal.chart.saffron} radius={[5,5,0,0]}/>
-      </BarChart></ResponsiveContainer></div> : <p className="plat-empty">Add income and expenses to populate the cash-flow chart.</p>}
+      {d?.monthly.length ? <div className="plat-chart"><ResponsiveContainer><ComposedChart data={d.monthly}>
+        <CartesianGrid vertical={false} stroke={pal.border}/><XAxis dataKey="month" tick={{ fontSize: 11 }}/><YAxis tickFormatter={compactRupees} width={64}/>
+        <Tooltip formatter={value=>money(value)}/><ReferenceLine y={0} stroke={pal.border}/>
+        <Legend/><Bar dataKey="income" name="Income" isAnimationActive={false} fill={pal.chart.indigo} radius={[5,5,0,0]}/><Bar dataKey="expense" name="Expense" isAnimationActive={false} fill={pal.chart.saffron} radius={[5,5,0,0]}/>
+        <Line dataKey="net" name="Net" type="monotone" isAnimationActive={false} stroke={pal.chart.success} strokeWidth={2.5} dot={{ r: 3 }}/>
+      </ComposedChart></ResponsiveContainer></div> : <p className="plat-empty">Add income and expenses to populate the cash-flow chart.</p>}
     </Panel><Panel title="Upcoming obligations">
       {d && <dl className="plat-facts"><dt>Supplier payables</dt><dd>{money(d.payables_due)}</dd><dt>Recorded debt principal</dt><dd>{money(d.debt_outstanding)}</dd>
       <dt>Invoice balance</dt><dd>{money(d.invoices_due)}</dd></dl>}
@@ -86,11 +112,29 @@ export function Dashboard({enterprise, enterprises = [], onSelectEnterprise}:{en
             </>}
           </div>
         </Panel>
-        <Panel title="Enterprises by sector">
-          <div className="plat-chart"><ResponsiveContainer><BarChart data={sectorCounts}>
-            <CartesianGrid vertical={false} stroke={pal.border}/><XAxis dataKey="sector" tick={{ fontSize: 11 }}/><YAxis allowDecimals={false}/><Tooltip/>
-            <Bar dataKey="count" name="Enterprises" isAnimationActive={false} fill={pal.chart.cyan} radius={[5,5,0,0]}/>
-          </BarChart></ResponsiveContainer></div>
+        <Panel title="Net operating cash by enterprise">
+          {!peers ? <p className="plat-empty">Comparing enterprises…</p> : <>
+            <p className="plat-muted">
+              {peers.length - burning} of {peers.length} enterprises generate cash over the recorded period
+              {burning ? <>; <strong>{burning}</strong> {burning === 1 ? "is" : "are"} spending more than {burning === 1 ? "it earns" : "they earn"}</> : null}.
+              {onSelectEnterprise ? " Click a bar to open that enterprise." : ""}
+            </p>
+            <div className="plat-chart" style={{ height: Math.max(220, peers.length * 38 + 40) }}><ResponsiveContainer>
+              <BarChart data={peers} layout="vertical" margin={{ left: 8, right: 16 }}>
+                <CartesianGrid horizontal={false} stroke={pal.border}/>
+                <XAxis type="number" tickFormatter={compactRupees}/>
+                <YAxis type="category" dataKey="name" width={130} tick={{ fontSize: 11 }}/>
+                <Tooltip formatter={value=>money(value)}/>
+                <ReferenceLine x={0} stroke={pal.borderStrong}/>
+                <Bar dataKey="net" name="Net operating cash" isAnimationActive={false} radius={[0,5,5,0]}
+                  cursor={onSelectEnterprise ? "pointer" : undefined}
+                  onClick={(row: { id?: number }) => row?.id && onSelectEnterprise?.(row.id)}>
+                  {peers.map(p => <Cell key={p.id} fill={p.net < 0 ? pal.chart.saffron : p.id === enterprise.id ? pal.chart.indigo : pal.chart.success}
+                    fillOpacity={p.id === enterprise.id ? 1 : 0.8}/>)}
+                </Bar>
+              </BarChart></ResponsiveContainer></div>
+            <small className="plat-muted">Indigo is the enterprise you are viewing; saffron marks negative net cash.</small>
+          </>}
         </Panel>
       </div>
     )}
@@ -233,25 +277,51 @@ export function Planning({enterprise}:{enterprise:number}) {
   const code=params.get("observation"),period=params.get("period");
   const observation=useResource<{title:string;value:number;source_url:string;retrieved:string;sha256:string}>(code==="FP.CPI.TOTL.ZG"&&period?"/newsroom/observations/"+code+"/"+encodeURIComponent(period):null);
   const [useObservation,setObservation]=useState(false);
-  const answer=active?.result as {monthly_payment:number;total_interest:number;stressed_cash_after_payment:number;base_cash_after_payment:number;
-    schedule:{month:number;balance:number}[]} | undefined;
+  const answer=active?.result as SimResult | undefined;
+  // Start new scenarios from what the business actually earns and spends, not placeholder numbers.
+  const overview=useResource<Overview>("/enterprises/"+enterprise+"/overview");
+  const months=overview.data?.monthly.length || 0;
+  const avgIncome=months?Math.round(overview.data!.monthly.reduce((t,m)=>t+m.income,0)/months):25000;
+  const avgExpense=months?Math.round(overview.data!.monthly.reduce((t,m)=>t+m.expense,0)/months):15000;
+  // Show the newest saved scenario straight away; reset when the enterprise changes.
+  useEffect(()=>{S(undefined);},[enterprise]);
+  useEffect(()=>{if(!active&&results.data?.length)S(results.data[0]);},[results.data,active]);
+  const compare=(results.data||[]).map(r=>{const x=r.result as SimResult|undefined;return x?{name:String(r.name),
+    base:x.base_cash_after_payment,stressed:x.stressed_cash_after_payment,dscr:x.stressed_dscr ?? null}:null;})
+    .filter((r):r is {name:string;base:number;stressed:number;dscr:number|null}=>r!==null).slice(0,8).reverse();
+  const verdict=(dscr?:number|null)=>dscr==null?null:dscr>=1.5?["Comfortable","plat-pill--ok"]:dscr>=1.1?["Tight","plat-pill--warn"]:["Cannot service","plat-pill--bad"];
   return <Page title="Financial planning lab" description="Save amortisation and stress scenarios. Compare cash remaining before and after a change in revenue or costs.">
     <div className="plat-split"><Panel title="New stress scenario">
     {observation.data&&<div className="plat-source"><b>{observation.data.title} · {period}</b><p>{observation.data.value.toFixed(2)}%. Annual national observation.</p>
       <a href={observation.data.source_url} target="_blank" rel="noreferrer">Open official observation ↗</a>
       <Checkbox label="Use this value as an illustrative expense shock" checked={useObservation} onChange={e=>setObservation(e.target.checked)}/>
-    </div>}<Editor key={String(useObservation)} fields={[txt("name","Scenario name"),number("amount","Loan amount (₹)",50000),
-      number("annual_rate","Annual interest (%)",12),{...number("months","Months",24),step:1},number("monthly_income","Monthly income (₹)",25000),
-      number("monthly_expense","Monthly expense (₹)",15000),{name:"revenue_shock",label:"Revenue change (−0.2 = −20%)",type:"number",min:-1,max:1,initial:-0.2},
+    </div>}
+    {months>0&&<p className="plat-muted">Income and expense start from the {months}-month average in this enterprise's registry ({money(avgIncome)} in, {money(avgExpense)} out). Change them to test a different case.</p>}
+    <Editor key={String(useObservation)+":"+enterprise+":"+avgIncome} fields={[txt("name","Scenario name"),number("amount","Loan amount (₹)",50000),
+      number("annual_rate","Annual interest (%)",12),{...number("months","Months",24),step:1},number("monthly_income","Monthly income (₹)",avgIncome),
+      number("monthly_expense","Monthly expense (₹)",avgExpense),{name:"revenue_shock",label:"Revenue change (−0.2 = −20%)",type:"number",min:-1,max:1,initial:-0.2},
       {name:"expense_shock",label:"Expense change (0.1 = +10%)",type:"number",min:-1,max:3,initial:useObservation&&observation.data?Number((observation.data.value/100).toFixed(6)):0.1},number("investment_cost","Investment cost (₹)",0),
       number("incremental_monthly_income","Extra monthly income (₹)",0),number("incremental_monthly_expense","Extra monthly expense (₹)",0)]}
       button="Calculate and save" submit={async v=>{S(await call("/enterprises/"+enterprise+"/simulations","POST",{...v,observation_period:useObservation?period:null}));results.reload();}}/></Panel>
-      <Panel title="Saved scenarios"><Status error={results.error}/><Records rows={results.data||[]} columns={["name","created_at"]} onSelect={S}/></Panel></div>
+      <Panel title="Saved scenarios"><Status error={results.error}/>
+        {compare.length>0&&<><p className="plat-muted">Cash left each month after the loan instalment: normal month against the stressed month.</p>
+        <div className="plat-chart" style={{height:Math.max(200,compare.length*46+60)}}><ResponsiveContainer><BarChart data={compare} layout="vertical" margin={{left:8,right:16}}>
+          <CartesianGrid horizontal={false} stroke={pal.border}/><XAxis type="number" tickFormatter={compactRupees}/><YAxis type="category" dataKey="name" width={150} tick={{fontSize:11}}/>
+          <Tooltip formatter={v=>money(v)}/><Legend/><ReferenceLine x={0} stroke={pal.borderStrong}/>
+          <Bar dataKey="base" name="Normal month" fill={pal.chart.indigo} isAnimationActive={false} radius={[0,4,4,0]}/>
+          <Bar dataKey="stressed" name="Stressed month" fill={pal.chart.success} isAnimationActive={false} radius={[0,4,4,0]}>
+            {compare.map(r=><Cell key={r.name} fill={r.stressed<0?pal.chart.saffron:pal.chart.success}/>)}</Bar>
+        </BarChart></ResponsiveContainer></div></>}
+        <Records rows={results.data||[]} columns={["name","created_at"]} onSelect={S}/></Panel></div>
     {answer&&<Panel title={String(active?.name)}>
       <Button variant="secondary" onClick={()=>exportRows("creditsetu-amortisation",answer.schedule,["month","payment","principal","interest","balance"])}>Export payment schedule</Button>
       <p>{(active?.configuration as {observation_period?:string}|undefined)?.observation_period&&"Expense scenario referenced an official annual inflation observation."}</p><ul className="plat-statlist"><li>Monthly payment <b>{money(answer.monthly_payment)}</b></li>
       <li>Total interest <b>{money(answer.total_interest)}</b></li><li>Cash after payment <b>{money(answer.base_cash_after_payment)}</b></li>
-      <li>Stressed cash after payment <b>{money(answer.stressed_cash_after_payment)}</b></li></ul>
+      <li>Stressed cash after payment <b>{money(answer.stressed_cash_after_payment)}</b></li>
+      {answer.base_dscr!=null&&<li>Debt-service cover (normal) <b>{answer.base_dscr.toFixed(2)}×</b></li>}
+      {answer.stressed_dscr!=null&&<li>Debt-service cover (stressed) <b>{answer.stressed_dscr.toFixed(2)}×</b>{" "}
+        {(()=>{const v=verdict(answer.stressed_dscr);return v?<span className={"plat-pill "+v[1]}>{v[0]}</span>:null;})()}</li>}</ul>
+      <p className="plat-muted">Debt-service cover is monthly net cash divided by the instalment; below 1.0× the business cannot pay from operations alone.</p>
       <div className="plat-chart"><ResponsiveContainer><LineChart data={answer.schedule}><XAxis dataKey="month"/><YAxis/><Tooltip formatter={v=>money(v)}/>
         <CartesianGrid vertical={false}/><Line dataKey="balance" type="monotone" stroke={pal.chart.indigo} dot={false}/></LineChart></ResponsiveContainer></div></Panel>}
   </Page>;
