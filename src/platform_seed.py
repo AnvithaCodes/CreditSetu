@@ -100,6 +100,18 @@ LEDGER = (
     (date(2026, 9, 22), "expense", "Wages", "56000.00", "Staff wages"),
 )
 
+# Per-enterprise (income, expense) multipliers on LEDGER, so the demo portfolio is not six
+# identical businesses: cohort statistics (spread, Z-scores, margins) then have something to
+# show. Asha Kirana Store keeps the base ledger.
+LEDGER_SCALE = {
+    "Asha Kirana Store": (Decimal("1.00"), Decimal("1.00")),
+    "Iyer Textiles": (Decimal("1.45"), Decimal("1.30")),
+    "Nair Electricals": (Decimal("0.62"), Decimal("0.55")),
+    "Deshmukh Dairy": (Decimal("1.18"), Decimal("0.92")),
+    "Khan Handicrafts": (Decimal("0.48"), Decimal("0.71")),
+    "Reddy Poultry": (Decimal("0.86"), Decimal("1.24")),
+}
+
 ASSESSMENT_FEATURES = {
     "recharge_interval_cv": 0.21,
     "transaction_frequency": 24.0,
@@ -264,8 +276,10 @@ def seed(db, reset: bool = False) -> dict:
         )
         db.add(account)
         db.flush()
+        income_scale, expense_scale = LEDGER_SCALE.get(enterprise.name, (Decimal(1), Decimal(1)))
         for offset, (posted_on, kind, category, amount, description) in enumerate(LEDGER):
-            value = Decimal(amount)
+            scale = income_scale if kind == "income" else expense_scale
+            value = (Decimal(amount) * scale).quantize(Decimal("0.01"))
             db.add(
                 Transaction(
                     enterprise_id=enterprise.id,

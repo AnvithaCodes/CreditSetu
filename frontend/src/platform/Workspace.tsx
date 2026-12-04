@@ -106,7 +106,7 @@ function WorkspaceContent({ path, officerAudit }: { path: string; officerAudit?:
     case "/observatory": content = <Observatory enterprise={enterprise?.id} />; break;
     case "/portfolio": content = withCompany(e => <Portfolio enterprise={e.id} readOnly={owner} />); break;
     case "/economy": content = <Newsroom user={user} />; break;
-    case "/map": content = <Geography enterprise={enterprise} user={user} />; break;
+    case "/map": content = <Geography enterprise={enterprise} enterprises={companies} onSelectEnterprise={select} user={user} />; break;
     case "/financing": content = <Financing enterprise={enterprise?.id} />; break;
     case "/regulatory": content = <Regulatory />; break;
     case "/officer/settings": content = user?.role === "admin" ? withCompany(e => <Governance enterprise={e.id} user={user} section="staff" />) : null; break;
