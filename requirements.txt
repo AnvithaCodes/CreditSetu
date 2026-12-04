@@ -14,6 +14,7 @@ fairlearn==0.15.0
 
 # --- API ---
 fastapi==0.143.5
+opentelemetry-api==1.45.2       # fastapi 0.143 telemetry calls _logs.get_logger(name, version, provider); 1.46 changed that signature
 uvicorn[standard]==0.54.0
 pydantic==2.14.1
 python-dotenv==1.2.4
