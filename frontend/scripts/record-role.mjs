@@ -395,12 +395,15 @@ async function officer(v) {
     await go("/regulatory", 2500);
     await caption("Regulatory intelligence", "Ask a question of the RBI corpus; the answer cites the clauses it used.", R);
     await wait(2500);
-    await v.press(page.getByRole("button", { name: "What borrower data requires explicit consent?" }).last());
-    await v.press(page.getByRole("button", { name: "Find evidence" }));
+    // The suggestion chip, matched exactly (past conversations in the sidebar carry the same text).
+    await v.press(page.getByRole("button", { name: "What must commercial banks disclose in the Key Facts Statement?", exact: true }));
+    await wait(800);
+    await v.press(page.getByRole("button", { name: "Find evidence", exact: true }));
     await page.getByText(/§/).last().waitFor({ timeout: 20000 });
-    await caption("Answered with the clause", "The relevant RBI clauses, with their section numbers and links to the source.", R);
-    await wait(4500);
-    await scroll(500, 2500);
+    await caption("Answered with the clause", "Ranked evidence: the RBI clauses that answer the question, with their section numbers, the edition in force and a link to the original.", R);
+    await wait(5000);
+    const second = page.getByRole("button", { name: /^2\./ }).first();
+    if (await second.count()) { await v.press(second); await wait(3500); }
     await top();
   });
   await step("newsroom", async () => {
