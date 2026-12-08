@@ -90,13 +90,27 @@ class _StreamSafeGZipMiddleware(GZipMiddleware):
         return await super().__call__(scope, receive, send)
 
 
-app = FastAPI(title="CreditSetu API", version="2.0",
-              description="Calibrated, explainable alternative-credit decision support "
-                          "(research prototype on synthetic data).", lifespan=lifespan)
+app = FastAPI(
+    title="CreditSetu API",
+    version="2.0",
+    description="Calibrated, explainable alternative-credit decision support "
+                "(research prototype on synthetic data).",
+    lifespan=lifespan,
+    telemetry={
+        "tracing": False,
+        "metrics": False,
+        "logs": False,
+    },
+)
 app.add_middleware(demo.ReadOnlyMiddleware)
 app.add_middleware(demo.RateLimitMiddleware)      # outermost after CORS: limits every /api call
-app.add_middleware(CORSMiddleware, allow_origins=config.CORS_ORIGINS,
-                   allow_methods=["*"], allow_headers=["*"])
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=config.CORS_ORIGINS,
+    allow_methods=["*"],
+    allow_headers=["*"],
+    allow_credentials=True,
+)
 app.add_middleware(_StreamSafeGZipMiddleware, minimum_size=500)
 app.add_middleware(OriginGuardMiddleware)         # CSRF: unsafe /api methods only from allowed origins
 app.add_middleware(SecurityHeadersMiddleware)     # outermost: every response, including errors and 429s

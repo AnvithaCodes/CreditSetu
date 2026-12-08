@@ -1,3 +1,4 @@
+import { useDemoStatus } from "../demo/DemoTour";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { PointerEvent as ReactPointerEvent, WheelEvent as ReactWheelEvent } from "react";
 import type { FeatureKey, Features } from "./researchApi";
@@ -617,6 +618,8 @@ function GridView({ run, view, choose, selected }: { run: Run; view: View; choos
 
 export default function Observatory({ enterprise }: { enterprise?: number }) {
   const pal = useThemePalette();
+  const demoStatus = useDemoStatus();
+  const readOnly = demoStatus.api === "offline" || demoStatus.readOnly;
   const base = enterprise ? `/enterprises/${enterprise}` : "";
   const assess = useResource<Assessment[]>(enterprise ? `${base}/assessments` : null);
   const histories = useResource<RunSummary[]>(enterprise ? `${base}/optimisations` : null);
@@ -763,7 +766,14 @@ export default function Observatory({ enterprise }: { enterprise?: number }) {
   ];
 
   return (
-    <Page title="Credit optimisation observatory" description="Explore the stored model's responses and compare feasible changes under explicit objectives. Each run saves its profile, settings and samples.">
+    <Page
+      title="Credit optimisation observatory"
+      description={
+        readOnly
+          ? "Explore saved assessment profiles using temporary grid evaluations. Results can be exported but are not saved."
+          : "Explore the stored model's responses and compare feasible changes under explicit objectives. Each run saves its profile, settings and samples."
+      }
+    >
       <div className="obs-layout">
         <Panel title={enterprise ? "Create an experiment" : "Explore the model surface"}>
           <Status busy={enterprise ? assess.busy : samples.busy} error={enterprise ? assess.error : samples.error} />
@@ -772,24 +782,94 @@ export default function Observatory({ enterprise }: { enterprise?: number }) {
               key={enterprise ?? "benchmark"}
               fields={fields}
               reset={false}
-              button={enterprise ? "Evaluate and save grid" : "Evaluate grid"}
+              button={enterprise && !readOnly ? "Evaluate and save grid" : "Evaluate grid"}
               submit={async (values) => {
-                const { probability, cost, sparsity, feasibility, xmin, xmax, ymin, ymax, sample_index, ...configuration } = values;
+                const {
+                  probability,
+                  cost,
+                  sparsity,
+                  feasibility,
+                  xmin,
+                  xmax,
+                  ymin,
+                  ymax,
+                  sample_index,
+                  assessment_id,
+                  ...configuration
+                } = values;
+
                 const ranges: Record<string, { min: unknown; max: unknown }> = {};
-                for (const [axis, min, max] of [[configuration.x, xmin, xmax], [configuration.y, ymin, ymax]]) {
-                  if (min === undefined && max === undefined) continue;
-                  if (min === undefined || max === undefined) throw Error("Enter both limits for each custom range.");
-                  ranges[String(axis)] = { min, max };
+
+                for (const [axis, min, max] of [
+                  [configuration.x, xmin, xmax],
+                  [configuration.y, ymin, ymax],
+                ]) {
+                if (min === undefined && max === undefined) continue;
+
+                if (min === undefined || max === undefined) {
+                  throw Error("Enter both limits for each custom range.");
                 }
-                if (enterprise) {
-                  restore(await call<Run>(`${base}/optimisations`, "POST", { ...configuration, ranges, weights: { probability, cost, sparsity, feasibility } }));
-                  histories.reload();
-                } else {
-                  const chosen = samples.data?.[Number(sample_index)] ?? samples.data?.[0];
-                  if (!chosen) throw Error("Select a benchmark profile.");
-                  restore(await call<Run>("/observatory/explore", "POST", { ...configuration, features: chosen.features, ranges, weights: { probability, cost, sparsity, feasibility } }));
-                }
-              }}
+
+                ranges[String(axis)] = { min, max };
+             }
+
+             const weights = { probability, cost, sparsity, feasibility };
+
+             if (enterprise) {
+               if (demoStatus.api !== "online") {
+                 throw Error("Connect to the CreditSetu server before evaluating the grid.");
+               }
+
+               const selectedId = assessment_id === undefined
+               ? assess.data?.[0]?.id
+               : Number(assessment_id);
+
+               const selectedAssessment = assess.data?.find(
+               (a) => a.id === selectedId
+             );
+
+             if (!selectedAssessment) {
+              throw Error("Select a valid saved assessment.");
+             }
+
+             if (readOnly) {
+             // Public demo: evaluate temporarily without saving.
+      restore(await call<Run>("/observatory/explore", "POST", {
+        ...configuration,
+        features: selectedAssessment.features,
+        ranges,
+        weights,
+         }));
+           } else {
+         // Writable mode: save the experiment.
+            restore(await call<Run>(`${base}/optimisations`, "POST", {
+            ...configuration,
+            assessment_id: selectedAssessment.id,
+              ranges,
+               weights,
+             }));
+
+            histories.reload();
+             }
+           } else {
+              if (demoStatus.api !== "online") {
+               throw Error("Connect to the CreditSetu server before evaluating the grid.");
+                   }
+
+           const chosen = samples.data?.[Number(sample_index)] ?? samples.data?.[0];
+
+               if (!chosen) {
+                throw Error("Select a benchmark profile.");
+             }
+
+                 restore(await call<Run>("/observatory/explore", "POST", {
+               ...configuration,
+             features: chosen.features,
+              ranges,
+              weights,
+           }));
+             }
+             }}
             />
           ) : (
             !(enterprise ? assess.busy : samples.busy) && <p className="plat-empty">{enterprise ? "Save a credit assessment for this enterprise before starting an experiment." : "No sample profiles available."}</p>

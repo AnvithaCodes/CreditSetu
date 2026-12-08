@@ -4,6 +4,7 @@
  * app says "Offline demo data". Nothing is invented: a request with no recording gets a 503.
  * ---------------------------------------------------------------------------------------- */
 
+import { apiUrl } from "../lib/apiUrl";
 export interface FixtureDoc {
   recorded_at: string;
   model_version: string;
@@ -178,7 +179,10 @@ export function probeApi(timeoutMs = 6000): Promise<DemoStatus> {
       try {
         const controller = new AbortController();
         const timer = setTimeout(() => controller.abort(), timeoutMs);
-        const res = await fetch("/api/health", { signal: controller.signal });
+        const res = await fetch(apiUrl("/api/health"), {
+          signal: controller.signal,
+          credentials: "include",
+        });
         clearTimeout(timer);
         if (res.ok) {
           const body = (await res.json()) as { demo?: { mode?: boolean; read_only?: boolean } };

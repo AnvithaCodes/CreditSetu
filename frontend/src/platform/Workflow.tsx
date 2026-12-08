@@ -1,3 +1,4 @@
+import { apiWebSocketUrl } from "../lib/apiUrl";
 import { Link, useSearchParams } from "react-router-dom";
 import { useEffect, useMemo, useState } from "react";
 import { Background, Controls, ReactFlow, MarkerType, Position, applyNodeChanges } from "@xyflow/react";
@@ -46,8 +47,9 @@ export default function Workflow({ enterprise, user, enterprises = [], onSelectE
     let socket: WebSocket | undefined;
     setSnapshot(undefined);
     function connect() {
-      const protocol = location.protocol === "https:" ? "wss:" : "ws:";
-      socket = new WebSocket(protocol + "//" + location.host + "/api/platform/workflows/" + active + "/live");
+      socket = new WebSocket(
+        apiWebSocketUrl(`/api/platform/workflows/${active}/live`)
+      );
       socket.onopen = () => { if (live) setConnected(true); };
       socket.onmessage = message => {
         const decoded = JSON.parse(message.data);

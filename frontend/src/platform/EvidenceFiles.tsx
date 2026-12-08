@@ -1,3 +1,4 @@
+import { apiUrl } from "../lib/apiUrl";
 import { useState } from "react";
 import { API, GridTable, Panel, Status, useResource } from "./client";
 import { Button, Input } from "../components/ui";
@@ -20,7 +21,11 @@ export default function EvidenceFiles({enterprise,relation="enterprise",recordId
       try{
         const args=new URLSearchParams({name:file.name,relation});
         if(recordId)args.set("record_id",String(recordId));
-        const response=await fetch(API+base+"?"+args,{method:"POST",body:file,credentials:"same-origin"});
+        const response = await fetch(apiUrl(API + base + "?" + args), {
+          method: "POST",
+          body: file,
+          credentials: "include",
+        });
         if(!response.ok){const value=await response.json();throw Error(value.detail || "Upload failed");}
         form.reset();files.reload();
       }catch(e){E((e as Error).message);}finally{W(false);}
@@ -31,7 +36,7 @@ export default function EvidenceFiles({enterprise,relation="enterprise",recordId
     <Status error={error||files.error} busy={files.busy}/>
     {files.data?.length ? <GridTable caption="Evidence files" headers={["File","Linked record","Size","Fingerprint"]} numeric={[2]} literal={[0,3]}
       rows={files.data.map(f=>({key:f.id,cells:[
-        <a key="f" href={API+base+"/"+f.id+"/download"}>{f.name}</a>,
+        <a key="f" href={apiUrl(API + base + "/" + f.id + "/download")}>{f.name}</a>,
         <>{f.relation}{f.record_id&&" #"+f.record_id}</>, `${Math.ceil(f.size/1024)} KB`,
         <span key="h" title={f.sha256}>{f.sha256.slice(0,12)}…</span>,
       ]}))}/>:!files.busy&&<p className="plat-empty">No attachments for this view.</p>}

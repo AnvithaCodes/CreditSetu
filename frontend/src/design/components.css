@@ -12148,3 +12148,50 @@ button.cs-badge {
 .cs-health--fit {
   grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
 }
+
+/* Officer navigation: keep sidebar labels visible on tablet widths */
+@media (min-width: 981px) and (max-width: 1180px) {
+  .cs-app--officer .cs-sidebar {
+    width: 248px;
+    padding: var(--space-4) var(--space-3);
+  }
+
+  .cs-app--officer .cs-sidebar__label,
+  .cs-app--officer .cs-sidebar__tag {
+    display: initial;
+  }
+
+  .cs-app--officer .cs-sidebar__text {
+    position: static;
+    width: auto;
+    height: auto;
+    margin: 0;
+    padding: 0;
+    overflow: visible;
+    clip: auto;
+    clip-path: none;
+    white-space: normal;
+    border: 0;
+  }
+
+  .cs-app--officer .cs-sidebar__link {
+    justify-content: flex-start;
+    padding: 0 var(--space-3);
+  }
+}
+
+/* Fix: keep navigation labels visible inside the mobile drawer */
+.cs-drawer-nav .cs-sidebar__text {
+  position: static;
+  display: inline;
+  width: auto;
+  height: auto;
+  margin: 0;
+  padding: 0;
+  overflow: visible;
+  clip: auto;
+  clip-path: none;
+  white-space: normal;
+  border: 0;
+  flex: 1;
+}

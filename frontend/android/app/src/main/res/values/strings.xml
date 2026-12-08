@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">CreditSetu</string>
+    <string name="title_activity_main">CreditSetu</string>
+    <string name="package_name">com.creditsetu.app</string>
+    <string name="custom_url_scheme">com.creditsetu.app</string>
+</resources>

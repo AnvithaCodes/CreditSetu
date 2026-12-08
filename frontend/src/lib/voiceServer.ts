@@ -6,6 +6,7 @@
  * the page. The server speaks those languages (eSpeak NG offline, or Bhashini when an
  * operator configures it) and can transcribe speech when Bhashini is on.
  */
+import { apiUrl } from "./apiUrl";
 import type { LangCode } from "../i18n";
 
 export interface VoiceCapabilities {
@@ -26,7 +27,7 @@ let capabilities: Promise<VoiceCapabilities> | null = null;
 /** What the server can do. A failed probe is not cached, so the next attempt re-asks. */
 export function voiceCapabilities(): Promise<VoiceCapabilities> {
   if (!capabilities) {
-    const probe = fetch("/api/voice/capabilities")
+    const probe = fetch(apiUrl("/api/voice/capabilities"), {credentials: "include",})
       .then(async (res) => (res.ok ? ((await res.json()) as VoiceCapabilities) : null))
       .catch(() => null);
     capabilities = probe.then((value) => {
@@ -59,8 +60,9 @@ export function synthesize(text: string, locale: LangCode, signal?: AbortSignal)
     audioCache.set(key, hit);
     return hit;
   }
-  const pending = fetch("/api/voice/tts", {
+  const pending = fetch(apiUrl("/api/voice/tts"), {
     method: "POST",
+    credentials: "include",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ text: clipped, lang: locale }),
     signal,
@@ -78,13 +80,20 @@ export function synthesize(text: string, locale: LangCode, signal?: AbortSignal)
 }
 
 /** Server speech-to-text (Bhashini). `wav` must be 16 kHz mono 16-bit PCM. */
+/** Server speech-to-text (Bhashini). `wav` must be 16 kHz mono 16-bit PCM. */
 export async function transcribe(wav: Blob, locale: LangCode): Promise<string> {
-  const res = await fetch(`/api/voice/asr?lang=${encodeURIComponent(locale)}`, {
-    method: "POST",
-    headers: { "Content-Type": "audio/wav" },
-    body: wav,
-  });
+  const res = await fetch(
+    apiUrl(`/api/voice/asr?lang=${encodeURIComponent(locale)}`),
+    {
+      method: "POST",
+      credentials: "include",
+      headers: { "Content-Type": "audio/wav" },
+      body: wav,
+    }
+  );
+
   if (!res.ok) throw new Error(`voice server answered ${res.status}`);
+
   const body = (await res.json()) as { text: string };
   return body.text ?? "";
 }

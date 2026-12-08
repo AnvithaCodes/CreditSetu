@@ -32,6 +32,7 @@ import { ReviewMode } from "../../components/officer/ReviewMode";
 import { UndoToast } from "../../components/officer/UndoToast";
 import { useDeferredActions, type OfficerTask } from "../../components/officer/useDeferredActions";
 import { caseLabel, parseApplicantId } from "../../lib/ids";
+import { downloadTextFile } from "../../lib/nativeDownloads";
 import {
   ACTION_LABEL,
   loadViews,
@@ -82,16 +83,6 @@ const BADGE_TONE: Record<Decision, "approve" | "refer" | "reject"> = {
   REFER: "refer",
   REJECT: "reject",
 };
-
-function downloadCsv(name: string, text: string) {
-  const blob = new Blob([text], { type: "text/csv;charset=utf-8" });
-  const url = URL.createObjectURL(blob);
-  const anchor = document.createElement("a");
-  anchor.href = url;
-  anchor.download = name;
-  anchor.click();
-  URL.revokeObjectURL(url);
-}
 
 /** One row per applicant, with the fields an officer exports for review. */
 function toCsv(rows: ApplicantSummary[]): string {
@@ -526,12 +517,16 @@ export function QueuePage() {
     });
   }, []);
 
-  const exportCsv = useCallback(() => {
+  const exportCsv = useCallback(async () => {
     const targets = picked.size
       ? filtered.filter((row) => picked.has(row.applicant_id))
       : filtered;
     if (targets.length === 0) return;
-    downloadCsv(`creditsetu-queue-${new Date().toISOString().slice(0, 10)}.csv`, toCsv(targets));
+    await downloadTextFile(
+      `creditsetu-queue-${new Date().toISOString().slice(0, 10)}.csv`,
+      toCsv(targets),
+      "text/csv;charset=utf-8",
+    );
   }, [filtered, picked]);
 
   // Review mode works the refer backlog: every REFER not yet acted on, lowest P first.

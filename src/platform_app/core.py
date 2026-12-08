@@ -291,12 +291,33 @@ def check_origin(connection: HTTPConnection):
     origin = connection.headers.get("origin")
     if not origin:
         return
+
+    if origin == "null":
+        raise HTTPException(403, "Request origin is not allowed")
+
     parsed = urlsplit(origin)
-    hosts = {connection.headers.get("host", "").lower()}
-    configured = os.getenv("CREDITSETU_PUBLIC_ORIGIN")
-    if configured and origin.rstrip("/") == configured.rstrip("/"):
+
+    if parsed.scheme not in {"http", "https"}:
+        raise HTTPException(403, "Request origin is not allowed")
+
+    # Accept the exact request origin when host and port match.
+    request_host = connection.headers.get("host", "").lower()
+
+    if parsed.netloc.lower() == request_host:
         return
-    if parsed.scheme not in {"http", "https"} or parsed.netloc.lower() not in hosts:
+
+    # Accept explicitly configured trusted origins.
+    allowed_origins = {
+        item.strip().rstrip("/")
+        for item in config.CORS_ORIGINS
+    }
+
+    public_origin = os.getenv("CREDITSETU_PUBLIC_ORIGIN", "").strip().rstrip("/")
+
+    if public_origin:
+        allowed_origins.add(public_origin)
+
+    if origin.rstrip("/") not in allowed_origins:
         raise HTTPException(403, "Request origin is not allowed")
 
 

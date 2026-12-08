@@ -1,5 +1,5 @@
 """Officer console: what needs attention now (ageing refers, escalations, review requests)."""
-
+from src import config
 from datetime import datetime, timezone
 
 from fastapi import APIRouter, Depends, Query
@@ -7,6 +7,7 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from src.api.deps import require
+from src import demo_review_requests
 from src.api.schemas import AttentionResponse
 from src.db.models import Applicant, AuditEvent, CaseEvent, ScoreLog, User
 from src.db.session import get_db
@@ -95,6 +96,45 @@ def attention(
     open_events(notes, "escalated", lambda ev: ev.reason,
                 keep=lambda ev: (ev.detail or {}).get("action") == "escalate")
     open_events(requests, "review_request", lambda ev: (ev.detail or {}).get("message"))
+        # Include temporary review requests from the read-only demo.
+    # These are never written to the database or permanent ledger.
+    if config.demo_mode() and config.read_only():
+        seen_applicants = {
+            item["applicant_id"]
+            for item in items
+            if item["why"] == "review_request"
+        }
+
+        for ev in demo_review_requests.get_organisation_requests(user.org_id):
+            if ev["public_id"] in seen_applicants:
+                continue
+
+            applicant = db.query(Applicant).filter(
+                Applicant.id == ev["applicant_id"],
+                Applicant.org_id == user.org_id,
+            ).first()
+
+            if applicant is None:
+                continue
+
+            since = _aware(ev["created_at"])
+
+            if resolved(applicant.id, since):
+                continue
+
+            if not include_simulation and applicant.source == "simulation":
+                continue
+
+            seen_applicants.add(ev["public_id"])
+
+            items.append({
+                "applicant_id": ev["public_id"],
+                "reference": applicant.reference,
+                "why": "review_request",
+                "since": since,
+                "hours": (now - since).total_seconds() / 3600.0,
+                "detail": (ev["detail"] or {}).get("message"),
+            })
 
     items.sort(key=lambda i: (WHY_RANK[i["why"]], -i["hours"]))
 

@@ -1,3 +1,4 @@
+import { apiUrl } from "../lib/apiUrl";
 import { useState, type FormEvent } from "react";
 import { Link, Navigate, useNavigate, useSearchParams } from "react-router-dom";
 import { ArrowRight, BarChart3, Briefcase, UserRound } from "lucide-react";
@@ -64,9 +65,9 @@ export function StaffPage() {
     setBusy(empId);
     setError("");
     try {
-      const res = await fetch("/api/auth/demo-staff", {
+      const res = await fetch(apiUrl("/api/auth/demo-staff"), {
         method: "POST",
-        credentials: "same-origin",
+        credentials: "include",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ employee_id: empId }),
       });
