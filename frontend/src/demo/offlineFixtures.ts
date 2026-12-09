@@ -48,10 +48,10 @@ export function installFixtures(doc: FixtureDoc): void {
     if (path.startsWith("/api/auth/")) return offlineAuth(doc, path, body);
     const answer = lookup(doc, method, url, body);
     if (method.toUpperCase() !== "GET" && method.toUpperCase() !== "POST") {
-      return json({ detail: "Offline demo data: changes are not saved." }, 503);
+      return json({ detail: "Demo data (the server is not reachable): changes are not saved." }, 503);
     }
     if (method.toUpperCase() === "POST" && answer === null) {
-      return json({ detail: "Offline demo data: changes are not saved." }, 503);
+      return json({ detail: "Demo data (the server is not reachable): changes are not saved." }, 503);
     }
     return answer === null ? json({ detail: "Not in the offline demo data." }, 503) : json(answer, 200);
   };
@@ -105,7 +105,7 @@ function offlineAuth(doc: FixtureDoc, path: string, body: string | null): Respon
       }
       return new Response(null, { status: 204 });
     default:
-      return json({ detail: "Offline demo data: sign-in needs the server. Use Try demo." }, 503);
+      return json({ detail: "Demo data (the server is not reachable): sign-in needs the server. Use Try demo." }, 503);
   }
 }
 

@@ -32,4 +32,4 @@ A shot list for a 2-minute recording: the 90-second guided demo, plus a 15 s ope
 
 * The "Demo: synthetic data" strip is visible in every shot.
 * No caption shows a single exact probability for Asha; the passport shows a range.
-* If the API was asleep and the **Offline demo data** badge appeared, say so or re-record.
+* If the API was asleep and the **Demo data** badge appeared, say so or re-record.

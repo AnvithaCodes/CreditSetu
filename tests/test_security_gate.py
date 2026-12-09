@@ -191,9 +191,22 @@ def test_the_committed_secret_scan_exceptions_are_fingerprints_with_a_review_not
             assert noted, f"{line} has no '# Reviewed <date>: ...' note above it"
 
 
-def test_command_line_exit_codes(tmp_path, capsys):
+def test_command_line_exit_codes(tmp_path, capsys, monkeypatch):
+    monkeypatch.delenv("GITHUB_ACTIONS", raising=False)       # the same output on CI and locally
     allow = str(allowlist(tmp_path))
     clean = write(tmp_path, "clean.json", pip_report(dep("fastapi", "0.143.5")))
     assert gate.main(["--pip", str(clean), "--allowlist", allow]) == 0
     assert gate.main(["--pip", str(tmp_path / "absent.json"), "--allowlist", allow]) == 1
     assert "ERROR: pip-audit report not found" in capsys.readouterr().out
+
+
+def test_on_github_actions_errors_are_annotations_and_the_table_is_the_job_summary(tmp_path, capsys, monkeypatch):
+    summary = tmp_path / "summary.md"
+    monkeypatch.setenv("GITHUB_ACTIONS", "true")
+    monkeypatch.setenv("GITHUB_STEP_SUMMARY", str(summary))
+    allow = str(allowlist(tmp_path))
+    assert gate.main(["--pip", str(tmp_path / "absent.json"), "--allowlist", allow]) == 1
+    assert "::error title=security gate::pip-audit report not found" in capsys.readouterr().out
+    clean = write(tmp_path, "clean.json", pip_report(dep("fastapi", "0.143.5")))
+    assert gate.main(["--pip", str(clean), "--allowlist", allow]) == 0
+    assert "PASS: no unreviewed high or critical findings." in summary.read_text(encoding="utf-8")

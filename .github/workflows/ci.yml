@@ -45,9 +45,11 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: docker build -t creditsetu:ci .
+      # Configured as render.yaml configures the public demo (APP_ENV=demo, a generated key).
       - name: Start the demo container
         run: |
           docker run -d --name creditsetu-ci -p 8091:8000 \
+            -e APP_ENV=demo -e SECRET_KEY="$(openssl rand -base64 32)" -e GIT_COMMIT=${{ github.sha }} \
             -e DEMO_MODE=1 -e RATE_LIMIT_PER_MIN=0 creditsetu:ci
       - name: Assert the served Platform release
         run: |
@@ -75,6 +77,9 @@ jobs:
           assert status == '200', f"/api/platform/model-lab returned {status}"
           print(f"legal documents: {len(documents)}; newsroom entries: {len(feed['entries'])}; model-lab: {status}")
           PY
+      # The same end-to-end check the deploy-smoke workflow runs against the live demo.
+      - name: Smoke check (scripts/smoke_check.py)
+        run: python3 scripts/smoke_check.py --base http://127.0.0.1:8091 --wait 180 --expect-commit ${{ github.sha }} --summary "$GITHUB_STEP_SUMMARY"
       - name: Container logs
         if: always()
         run: docker logs creditsetu-ci

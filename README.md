@@ -4,10 +4,12 @@
 
 RVCE · V Semester Experiential Learning · SDG 9.3 · Mentor: Prof. Saraswathi Govind Datar
 
-<!-- tests:start -->
-[![CI](https://github.com/AnvithaCodes/CreditSetu/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/AnvithaCodes/CreditSetu/actions/workflows/ci.yml?query=branch%3Amain) [![Tests: 1,310](https://img.shields.io/badge/tests-1310-informational)](TESTS.md)
+[![Live demo smoke check](https://github.com/AnvithaCodes/CreditSetu/actions/workflows/deploy-smoke.yml/badge.svg?branch=main)](https://github.com/AnvithaCodes/CreditSetu/actions/workflows/deploy-smoke.yml) [![Security checks](https://github.com/AnvithaCodes/CreditSetu/actions/workflows/security.yml/badge.svg?branch=main)](https://github.com/AnvithaCodes/CreditSetu/actions/workflows/security.yml)
 
-**1,310 automated tests**, all run in CI on every push: 608 backend (pytest), 377 frontend unit (Vitest), 192 end-to-end and 132 visual (Playwright), plus 1 quarantined as flaky (run, but not blocking: [QUARANTINE.md](frontend/tests/e2e/QUARANTINE.md)). Every other test must pass. Generated from the test reports into [TESTS.md](TESTS.md); CI fails if this line is stale.
+<!-- tests:start -->
+[![CI](https://github.com/AnvithaCodes/CreditSetu/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/AnvithaCodes/CreditSetu/actions/workflows/ci.yml?query=branch%3Amain) [![Tests: 1,333](https://img.shields.io/badge/tests-1333-informational)](TESTS.md)
+
+**1,333 automated tests**, all run in CI on every push: 619 backend (pytest), 385 frontend unit (Vitest), 196 end-to-end and 132 visual (Playwright), plus 1 quarantined as flaky (run, but not blocking: [QUARANTINE.md](frontend/tests/e2e/QUARANTINE.md)). Every other test must pass. Generated from the test reports into [TESTS.md](TESTS.md); CI fails if this line is stale.
 <!-- tests:end -->
 
 > **Research prototype on synthetic data.** CreditSetu is not a validated credit-scoring system. All results come from a literature-grounded synthetic generator and show how the _pipeline_ behaves under stated assumptions. They say nothing about real borrowers. See [What this does not show](#what-this-does-not-show).
@@ -79,7 +81,7 @@ End-to-end tests run against the **production build** (`npm run build && vite pr
 - **Reproducible seed:** `python scripts/seed_demo.py [--reset]` writes 12 applicants with fixed inputs and timestamps (`src/demo_seed.py`), including the too-close-to-call refer (DEMO-DASH), a clear approve and a clear decline; two seeds give the same ledger hashes, and the seed fails loudly if the served model moves the three anchor cases. `python scripts/seed_platform_demo.py [--reset]` adds the integrated Platform workspace: governance staff (AD-100, SP-101, CM-102), a published policy, six enterprises with ledgers, an assessment, a loan/repayment and a review workflow bound to Asha and Rohan.
 - **Frozen research release:** `python -m src.cli train` writes `outputs/platform_research/{model.joblib,model_card.json,results.json,manifest.json}`; `deploy/selfcheck.py` verifies the SHA-256 manifest and the bundled `platform_data/` corpus before the image serves traffic.
 - **Demo mode** (`DEMO_MODE=1`): `POST /api/demo/reset` re-seeds (30 s cooldown), the API is read-only (writes answer 403 except the stateless what-if/speech/research routes and sign-in), and every client is rate-limited (`RATE_LIMIT_PER_MIN`, default 120; 429 with `Retry-After`). `/api/health` reports the flags. Without demo mode, set `FIRST_ADMIN_EMAIL` and `FIRST_ADMIN_PASSWORD` to bootstrap the first Platform administrator.
-- **Resilient mode:** if `/api/health` does not answer within 6 s (or `?offline=1`), `/api/*` is answered from `frontend/public/demo/fixtures.json`, recorded from the seeded demo by `scripts/record_demo_fixtures.py`, with an **Offline demo data** badge; writes are refused.
+- **Resilient mode:** if `/api/health` has not answered after 2.5 s, the app shows **Waking the server (up to a minute)** and keeps asking, with **Try again now** and **Use demo data now**. After a minute (at once with `?offline=1`, or when there is no API behind the host) `/api/*` is answered from `frontend/public/demo/fixtures.json`, recorded from the seeded demo by `scripts/record_demo_fixtures.py`, with a **Demo data** badge; writes are refused.
 - **Deployment:** one container (`Dockerfile`, `deploy/start.sh`) or the Render blueprint (`render.yaml`); see `docs/DEPLOY.md` (also: static frontend + API, the QR code). The in-app QR (Demo → Open on your phone) and `frontend/scripts/make-demo-qr.mjs` both open `<url>/?tour=1`.
 - **Recording:** `docs/DEMO_RECORDING.md` is a 2-minute shot list with what to say.
 
@@ -174,27 +176,74 @@ source **full**. Compose reads every secret from `.env` (`env_file`), builds the
 from them, health-checks both services, restarts them unless stopped, and keeps the database
 in the named volume `creditsetu-pgdata`.
 
-**Deployment check.** The CI job `compose` runs `docker compose up --build -d`, waits for the
-app container to report healthy, then `python scripts/smoke_check.py`, which asserts
-`/api/health` (healthy, model loaded), `/api/model-card` (a model version) and
-`/api/research/claims` (source `full`, 34/34 claims pass), and finally `docker compose down -v`.
+**Deployment check.** `scripts/smoke_check.py` checks a running deployment from the outside and
+reports every check, failing on any. It covers:
 
-Recorded 2026-11-28 on the development machine, which has no Docker: the same smoke check
-against the API run natively (Python 3.13, SQLite, the committed `outputs/results.json`):
+- health, with the model loaded;
+- the dashboard page and the bundled demo data;
+- the security headers;
+- a refused cross-site write;
+- 401 and `no-store` when signed out;
+- the API docs setting;
+- "Try demo" sign-in, the model card, and 34/34 research claims passing on the full run;
+- a refused write on the read-only demo;
+- security.txt.
+
+CI runs it twice. The `docker` job runs it against the freshly built image, configured as on
+Render. The `deploy-smoke` workflow runs it against the live demo after each deploy (see below).
 
 ```
-$ python scripts/smoke_check.py --base http://127.0.0.1:8018
-OK health=healthy model=cs-v2-isotonic-crossfit-bef6533e-241df2 claims source=full file=results.json 34/34 PASS
+$ python scripts/smoke_check.py --base http://127.0.0.1:8012 --expect-commit $(git rev-parse HEAD)
+PASS deployed commit: 1d6bc7bd8a79 is live
+PASS health: status=healthy model=cs-v2-isotonic-crossfit-bef6533e-241df2 env=demo mode=public read-only demo
+...
+PASS read-only: writes refused: HTTP 403
+WARN security.txt: HTTP 404: set SECURITY_CONTACT to publish it
+OK: every check passed
 ```
-
-The container build, the PostgreSQL service and the HEALTHCHECK are verified only by the CI
-`compose` job; record its first green run here.
 
 **A slim source zip** (tracked files only, no `node_modules`, `.venv`, databases or test
 baselines): `.\scripts\make_slim_zip.ps1` (PowerShell; `git archive`, built from a commit).
 Line endings are set in `.gitattributes`: shell scripts, the Dockerfile, YAML and `.env` files
 stay LF on every checkout (a CRLF `start.sh` or `.env` breaks the container), PowerShell scripts
 stay CRLF.
+
+## Hosted demo: two modes
+
+Both modes run with `DEMO_MODE=1` and `APP_ENV=demo`. They run on synthetic data only, reseed the
+demo on every start (`deploy/start.sh`) and offer passwordless **Try demo** sign-in.
+`APP_ENV=production` refuses demo mode: it is for a lender's own data, and the reseed would wipe it.
+
+| | Public demo (default) | Sandbox |
+|---|---|---|
+| Set | `DEMO_MODE=1` (`READ_ONLY` defaults to 1) | `DEMO_MODE=1`, `READ_ONLY=0` |
+| Writes | refused with 403 by design; only side-effect-free calls (what-if, voice, regulatory chat) and sign-in work | saved, until the next restart reseeds the demo |
+| On screen | a banner: "Public demo, read-only by design" | a banner: "Sandbox. Changes are saved until the server restarts" |
+| For | anyone with the link: judges, the QR code on the slides | trying overrides, consent and scoring end to end, privately |
+
+`render.yaml` deploys the public demo. It generates `SECRET_KEY`, health-checks `/api/health`,
+and leaves `READ_ONLY` at its default. For a sandbox, deploy a second service from the same
+blueprint with `READ_ONLY=0`, or run it locally:
+
+```
+docker build -t creditsetu .
+docker run -p 8000:8000 -e APP_ENV=demo -e SECRET_KEY=$(python -c "import secrets;print(secrets.token_urlsafe(48))")   -e DEMO_MODE=1 -e READ_ONLY=0 creditsetu
+```
+
+**When the server is asleep or unreachable.** Render's free plan sleeps after 15 minutes idle.
+The `keep-alive` workflow pings it every 10 minutes. If `/api/health` still takes more than
+2.5 s, the dashboard shows **Waking the server (up to a minute)** and keeps asking. Visitors can
+press **Try again now** or **Use demo data now**. After a minute it switches by itself to the
+bundled recording of the same demo, with a **Demo data** badge, and refuses writes.
+
+**After each deploy** the `deploy-smoke` workflow (badge above) waits until the live
+`/api/health` reports the pushed commit. It then runs `scripts/smoke_check.py` against the live
+URL and fails on any error. [docs/DEPLOY.md](docs/DEPLOY.md) has the checklist:
+
+- the environment variables;
+- the first deploy;
+- rollback;
+- the steps for demo day.
 
 ## Accounts and sessions (slice 23)
 

@@ -8,7 +8,8 @@
   Reporting API format, so report-to can be added once it is verified on the deployed https
   origin. The dashboard's one inline bootstrap script is allowed by its sha256, computed from
   frontend/dist/index.html at start-up so a rebuild never needs a code change. /docs and /redoc
-  (Swagger and ReDoc load from a CDN) get no CSP; every other header still applies.
+  (Swagger and ReDoc load from a CDN) get no CSP while they are served (not in production);
+  every other header still applies.
 * X-Content-Type-Options: nosniff; X-Frame-Options: DENY (plus CSP frame-ancestors 'none').
 * Referrer-Policy: strict-origin-when-cross-origin.
 * Permissions-Policy: microphone for this origin only (voice commands); camera, geolocation,
@@ -109,7 +110,10 @@ class SecurityHeadersMiddleware:
                 if https:
                     h.setdefault("Strict-Transport-Security", HSTS)
                 mode = config.csp_mode()
-                if mode != "off" and not path.startswith(NO_CSP_PREFIXES):
+                # The docs pages load Swagger/ReDoc from a CDN, so they go without a CSP, but only
+                # while they are served at all (config.api_docs_enabled; off in production).
+                docs_page = path.startswith(NO_CSP_PREFIXES) and config.api_docs_enabled()
+                if mode != "off" and not docs_page:
                     name = "Content-Security-Policy" + ("-Report-Only" if mode == "report-only" else "")
                     h.setdefault(name, content_security_policy())
                 if api:

@@ -1,16 +1,28 @@
 # Render blueprint: the public, read-only CreditSetu demo (one container: the static dashboard
 # is served by the API process). `render blueprint launch` or "New > Blueprint" in the Render
-# dashboard. See docs/DEPLOY.md.
+# dashboard. docs/DEPLOY.md has the checklist (first deploy, rollback, demo day).
+#
+# The free plan sleeps after 15 minutes without traffic; the next visitor waits up to a minute
+# while it wakes, and the dashboard shows "Waking the server" meanwhile (then falls back to the
+# bundled demo data). .github/workflows/keep-alive.yml pings /api/health every 10 minutes to keep
+# it awake (set the repository variable DEMO_URL to this service's URL). Free instance hours
+# (750 a month per workspace) cover one always-on service, not two.
 services:
   - type: web
     name: creditsetu-demo
     runtime: docker
     dockerfilePath: ./Dockerfile
     plan: free
-    healthCheckPath: /api/health
+    healthCheckPath: /api/health   # Render routes traffic to a new deploy only once this answers 200
     envVars:
+      - key: APP_ENV            # demo: strong SECRET_KEY and Secure cookies enforced, DEMO_MODE allowed
+        value: demo
+      - key: SECRET_KEY         # signs sessions; generated once by Render, kept across deploys
+        generateValue: true
       - key: DEMO_MODE          # seed on start, POST /api/demo/reset, read-only, rate-limited
         value: "1"
+      # READ_ONLY defaults to 1 with DEMO_MODE=1 (the public demo). READ_ONLY=0 makes the writable
+      # sandbox instead: changes are saved until the next restart reseeds (README, "Hosted demo: two modes").
       - key: RATE_LIMIT_PER_MIN # per client IP (first X-Forwarded-For hop)
         value: "120"
       - key: LIVE_SIM           # no background writes on a public demo

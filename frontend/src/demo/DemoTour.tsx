@@ -1,6 +1,7 @@
 import { createContext, Fragment, lazy, Suspense, useCallback, useContext, useEffect, useMemo, useState, useSyncExternalStore, type ReactNode } from "react";
-import { WifiOff } from "lucide-react";
+import { dismissApiFailure } from "../lib/apiErrors";
 import { getDemoStatus, probeApi, subscribeDemoStatus, type DemoStatus } from "./offline";
+import { DemoDataBadge, DemoModeBanner, WakingScreen } from "./DeploymentStatus";
 
 /** The neutral route the tour passes through when it changes persona (no role guard). */
 export const STAGE = "/demo";
@@ -43,10 +44,15 @@ export function DemoTourProvider({ children }: { children: ReactNode }) {
   const [dataKey, setDataKey] = useState(0);
   const [running, setRunning] = useState(false);
 
-  // Resilient mode: one health probe; offline switches /api/* to the recorded fixtures.
+  // Resilient mode: one start-up check (src/demo/offline.ts). When the app had to wait for a
+  // slow server, or switched to the recorded demo data, the routes remount and fetch again; the
+  // reads that failed meanwhile no longer matter, so their error toast goes too.
   useEffect(() => {
     void probeApi().then((s) => {
-      if (s.fixtures) setDataKey((k) => k + 1);
+      if (s.fixtures || s.wakingSince !== null) {
+        dismissApiFailure();
+        setDataKey((k) => k + 1);
+      }
     });
   }, []);
 
@@ -62,23 +68,15 @@ export function DemoTourProvider({ children }: { children: ReactNode }) {
   return (
     <Ctx.Provider value={value}>
       <Fragment key={dataKey}>{children}</Fragment>
-      {status.fixtures ? <OfflineBadge recordedAt={status.recordedAt} /> : null}
+      {status.fixtures ? <DemoDataBadge recordedAt={status.recordedAt} /> : null}
+      {running ? null : <DemoModeBanner status={status} />}
+      {status.api === "waking" && status.wakingSince !== null ? <WakingScreen since={status.wakingSince} /> : null}
       {running ? (
         <Suspense fallback={null}>
           <TourRunner onExit={stop} />
         </Suspense>
       ) : null}
     </Ctx.Provider>
-  );
-}
-
-function OfflineBadge({ recordedAt }: { recordedAt: string | null }) {
-  return (
-    <p className="cs-offline" role="status" data-offline="true">
-      <WifiOff aria-hidden="true" focusable="false" size={14} />
-      Offline demo data
-      {recordedAt ? <span className="cs-offline__when"> · recorded {recordedAt.slice(0, 10)}</span> : null}
-    </p>
   );
 }
 

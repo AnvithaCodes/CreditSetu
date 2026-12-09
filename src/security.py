@@ -48,22 +48,29 @@ _ephemeral_key = secrets.token_urlsafe(48)
 
 
 def check_production_config() -> None:
-    """Fail fast: production must have a strong SECRET_KEY, Secure cookies and no passwordless
-    demo sign-in."""
-    if config.APP_ENV != "production":
+    """Fail fast on a public server without the configuration security depends on.
+
+    APP_ENV=production (a lender's own data): a strong SECRET_KEY, Secure cookies, and never the
+    passwordless demo sign-in, because DEMO_MODE also reseeds the database on every start.
+    APP_ENV=demo (the hosted public demo or sandbox, synthetic data only): the same key and cookie
+    rules, with DEMO_MODE and its "Try demo" sign-in allowed. Anything else is a developer machine.
+    """
+    env = config.APP_ENV
+    if env not in {"production", "demo"}:
         if not config.SECRET_KEY:
             log.warning("SECRET_KEY is not set: using a random per-process key (sessions end on restart)")
         return
-    if config.demo_login_enabled():
+    if env == "production" and config.demo_login_enabled():
         raise ConfigurationError(
             "APP_ENV=production refuses to start with passwordless demo sign-in enabled "
-            "(DEMO_MODE=1). Run the public demo without APP_ENV=production, or set DEMO_MODE=0.")
+            "(DEMO_MODE=1). Run the hosted demo with APP_ENV=demo, or set DEMO_MODE=0.")
     if len(config.SECRET_KEY) < MIN_SECRET_LEN:
         raise ConfigurationError(
-            f"APP_ENV=production needs SECRET_KEY of at least {MIN_SECRET_LEN} characters "
-            "(e.g. python -c \"import secrets; print(secrets.token_urlsafe(48))\")")
+            f"APP_ENV={env} needs SECRET_KEY of at least {MIN_SECRET_LEN} characters "
+            "(e.g. python -c \"import secrets; print(secrets.token_urlsafe(48))\"; "
+            "on Render, render.yaml generates one)")
     if not config.COOKIE_SECURE:
-        raise ConfigurationError("APP_ENV=production refuses COOKIE_SECURE=0")
+        raise ConfigurationError(f"APP_ENV={env} refuses COOKIE_SECURE=0")
 
 
 def secret_key() -> bytes:

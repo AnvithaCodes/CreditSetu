@@ -1,0 +1,40 @@
+name: keep-alive
+
+# Render's free plan puts the demo to sleep after 15 minutes without traffic, and the next visitor
+# then waits up to a minute (the dashboard says "Waking the server" meanwhile). A ping every
+# 10 minutes keeps it awake. Set the repository variable DEMO_URL (Settings > Secrets and
+# variables > Actions > Variables) to the service URL, e.g. https://creditsetu-demo.onrender.com.
+#
+# Limits worth knowing (docs/DEPLOY.md):
+# * GitHub runs scheduled workflows only from the default branch, and often some minutes late;
+#   a late run can let the demo sleep once in a while.
+# * GitHub turns scheduled workflows off in a public repository after 60 days without activity.
+#   Re-enable it from the Actions tab before a demo.
+# * One always-on free service uses ~744 of the 750 free instance hours a month.
+on:
+  schedule:
+    - cron: "*/10 * * * *"
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: keep-alive
+  cancel-in-progress: true
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Ping /api/health
+        env:
+          DEMO_URL: ${{ vars.DEMO_URL }}
+        run: |
+          if [ -z "$DEMO_URL" ]; then
+            echo "::notice::DEMO_URL is not set; nothing to keep awake."
+            exit 0
+          fi
+          # Up to 90 s: a sleeping free instance takes about a minute to wake.
+          curl -fsS --max-time 90 --retry 2 --retry-delay 5 -o /dev/null \
+            -w "HTTP %{http_code} in %{time_total} s\n" "${DEMO_URL%/}/api/health"

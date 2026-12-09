@@ -445,8 +445,11 @@ Where it is applied:
   on phones); they never appear in captions.
 - **Persona changes happen backstage.** Between personas the tour passes through `/demo` (no
   role guard), so a role-gated page is never rendered under the wrong persona.
-- **Offline is said out loud.** The "Offline demo data" badge uses the refer colours and stays
-  visible for the whole visit.
+- **Offline is said out loud.** The "Demo data" badge uses the refer colours and stays visible for
+  the whole visit. A slow server gets the "Waking the server" screen first (brand mark, progress
+  over the minute it may take, Try again now / Use demo data now), never a blank page.
+- **The deployment says what it is.** The hosted demo shows a dismissible banner at the bottom
+  ("Public demo, read-only by design" or "Sandbox"), fixed so it never shifts the page.
 - **QR codes are dark on light** in both themes (`--qr-ink` on `--qr-bg`); scanners expect it.
 
 ## Research lab (slice 19)

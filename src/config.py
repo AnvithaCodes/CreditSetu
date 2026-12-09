@@ -82,9 +82,11 @@ def live_sim_enabled() -> bool:
 
 
 # --- Accounts and sessions (slice 23) ---
-# APP_ENV=production refuses to start without a strong SECRET_KEY (src/security.py checks it
-# at import). Outside production a missing key is replaced by a random one per process
-# (sessions then end when the server restarts) and a warning is logged.
+# APP_ENV: "development" (default), "demo" (the hosted public demo or sandbox: synthetic data,
+# DEMO_MODE allowed) or "production" (a lender's own data). Both public settings refuse to start
+# without a strong SECRET_KEY and Secure cookies (src/security.check_production_config, at
+# start-up); production also refuses DEMO_MODE and hides the API docs. In development a missing
+# key is replaced by a random one per process (sessions end on restart) and a warning is logged.
 APP_ENV: str = os.getenv("APP_ENV", "development").strip().lower()
 SECRET_KEY: str = os.getenv("SECRET_KEY", "")
 ACCESS_TOKEN_TTL_S = int(os.getenv("ACCESS_TOKEN_TTL_S", str(15 * 60)))          # 15 minutes
@@ -210,6 +212,23 @@ READ_ONLY_ALLOWED = ("/api/whatif", "/api/voice/tts", "/api/voice/asr", "/api/pl
 def csp_mode() -> str:
     mode = os.getenv("CSP_MODE", "enforce").strip().lower()
     return mode if mode in {"enforce", "report-only", "off"} else "enforce"
+
+
+# --- API docs and the deployed release ---
+def api_docs_enabled() -> bool:
+    """/docs, /redoc and /openapi.json: off when APP_ENV=production (a lender's deployment does not
+    publish its API map), on elsewhere. API_DOCS=0 or 1 overrides."""
+    override = os.getenv("API_DOCS", "").strip()
+    if override in {"0", "1"}:
+        return override == "1"
+    return app_env() != "production"
+
+
+def release_commit() -> str | None:
+    """The git commit this server runs: RENDER_GIT_COMMIT on Render, else GIT_COMMIT (any host can
+    pass it). The deploy smoke check (scripts/smoke_check.py --expect-commit) waits for it."""
+    commit = (os.getenv("RENDER_GIT_COMMIT") or os.getenv("GIT_COMMIT") or "").strip()
+    return commit[:40] or None
 
 
 # --- security.txt (RFC 9116; src/api/security_endpoints.py) ---

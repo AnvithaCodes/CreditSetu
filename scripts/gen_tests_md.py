@@ -35,6 +35,9 @@ REPO = "AnvithaCodes/CreditSetu"
 DATA_RE = re.compile(r"<!-- tests-data: (\{.*?\}) -->", re.S)
 README_RE = re.compile(r"<!-- tests:start -->.*?<!-- tests:end -->", re.S)
 NPX = "npx.cmd" if os.name == "nt" else "npx"
+# Playwright through node itself, not npx: on Windows npx.cmd hands its arguments to cmd.exe,
+# which reads the "|" in --grep-invert "@visual|@flaky" as a pipe and never starts the suite.
+PLAYWRIGHT = ["node", "node_modules/@playwright/test/cli.js", "test"]
 
 # Suite key -> (name, how CI runs it, report file name in --from-reports).
 SUITES: dict[str, tuple[str, str, str]] = {
@@ -138,10 +141,10 @@ def run_suite(key: str, out: Path, workers: str) -> int:
     env = {"PLAYWRIGHT_JSON_OUTPUT_NAME": str(out)}
     if key == "e2e":
         env["E2E_INTEGRATION"] = "1"
-        return run([NPX, "playwright", "test", "--grep-invert", "@visual|@flaky", f"--workers={workers}"], FRONTEND, env)
+        return run([*PLAYWRIGHT, "--grep-invert", "@visual|@flaky", f"--workers={workers}"], FRONTEND, env)
     if key == "quarantine":
-        return run([NPX, "playwright", "test", "--grep", "@flaky", "--pass-with-no-tests", f"--workers={workers}"], FRONTEND, env)
-    return run([NPX, "playwright", "test", "--grep", "@visual", f"--workers={workers}"], FRONTEND, env)
+        return run([*PLAYWRIGHT, "--grep", "@flaky", "--pass-with-no-tests", f"--workers={workers}"], FRONTEND, env)
+    return run([*PLAYWRIGHT, "--grep", "@visual", f"--workers={workers}"], FRONTEND, env)
 
 
 # ------------------------------------------------------------------------------ rendering
