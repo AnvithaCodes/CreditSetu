@@ -99,13 +99,17 @@ test("the decision memo renders an A4 sheet with reasons, recourse and signature
   await expect(page.getByRole("button", { name: /Print \/ save PDF/ })).toBeVisible();
 
   // Under print media the memo is white paper with ink text.
+  // Polled: the officer's night theme can still be fading in when print media switches on, and
+  // a single read caught the night surface once in CI.
   await page.emulateMedia({ media: "print" });
-  const paper = await memo.evaluate((element) => {
-    const style = getComputedStyle(element);
-    return { background: style.backgroundColor, color: style.color };
-  });
-  expect(paper.background).toBe("rgb(255, 255, 255)");
-  expect(paper.color).toBe("rgb(20, 20, 20)");
+  await expect
+    .poll(() =>
+      memo.evaluate((element) => {
+        const style = getComputedStyle(element);
+        return { background: style.backgroundColor, color: style.color };
+      }),
+    )
+    .toEqual({ background: "rgb(255, 255, 255)", color: "rgb(20, 20, 20)" });
   await expect(page.locator(".cs-memo-page__bar")).toBeHidden();
 });
 
