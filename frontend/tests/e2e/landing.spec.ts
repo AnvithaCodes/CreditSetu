@@ -311,14 +311,14 @@ interface Vitals {
 async function landingVitals(page: Page): Promise<Vitals> {
   await page.addInitScript(() => {
     type Shift = PerformanceEntry & { value: number; hadRecentInput: boolean };
-    type Lcp = PerformanceEntry & { element: Element | null };
+    type Lcp = PerformanceEntry & { element: Element | null; url: string };
     const w = window as unknown as { vitals: Vitals; flushVitals: () => void };
     w.vitals = { lcp: 0, cls: 0, lcpElement: "", lcpPriority: "" };
+    let last: Lcp | null = null;
     const onLcp = (entries: PerformanceEntry[]) => {
       for (const entry of entries as Lcp[]) {
         w.vitals.lcp = entry.startTime;
-        w.vitals.lcpElement = entry.element?.getAttribute("class") ?? "";
-        w.vitals.lcpPriority = entry.element?.getAttribute("fetchpriority") ?? "";
+        last = entry;
       }
     };
     const onShift = (entries: PerformanceEntry[]) => {
@@ -329,9 +329,18 @@ async function landingVitals(page: Page): Promise<Vitals> {
     const cls = new PerformanceObserver((list) => onShift(list.getEntries()));
     cls.observe({ type: "layout-shift", buffered: true });
     // Hand over entries the observers have queued but not yet delivered.
+    // The entry's element is null once that node has left the DOM, which happens when React
+    // replaces the prerendered hero with its own <img>. Fall back to the live image with the
+    // same URL: same picture, same attributes.
     w.flushVitals = () => {
       onLcp(lcp.takeRecords());
       onShift(cls.takeRecords());
+      const entry = last as Lcp | null;
+      const element =
+        (entry?.element?.isConnected ? entry.element : null) ??
+        (entry?.url ? [...document.images].find((img) => img.currentSrc === entry.url || img.src === entry.url) : null);
+      w.vitals.lcpElement = element?.getAttribute("class") ?? "";
+      w.vitals.lcpPriority = element?.getAttribute("fetchpriority") ?? "";
     };
   });
   await stub(page);
