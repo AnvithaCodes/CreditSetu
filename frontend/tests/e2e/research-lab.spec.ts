@@ -1,8 +1,9 @@
-import AxeBuilder from "@axe-core/playwright";
+import AxeBuilder from "./axe";
 import { existsSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { expect, test, type Page, type Route, e2eId, installAuthStub } from "./base";
-import { motionSettled } from "./motion-helpers";
+import { freezePageTime, motionSettled } from "./motion-helpers";
+import { MOTION } from "../../src/motion/tokens";
 
 /**
  * Slice 19 research lab: /research/model (reliability scrubber, drift timeline), the Fairness
@@ -94,6 +95,9 @@ test("model: health row and the 'what does 70% mean?' scrubber read the real bin
 });
 
 test("model: the drift timeline plays, pauses, and alerts past the stated limit", async ({ page }) => {
+  // Page time is under test control: each quarter shows for one 700 ms step, too short for
+  // a busy runner to be sure of seeing it, and "pause holds" is checked in page time.
+  await page.clock.install();
   await open(page, "/research/model");
   const drift = page.locator(".cs-drift");
   await expect(drift).toHaveAttribute("data-quarter", "2027Q4");
@@ -114,14 +118,19 @@ test("model: the drift timeline plays, pauses, and alerts past the stated limit"
 
   // Play from the start steps one quarter at a time; pause holds.
   await range.fill("14");
+  await freezePageTime(page);
   await page.getByRole("button", { name: "Play the timeline" }).click();
   await expect(drift).toHaveAttribute("data-quarter", "2024Q1");
   await expect(drift).toHaveAttribute("data-playing", "true");
-  await expect(drift).not.toHaveAttribute("data-quarter", "2024Q1", { timeout: 4000 });
+  await page.clock.runFor(MOTION.step);
+  await expect(drift).toHaveAttribute("data-quarter", "2024Q2");
+  await page.clock.runFor(MOTION.step);
+  await expect(drift).toHaveAttribute("data-quarter", "2024Q3");
   await page.getByRole("button", { name: "Pause the timeline" }).click();
-  const held = await drift.getAttribute("data-quarter");
-  await page.waitForTimeout(1500);
-  await expect(drift).toHaveAttribute("data-quarter", held!);
+  await expect(drift).toHaveAttribute("data-playing", "false");
+  // Playing, this much page time would have stepped three more quarters.
+  await page.clock.runFor(MOTION.step * 3);
+  await expect(drift).toHaveAttribute("data-quarter", "2024Q3");
   await expect(drift).toHaveAttribute("data-playing", "false");
 });
 
@@ -166,6 +175,9 @@ test("fairness lab: switching worlds moves the DP / EOD / CAL bars", async ({ pa
 });
 
 test("fairness lab: the frozen rule replays step by step", async ({ page }) => {
+  // Page time is under test control: each step shows for 700 ms, too short for a busy runner
+  // to be sure of seeing the first one.
+  await page.clock.install();
   await open(page, "/research/fairness");
   const replay = page.locator(".cs-replay");
   await expect(replay.locator('[data-step="dp"]')).toHaveText(
@@ -174,9 +186,13 @@ test("fairness lab: the frozen rule replays step by step", async ({ page }) => {
   await expect(replay.locator('[data-step="verdict"]')).toContainText("Verdict: indirect (indirect takes precedence over disparity). The oracle expected “indirect”: match.");
   await expect(replay).toContainText("Indirect ×3, Disparity ×2 · matched the oracle in 60% of runs.");
 
+  await freezePageTime(page);
   await page.getByRole("button", { name: "Replay the rule" }).click();
   await expect(replay).toHaveAttribute("data-shown", "0");
-  await expect(replay).toHaveAttribute("data-shown", "5", { timeout: 6000 });
+  for (const shown of ["1", "2", "3", "4", "5"]) {
+    await page.clock.runFor(MOTION.step);
+    await expect(replay).toHaveAttribute("data-shown", shown);
+  }
 
   await page.getByRole("button", { name: /No disparity/ }).click();
   await expect(replay.locator('[data-fires="true"]')).toHaveCount(0);

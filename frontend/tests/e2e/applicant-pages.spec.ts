@@ -1,8 +1,8 @@
-import AxeBuilder from "@axe-core/playwright";
+import AxeBuilder from "./axe";
 import { existsSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { expect, test, type Page, type Route, installAuthStub } from "./base";
-import { motionSettled } from "./motion-helpers";
+import { MOTION_ON, motionSettled } from "./motion-helpers";
 
 /**
  * The applicant pages that replaced the shell placeholders: /result (Decision Theater +
@@ -129,49 +129,54 @@ async function everyCardListens(page: Page) {
   for (let i = 0; i < count; i += 1) await expect(cards.nth(i).locator(".cs-cardlisten")).toHaveCount(1);
 }
 
-test("/result: the Decision Theater plays once, can be skipped, then stays static", async ({ page }) => {
-  await asApplicant(page);
-  await stubApi(page, fresh());
-  await page.goto("/result");
-  const theater = page.locator(".cs-theater");
-  // Below the fold it waits to be seen; it plays only once it scrolls into view.
-  await expect(theater).toHaveAttribute("data-theater", "pending");
-  // The play lasts 1.2s: catch it and press Skip inside the page, in the same tick, so a
-  // slow machine cannot miss the window.
-  const seen = await page.evaluate(
-    () =>
-      new Promise<string[]>((resolve) => {
-        const el = document.querySelector<HTMLElement>(".cs-theater")!;
-        const states: string[] = [];
-        const check = () => {
-          const state = el.dataset.theater ?? "";
-          if (states[states.length - 1] !== state) states.push(state);
-          if (state === "playing") {
-            const skip = Array.from(el.querySelectorAll("button")).find((b) => b.textContent?.includes("Skip"));
-            skip?.click();
-          }
-          if (state === "static") {
-            observer.disconnect();
-            resolve(states);
-          }
-        };
-        const observer = new MutationObserver(check);
-        observer.observe(el, { attributes: true, attributeFilter: ["data-theater"] });
-        el.scrollIntoView({ block: "center" });
-        check();
-      }),
-  );
-  expect(seen).toEqual(["pending", "playing", "static"]);
-  await expect(theater.getByRole("button", { name: "Skip" })).toHaveCount(0);
-  // 7 signal nodes, the real range from the recorded score, chips with the real reasons.
-  await expect(theater.locator(".cs-theater__node")).toHaveCount(MODEL_CARD.model.features.length);
-  await expect(theater.locator(".cs-theater__range-label")).toHaveText(/^\d+–\d+%$/);
-  await expect(theater.locator(".cs-factor__text").first()).toBeVisible();
-  // Once per session: a reload shows it already settled.
-  await page.reload();
-  await page.locator(".cs-theater").scrollIntoViewIfNeeded();
-  await expect(page.locator(".cs-theater")).toHaveAttribute("data-theater", "static");
-  await everyCardListens(page);
+// Motion on (the config default is off): this test is about the motion.
+test.describe(() => {
+  test.use(MOTION_ON);
+
+  test("/result: the Decision Theater plays once, can be skipped, then stays static", async ({ page }) => {
+    await asApplicant(page);
+    await stubApi(page, fresh());
+    await page.goto("/result");
+    const theater = page.locator(".cs-theater");
+    // Below the fold it waits to be seen; it plays only once it scrolls into view.
+    await expect(theater).toHaveAttribute("data-theater", "pending");
+    // The play lasts 1.2s: catch it and press Skip inside the page, in the same tick, so a
+    // slow machine cannot miss the window.
+    const seen = await page.evaluate(
+      () =>
+        new Promise<string[]>((resolve) => {
+          const el = document.querySelector<HTMLElement>(".cs-theater")!;
+          const states: string[] = [];
+          const check = () => {
+            const state = el.dataset.theater ?? "";
+            if (states[states.length - 1] !== state) states.push(state);
+            if (state === "playing") {
+              const skip = Array.from(el.querySelectorAll("button")).find((b) => b.textContent?.includes("Skip"));
+              skip?.click();
+            }
+            if (state === "static") {
+              observer.disconnect();
+              resolve(states);
+            }
+          };
+          const observer = new MutationObserver(check);
+          observer.observe(el, { attributes: true, attributeFilter: ["data-theater"] });
+          el.scrollIntoView({ block: "center" });
+          check();
+        }),
+    );
+    expect(seen).toEqual(["pending", "playing", "static"]);
+    await expect(theater.getByRole("button", { name: "Skip" })).toHaveCount(0);
+    // 7 signal nodes, the real range from the recorded score, chips with the real reasons.
+    await expect(theater.locator(".cs-theater__node")).toHaveCount(MODEL_CARD.model.features.length);
+    await expect(theater.locator(".cs-theater__range-label")).toHaveText(/^\d+–\d+%$/);
+    await expect(theater.locator(".cs-factor__text").first()).toBeVisible();
+    // Once per session: a reload shows it already settled.
+    await page.reload();
+    await page.locator(".cs-theater").scrollIntoViewIfNeeded();
+    await expect(page.locator(".cs-theater")).toHaveAttribute("data-theater", "static");
+    await everyCardListens(page);
+  });
 });
 
 test("/result: reduced motion shows the theater static at once", async ({ browser }) => {
@@ -381,7 +386,8 @@ test("axe: zero serious or critical issues on /result, /improve, /consent and /h
   for (const path of ["/result", "/improve", "/consent", "/help"]) {
     await page.goto(`${path}?motion=off`);
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
-    await page.waitForTimeout(600);
+    // The page's data has loaded: no skeleton or "Loading" status left to scan.
+    await expect(page.locator('.cs-skeleton, [aria-label^="Loading"]')).toHaveCount(0);
     await motionSettled(page);
     const results = await new AxeBuilder({ page }).analyze();
     blocking.push(...results.violations.filter((v) => v.impact === "serious" || v.impact === "critical").map((v) => [path, v.id, v.nodes.map((n) => n.target)]));

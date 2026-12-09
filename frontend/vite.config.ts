@@ -2,6 +2,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { defineConfig, type Plugin } from "vite";
 import react from "@vitejs/plugin-react";
+import { visualizer } from "rollup-plugin-visualizer";
 
 // In dev, the dashboard runs on :5173 and proxies /api to the FastAPI server on :8000.
 // In production, FastAPI serves the built dashboard itself (frontend/dist).
@@ -54,10 +55,25 @@ function preloadFonts(): Plugin {
 }
 
 export default defineConfig({
-  plugins: [react(), localeMeta(), preloadFonts()],
+  plugins: [
+    react(),
+    localeMeta(),
+    preloadFonts(),
+    // `ANALYZE=1 npm run build` writes dist/stats.html (treemap, gzip sizes) and stats.json.
+    ...(process.env.ANALYZE
+      ? [
+          visualizer({ filename: "dist/stats.html", gzipSize: true, template: "treemap" }),
+          visualizer({ filename: "dist/stats.json", gzipSize: true, template: "raw-data" }),
+        ]
+      : []),
+  ],
   server: { port: 5173, proxy: { "/api": apiTarget } },
-  // `vite preview` serves the production build for the e2e suite (port 4173, same proxy).
-  preview: { port: 4173, proxy: { "/api": apiTarget } },
+  // `vite preview` serves the production build for the e2e suite (port 4173). Playwright starts
+  // it with E2E_NO_PROXY=1: every API call there is stubbed, and a request that slips past the
+  // stubs (an EventSource reconnecting while its page closes) gets the preview server's
+  // index.html, never a development API that happens to run on :8000.
+  // (`{}`, not undefined: an unset preview.proxy falls back to server.proxy.)
+  preview: { port: 4173, proxy: process.env.E2E_NO_PROXY === "1" ? {} : { "/api": apiTarget } },
   test: {
     environment: "jsdom",
     globals: true,

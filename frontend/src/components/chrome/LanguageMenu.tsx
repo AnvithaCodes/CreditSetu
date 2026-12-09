@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Languages } from "lucide-react";
-import { preparePageTranslation } from "../../lib/PageTranslation";
+import { preparePageTranslation } from "../../lib/browserTranslator";
 import i18n, { LANGUAGES } from "../../i18n";
 import { LanguageTile, Popover } from "../ui";
 

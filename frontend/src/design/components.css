@@ -761,6 +761,13 @@ button.cs-badge {
   background: var(--surface);
 }
 
+/* A virtualised table owns its scroll position: it swaps rows and resizes its spacer rows as
+   it scrolls. Chrome's scroll anchoring "corrected" scrollTop after those swaps and could put
+   the keyboard cursor rows out of view (seen as a cursor three rows below the fold). */
+.cs-table-wrap[data-virtual="true"] {
+  overflow-anchor: none;
+}
+
 .cs-table {
   width: 100%;
   border-collapse: separate;
@@ -10547,6 +10554,12 @@ button.cs-badge {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
   gap: var(--space-2);
+}
+
+/* "Forgot password?" under the password field, right-aligned like most sign-in forms. */
+.cs-auth__forgot {
+  justify-self: end;
+  font-size: var(--text-14);
 }
 
 .cs-auth__links {

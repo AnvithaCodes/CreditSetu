@@ -1,7 +1,8 @@
 import { existsSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import type { Page, Route } from "@playwright/test";
-import { lookup, type FixtureDoc } from "../../src/demo/offline";
+import type { FixtureDoc } from "../../src/demo/offline";
+import { lookup } from "../../src/demo/offlineFixtures";
 
 /**
  * Answer /api/* from the fixtures recorded from the seeded demo (public/demo/fixtures.json:

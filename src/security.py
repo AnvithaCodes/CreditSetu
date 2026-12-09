@@ -100,11 +100,14 @@ def verify_password(stored_hash: str | None, password: str) -> bool:
         return False
 
 
-PASSWORD_RULE = "at least 8 characters, with a letter and a digit"
+PASSWORD_RULE = f"at least {config.PASSWORD_MIN_LENGTH} characters, with a letter and a digit"
 
 
 def password_problem(password: str) -> str | None:
-    if len(password) < 8 or not re.search(r"[A-Za-z]", password) or not re.search(r"\d", password):
+    """The shape rule only (length, a letter, a digit). Sign-up and reset also run the
+    breached-password check (src/passwords.problem)."""
+    if (len(password) < config.PASSWORD_MIN_LENGTH or not re.search(r"[A-Za-z]", password)
+            or not re.search(r"\d", password)):
         return f"Use a password of {PASSWORD_RULE}."
     if len(password) > 128:
         return "Use a password of at most 128 characters."
@@ -202,6 +205,19 @@ def normalise_mobile(raw: str) -> str | None:
     return f"+91{digits}"
 
 
+_EMAIL = re.compile(r"^[A-Za-z0-9.!#$%&'*+/=?^_`{|}~-]+@[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?"
+                    r"(?:\.[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?)+$")
+
+
+def normalise_email(raw: str) -> str | None:
+    """A plausible address, trimmed and lower-cased (the case-insensitive identifier), else None.
+    Deliberately simple: the one-time code is what proves an address works."""
+    email = (raw or "").strip().lower()
+    if len(email) > 254 or not _EMAIL.match(email) or len(email.partition("@")[0]) > 64:
+        return None
+    return email
+
+
 def normalise_employee_id(raw: str) -> str:
     return (raw or "").strip().upper()
 
@@ -277,44 +293,15 @@ class LoginBackoff:
         with self.lock:
             self.state.pop((client, identifier), None)
 
+    def clear_identifier(self, identifier: str) -> None:
+        """Forget every client's failures for one identifier (after a password reset)."""
+        with self.lock:
+            for key in [k for k in self.state if k[1] == identifier]:
+                del self.state[key]
+
     def clear(self) -> None:
         with self.lock:
             self.state.clear()
 
 
 login_backoff = LoginBackoff()
-
-
-# --- registration OTP (mock) ----------------------------------------------------------------
-class OtpStore:
-    """Six-digit codes per mobile number, kept as hashes, five tries, OTP_TTL_S to live. A
-    mock for the demo: POST /api/auth/otp returns the code instead of sending an SMS."""
-
-    def __init__(self):
-        self.codes: dict[str, tuple[str, float, int]] = {}
-        self.lock = threading.Lock()
-
-    def issue(self, mobile: str) -> str:
-        code = f"{secrets.randbelow(1_000_000):06d}"
-        with self.lock:
-            self.codes[mobile] = (sha256_hex(f"{mobile}:{code}"), time.monotonic() + config.OTP_TTL_S, 0)
-        return code
-
-    def check(self, mobile: str, code: str) -> bool:
-        with self.lock:
-            entry = self.codes.get(mobile)
-            if entry is None:
-                return False
-            digest, expires, tries = entry
-            if time.monotonic() > expires or tries >= 5:
-                del self.codes[mobile]
-                return False
-            ok = hmac.compare_digest(digest, sha256_hex(f"{mobile}:{(code or '').strip()}"))
-            if ok:
-                del self.codes[mobile]
-            else:
-                self.codes[mobile] = (digest, expires, tries + 1)
-            return ok
-
-
-otp_store = OtpStore()

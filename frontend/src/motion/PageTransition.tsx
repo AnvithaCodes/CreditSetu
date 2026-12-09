@@ -3,7 +3,7 @@ import { useEffect, useRef, type ReactNode } from "react";
 import { useLocation, useOutlet } from "react-router-dom";
 import { page } from "./presets";
 import { useReducedMotionSafe } from "./preferences";
-import { PagePresenceScope } from "./SharedElement";
+import { PagePresenceScope } from "./pagePresence";
 
 /** The route the user was on before the current one (null on a fresh load). */
 let previousPath: string | null = null;

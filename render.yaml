@@ -17,3 +17,20 @@ services:
         value: "0"
       - key: VITE_PUBLIC_DEMO_URL # set to the service URL so the in-app QR points at it
         sync: false
+      # Sign-up and "Forgot password" codes (src/otp/). Names only: Render asks for the values
+      # in the dashboard and they are never committed. OTP_PROVIDER=email sends real codes over
+      # SMTP (587 STARTTLS or 465 SSL); left unset on this demo (DEMO_MODE=1) codes go to the
+      # service log instead. Without a working provider the sign-up page says "Sign-up is
+      # unavailable on this server" and the log says why. READ_ONLY must be 0 for sign-ups.
+      - key: OTP_PROVIDER
+        sync: false
+      - key: SMTP_HOST
+        sync: false
+      - key: SMTP_PORT
+        sync: false
+      - key: SMTP_USER
+        sync: false
+      - key: SMTP_PASSWORD
+        sync: false
+      - key: SMTP_FROM
+        sync: false

@@ -29,10 +29,13 @@ def _events(client, kind=None):
         db.close()
 
 
-def _register(client, mobile="9876543210", password="Secret-123", name="Sunita Devi"):
-    otp = client.post("/api/auth/otp", json={"mobile": mobile}).json()["demo_code"]
-    return client.post("/api/auth/register", json={"name": name, "mobile": mobile, "password": password,
-                                                  "otp": otp, "language": "hi"})
+def _register(client, email="sunita@example.in", password="Secret-123", name="Sunita Devi", mobile=None):
+    """Sign up the way a person does: ask for a code, read it from the (test) inbox, submit."""
+    assert client.post("/api/auth/otp", json={"email": email, "language": "hi"}).status_code == 200
+    sent = [d for d in client.outbox.sent if d.to == email.strip().lower()]
+    otp = sent[-1].code if sent and sent[-1].code else "000000"     # an existing account gets no code
+    return client.post("/api/auth/register", json={"name": name, "email": email, "password": password,
+                                                  "otp": otp, "language": "hi", "mobile": mobile})
 
 
 # --- every /api route needs a session ---------------------------------------------------------
@@ -198,10 +201,11 @@ def test_a_deleted_account_token_is_401(client):
 # --- register, sign in, refresh, sign out --------------------------------------------------------
 def test_register_signs_in_an_applicant_and_records_it(client):
     client.cookies.clear()
-    r = _register(client)
+    r = _register(client, mobile="98765 43210")
     assert r.status_code == 201
     body = r.json()
     assert body["role"] == "applicant" and body["mobile"] == "••••••3210" and body["application_id"] is None
+    assert body["email"] == "s•••@example.in"
     assert body["language"] == "hi" and len(body["id"]) == 26
     set_cookie = r.headers.get_list("set-cookie")
     access = next(c for c in set_cookie if c.startswith("cs_access="))
@@ -218,17 +222,19 @@ def test_register_signs_in_an_applicant_and_records_it(client):
 
 def test_register_rules(client):
     client.cookies.clear()
-    assert _register(client, password="short1").status_code == 422
-    assert _register(client, password="nodigitshere").status_code == 422
-    assert client.post("/api/auth/otp", json={"mobile": "12345"}).status_code == 422
-    assert client.post("/api/auth/register", json={"name": "X Y", "mobile": "12345", "password": "Secret-123",
+    assert _register(client, email="a@example.in", password="short1").status_code == 422
+    assert _register(client, email="b@example.in", password="nodigitshere").status_code == 422
+    assert _register(client, email="c@example.in", password="Password123").status_code == 422   # breached
+    assert client.post("/api/auth/otp", json={"email": "not-an-email"}).status_code == 422
+    assert client.post("/api/auth/register", json={"name": "X Y", "email": "x@", "password": "Secret-123",
                                                   "otp": "123456"}).status_code == 422
-    bad = client.post("/api/auth/register", json={"name": "X Y", "mobile": "9876500000", "password": "Secret-123",
-                                                 "otp": "000000"})
+    bad = client.post("/api/auth/register", json={"name": "X Y", "email": "nobody@example.in",
+                                                 "password": "Secret-123", "otp": "000000"})
     assert bad.status_code == 422 and "code" in bad.json()["detail"]
-    assert _register(client, mobile="9800000001").status_code == 409             # the fixture's applicant
+    # The mobile number is optional, but checked when it is filled in.
+    assert _register(client, email="d@example.in", mobile="12345").status_code == 422
     # Staff are never self-service: no role field, and register only ever makes applicants.
-    r = client.post("/api/auth/register", json={"name": "Eve", "mobile": "9876511111", "password": "Secret-123",
+    r = client.post("/api/auth/register", json={"name": "Eve", "email": "eve@example.in", "password": "Secret-123",
                                                "otp": "123456", "role": "officer"})
     assert r.status_code == 422
 
@@ -525,6 +531,6 @@ def test_the_read_only_public_demo_still_signs_in_but_not_up(client, monkeypatch
     assert client.post("/api/auth/refresh").status_code == 200
     assert client.post("/api/auth/logout").status_code == 204
     assert client.post("/api/auth/login", json={"employee_id": "RM-1", "password": PW}).status_code == 200
-    assert client.post("/api/auth/otp", json={"mobile": "9876543210"}).status_code == 403     # no sign-ups
+    assert client.post("/api/auth/otp", json={"email": "new@example.in"}).status_code == 403  # no sign-ups
     assert client.post("/api/me/application", json={"consent": {"decision": True, "human_review": True,
                                                                 "research": False}}).status_code == 403

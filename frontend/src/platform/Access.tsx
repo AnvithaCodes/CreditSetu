@@ -1,6 +1,6 @@
 import { createContext, useContext, type ReactNode } from "react";
 import { useAuth } from "../auth";
-import { useResource, type User } from "./client";
+import { useResource, type User } from "./api";
 
 type Identity = ReturnType<typeof useResource<User>>;
 const Access = createContext<Identity | null>(null);

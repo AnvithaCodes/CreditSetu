@@ -9,7 +9,7 @@ import type { AskMode } from "../assistant/AskSetuPanel";
 const AskSetuPanel = lazy(() => import("../assistant/AskSetuPanel").then((m) => ({ default: m.AskSetuPanel })));
 
 /** Never on the public pages and sign-in, nor where the assistant is already the page. */
-const HIDDEN_ON = new Set(["/", "/login", "/register", "/staff", "/welcome", "/demo", "/copilot", "/help", "/regulatory"]);
+const HIDDEN_ON = new Set(["/", "/login", "/register", "/forgot-password", "/staff", "/welcome", "/demo", "/copilot", "/help", "/regulatory"]);
 
 /** Anything may open the assistant (the sidebar help card does) by dispatching this event. */
 export const ASK_SETU_EVENT = "cs:ask-setu";

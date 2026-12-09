@@ -6,7 +6,9 @@
  *   BASE=http://127.0.0.1:8018 node scripts/lighthouse.mjs [--json out.json]
  *
  * Thresholds: Performance >= 90 on desktop and >= 80 on mobile; Accessibility >= 95;
- * Best practices >= 95. Exits 1 if any page misses one.
+ * Best practices >= 95; LCP <= 2.5 s on the landing (desktop). Exits 1 if any page misses one.
+ * (The e2e suite's own LCP stopwatch is quarantined: beside another worker it measured that
+ * worker's load. See tests/e2e/QUARANTINE.md.)
  *
  * Signed-in pages need a session (httpOnly cookies), so Chromium is launched by Playwright
  * with a remote-debugging port and a persistent profile; the page signs in as a seeded demo
@@ -29,6 +31,8 @@ const PAGES = [
 ];
 const MIN = { mobile: { performance: 80 }, desktop: { performance: 90 }, accessibility: 95, "best-practices": 95 };
 const CATEGORIES = ["performance", "accessibility", "best-practices"];
+/** LCP budget (ms) per page and form factor: Core Web Vitals "good". */
+const MAX_LCP_MS = { "/": { desktop: 2500 } };
 
 const MEASURE_TIMEOUT_MS = 90_000;
 const profile = mkdtempSync(join(tmpdir(), "cs-lh-"));
@@ -158,6 +162,7 @@ try {
             scores.performance < MIN[formFactor].performance ? `performance ${scores.performance} < ${MIN[formFactor].performance}` : null,
             scores.accessibility < MIN.accessibility ? `accessibility ${scores.accessibility} < ${MIN.accessibility}` : null,
             scores["best-practices"] < MIN["best-practices"] ? `best-practices ${scores["best-practices"]} < ${MIN["best-practices"]}` : null,
+            lcpOver(page.path, formFactor, lhr),
           ].filter(Boolean);
       const failing = (cat) =>
         (lhr.categories?.[cat]?.auditRefs ?? [])
@@ -189,6 +194,12 @@ try {
   } catch (error) {
     console.warn(`could not remove the temporary profile ${profile}: ${error.code ?? error}`);
   }
+}
+
+function lcpOver(path, formFactor, lhr) {
+  const max = MAX_LCP_MS[path]?.[formFactor];
+  const ms = lhr.audits?.["largest-contentful-paint"]?.numericValue;
+  return max && typeof ms === "number" && ms > max ? `LCP ${Math.round(ms)} ms > ${max} ms` : null;
 }
 
 const jsonAt = process.argv.indexOf("--json");

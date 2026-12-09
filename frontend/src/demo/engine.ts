@@ -50,8 +50,12 @@ export function reduce(state: TourState, event: TourEvent, script: DemoStep[]): 
       return { ...state, index: Math.max(0, state.index - 1), elapsed: 0, done: false };
     case "tick": {
       if (!state.running || state.paused || state.done) return state;
-      const elapsed = state.elapsed + event.dt;
-      return elapsed >= script[state.index].duration ? next({ ...state, elapsed }, script) : { ...state, elapsed };
+      const duration = script[state.index].duration;
+      // A tick stops at the end of the step and the next one moves on, so the step's last
+      // beats always fire: a long tick (a slow device, 6x speed) used to jump straight to the
+      // next step and skip them.
+      if (state.elapsed >= duration) return next(state, script);
+      return { ...state, elapsed: Math.min(state.elapsed + event.dt, duration) };
     }
   }
 }

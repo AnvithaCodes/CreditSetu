@@ -1,6 +1,6 @@
 import { test as base, expect, type Page, type Request, type Route } from "@playwright/test";
 import { DOC } from "./fixture-api";
-import { lookup } from "../../src/demo/offline";
+import { lookup } from "../../src/demo/offlineFixtures";
 
 /**
  * The Playwright `test` every stubbed spec uses. The app's session is an httpOnly cookie

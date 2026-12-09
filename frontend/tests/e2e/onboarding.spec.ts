@@ -1,4 +1,4 @@
-import AxeBuilder from "@axe-core/playwright";
+import AxeBuilder from "./axe";
 import { expect, test, type Page } from "./base";
 import { motionSettled } from "./motion-helpers";
 
@@ -44,8 +44,9 @@ test("login is a 55/45 split with the brand promise, trust badges and the applic
     await expect(page.getByText(badge, { exact: true })).toBeVisible();
   }
 
-  // Applicants sign in with a mobile number and a password; no free-text name, no role choice.
-  await expect(page.getByLabel("Mobile number")).toHaveAttribute("type", "tel");
+  // Applicants sign in with an email address and a password; no free-text name, no role choice.
+  await expect(page.getByLabel("Email address")).toHaveAttribute("autocomplete", "username");
+  await expect(page.getByRole("link", { name: "Forgot password?" })).toHaveAttribute("href", "/forgot-password");
   await expect(page.getByLabel("Password")).toHaveAttribute("type", "password");
   await expect(page.getByLabel(/display name/i)).toHaveCount(0);
   await expect(page.getByRole("radio")).toHaveCount(0);

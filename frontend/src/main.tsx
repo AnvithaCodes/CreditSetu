@@ -1,4 +1,4 @@
-import { StrictMode } from "react";
+import { startTransition, StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 
 // Self-hosted fonts — no CDN.
@@ -25,16 +25,28 @@ import "./motion/motion.css";
 import "./i18n";
 
 import { App } from "./App";
+import { warmRoute } from "./routes";
+import { primeSession } from "./auth";
 import { FpsOverlay, MotionProvider } from "./motion";
 
 const root = document.getElementById("root");
 if (!root) throw new Error("Root element not found");
 
-createRoot(root).render(
-  <StrictMode>
-    <MotionProvider>
-      <App />
-      <FpsOverlay />
-    </MotionProvider>
-  </StrictMode>,
-);
+// Start the session check and the current route's chunks now, in parallel, instead of one
+// after the other once React has rendered.
+primeSession();
+warmRoute(window.location.pathname);
+
+// The first render is a transition: React builds the tree in ~5 ms slices (yielding to the
+// browser) instead of one long task. The prerendered landing stays on screen until it commits.
+const reactRoot = createRoot(root);
+startTransition(() => {
+  reactRoot.render(
+    <StrictMode>
+      <MotionProvider>
+        <App />
+        <FpsOverlay />
+      </MotionProvider>
+    </StrictMode>,
+  );
+});

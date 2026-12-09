@@ -33,9 +33,10 @@ Slice 9 (live stream + simulator):
 from datetime import datetime, timezone
 
 from sqlalchemy import (
-    Boolean, CheckConstraint, Column, DateTime, Float, ForeignKey, Integer, JSON, String, Text, event,
+    Boolean, CheckConstraint, Column, DateTime, Float, ForeignKey, Index, Integer, JSON, String, Text,
+    UniqueConstraint, event, func,
 )
-from sqlalchemy.orm import DeclarativeBase, relationship
+from sqlalchemy.orm import DeclarativeBase, relationship, validates
 
 from src.ids import new_ulid
 
@@ -108,12 +109,20 @@ class Organization(Base):
 
 
 class User(Base):
-    """An account. Applicants sign in with mobile + password and register themselves; officers
-    and researchers sign in with an employee id + password and are created ONLY by
-    scripts/create_staff.py (directly or through a one-time invite code)."""
+    """An account. Applicants register themselves with an email address (proved by a one-time
+    code) and sign in with email + password; accounts made before email sign-up keep signing in
+    with their verified mobile number (`phone`). Officers and researchers sign in with an
+    employee id + password and are created ONLY by scripts/create_staff.py (directly or through
+    a one-time invite code).
+
+    `email` is stored lower-cased (the validator below) and unique case-insensitively
+    (ux_users_email_lower, also created on existing databases by src/db/accounts.py).
+    `contact_mobile` is an optional, UNVERIFIED number given at sign-up: it is never an
+    identifier, so it is not unique and does not sign anyone in."""
     __tablename__ = "users"
     __table_args__ = (
         CheckConstraint("role IN ('applicant', 'officer', 'researcher')", name="ck_user_role"),
+        Index("ux_users_email_lower", func.lower(Column("email", String(254))), unique=True),
     )
 
     id              = Column(Integer, primary_key=True, autoincrement=True)
@@ -121,7 +130,8 @@ class User(Base):
     role            = Column(String(16), nullable=False)
     display_name    = Column(String(128), nullable=False)
     email           = Column(String(254), unique=True, nullable=True)
-    phone           = Column(String(16), unique=True, nullable=True)     # E.164, applicants
+    phone           = Column(String(16), unique=True, nullable=True)     # E.164, verified (legacy sign-in)
+    contact_mobile  = Column(String(16), nullable=True)                  # E.164, optional, unverified
     employee_id     = Column(String(32), unique=True, nullable=True)     # staff
     password_hash   = Column(String(255), nullable=False)               # argon2id
     org_id          = Column(String(26), ForeignKey("organizations.id"), nullable=True)
@@ -131,6 +141,33 @@ class User(Base):
     last_login      = Column(DateTime(timezone=True), nullable=True)
     failed_logins   = Column(Integer, nullable=False, default=0)
     locked_until    = Column(DateTime(timezone=True), nullable=True)
+
+    @validates("email")
+    def _lower_email(self, _key, value):
+        return value.strip().lower() if isinstance(value, str) and value.strip() else None
+
+
+class OtpCode(Base):
+    """The live one-time code for one (purpose, email). The email is never stored: the row is
+    keyed by a keyed hash of it (src/otp/store.subject), and the code by an HMAC under
+    SECRET_KEY, so a database leak gives neither addresses nor guessable codes. One row per
+    (purpose, subject): issuing a new code replaces the old one, and the row keeps the
+    per-address send counter (resend cooldown, hourly cap) across restarts and workers."""
+    __tablename__ = "otp_codes"
+    __table_args__ = (
+        UniqueConstraint("purpose", "subject_hash", name="uq_otp_subject"),
+        CheckConstraint("purpose IN ('register', 'reset')", name="ck_otp_purpose"),
+    )
+
+    id              = Column(Integer, primary_key=True, autoincrement=True)
+    purpose         = Column(String(16), nullable=False)
+    subject_hash    = Column(String(64), nullable=False)
+    code_hash       = Column(String(64), nullable=True)                 # NULL once used
+    issued_at       = Column(DateTime(timezone=True), nullable=False)
+    expires_at      = Column(DateTime(timezone=True), nullable=False)
+    attempts        = Column(Integer, nullable=False, default=0)
+    window_start    = Column(DateTime(timezone=True), nullable=False)
+    sends_in_window = Column(Integer, nullable=False, default=0)
 
 
 class RefreshToken(Base):

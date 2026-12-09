@@ -1,13 +1,12 @@
-import { PageTranslation } from "./lib/PageTranslation";
+import { useTranslation } from "react-i18next";
 import { lazy, Suspense, useEffect, useState, type ReactNode } from "react";
 import { BrowserRouter, Navigate, Route, Routes, useLocation } from "react-router-dom";
-import { Greeting, takeGreeting } from "./brand/Greeting";
+import { takeGreeting } from "./brand/greetingState";
 import { launchEffectsAllowed, shouldShowSplash, Splash } from "./brand/Splash";
 import { AuthProvider, useAuth, type Role } from "./auth";
 import { DemoStage, DemoTourProvider } from "./demo/DemoTour";
 import { ApiErrorToast, NotFoundPage, OfflineBanner, RetryScope } from "./components/chrome/Resilience";
 import { ThemeProvider } from "./theme";
-import { LoginPage } from "./pages/LoginPage";
 import { LandingPage } from "./pages/LandingPage";
 import { ROLE_NAV, roleHome } from "./navigation";
 import { PlatformAccess } from "./platform/Access";
@@ -15,6 +14,7 @@ import { platformRoutes } from "./platform/navigation";
 import { NAV_REDIRECTS } from "./navModel";
 import {
   AppShell,
+  LoginPage,
   ApplicantHome,
   ApplicantWelcome,
   ConsentPage,
@@ -32,6 +32,7 @@ import {
   PassportPage,
   QueuePage,
   RegisterPage,
+  ForgotPasswordPage,
   ResultPage,
   RolePage,
   ScreenFallback,
@@ -43,6 +44,20 @@ import {
   ClaimsPage,
 } from "./routes";
 
+// Whole-page machine translation runs only for a non-English language: its own chunk.
+const PageTranslation = lazy(() => import("./lib/PageTranslation").then((mod) => ({ default: mod.PageTranslation })));
+function PageTranslationHost() {
+  const { i18n } = useTranslation();
+  if (!i18n.language || i18n.language === "en") return null;
+  return (
+    <Suspense fallback={null}>
+      <PageTranslation />
+    </Suspense>
+  );
+}
+
+// The greeting (and the speech it brings) loads only when one is shown, after sign-in.
+const Greeting = lazy(() => import("./brand/Greeting").then((mod) => ({ default: mod.Greeting })));
 const EnterpriseWorkspace = lazy(() => import("./platform/Workspace"));
 const SharedPassport = lazy(() => import("./platform/SharedPassportPage"));
 
@@ -68,7 +83,9 @@ function LaunchLayer() {
     <>
       {splash ? <Splash onDone={() => setSplash(false)} /> : null}
       {greet && session && !splash ? (
-        <Greeting name={session.name} role={session.role} onDone={() => setGreet(false)} />
+        <Suspense fallback={null}>
+          <Greeting name={session.name} role={session.role} onDone={() => setGreet(false)} />
+        </Suspense>
       ) : null}
     </>
   );
@@ -96,7 +113,7 @@ export function App() {
       <RoleTheme>
         <BrowserRouter>
           <DemoTourProvider>
-          <PageTranslation />
+          <PageTranslationHost />
           <OfflineBanner />
           <ApiErrorToast />
           <LaunchLayer />
@@ -107,6 +124,7 @@ export function App() {
             <Route path="/" element={<LandingPage />} />
             <Route path="/login" element={<LoginPage />} />
             <Route path="/register" element={<RegisterPage />} />
+            <Route path="/forgot-password" element={<ForgotPasswordPage />} />
             <Route path="/staff" element={<StaffPage />} />
             <Route path="/demo" element={<DemoStage />} />
             <Route path="/welcome" element={<AuthReady><Page><ApplicantWelcome /></Page></AuthReady>} />

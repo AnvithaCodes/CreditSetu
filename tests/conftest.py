@@ -14,6 +14,31 @@ from src.model import ModelBundle, make_version, utc_now_iso
 from src.pipeline import generate, fit_and_score
 
 
+class Outbox:
+    """An OTP provider that keeps messages in memory (src/otp/providers.OtpProvider). Every
+    `client` fixture installs one, so sign-up tests read the code a person would get by email.
+    tests/test_onboarding.py drives the real SMTP provider against a local SMTP server instead."""
+
+    name = "email"
+    channel = "email"
+
+    def __init__(self):
+        self.sent = []
+
+    def status(self):
+        from src.otp.providers import Status
+        return Status(True)
+
+    def send(self, delivery):
+        self.sent.append(delivery)
+
+    def code_for(self, email, kind="register"):
+        for delivery in reversed(self.sent):
+            if delivery.to == email.strip().lower() and delivery.kind == kind and delivery.code:
+                return delivery.code
+        raise AssertionError(f"no {kind} code was sent to {email}")
+
+
 @pytest.fixture(scope="session")
 def fitted():
     """A small but real pipeline fit (same code path as the served model, no tuning)."""
@@ -71,8 +96,14 @@ def client(bundle, tmp_path, monkeypatch):
     monkeypatch.setattr(config, "ARGON2_PARALLELISM", 1)
     security.login_limiter.clear()
     security.login_backoff.clear()
+    from src.otp import providers as otp_providers
+    from src.otp import store as otp_store
+    otp_store.ip_limiter.clear()
+    outbox = Outbox()
+    otp_providers.use(outbox)
     with TestClient(app) as c:
         c.session_factory = TestSession
+        c.outbox = outbox
         c.users = _make_users(TestSession)
 
         def login_as(key):
@@ -114,6 +145,7 @@ def client(bundle, tmp_path, monkeypatch):
         login_as("officer")
         yield c
     app.dependency_overrides.clear()
+    otp_providers.use(None)
 
 
 def _make_users(TestSession):

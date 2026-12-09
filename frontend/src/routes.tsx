@@ -2,14 +2,17 @@ import { lazy, Suspense, type ComponentType, type ReactNode } from "react";
 import { RouteBoundary } from "./components/chrome/Resilience";
 
 /**
- * Route code-splitting. The public landing and /login are in the entry chunk (they are the
- * first paint, LCP). Signed-in pages load on demand. Warm the result route on navigation
+ * Route code-splitting. Only the public landing is in the entry chunk (it is the first paint,
+ * LCP, and prerendered). Sign-in and signed-in pages load on demand; the landing warms /login
+ * when the page is idle. Warm the result route on navigation
  * intent, so the shared gauge can transition without loading unrelated workspaces.
  */
 const LOADERS = {
   AppShell: () => import("./components/chrome/AppShell"),
+  LoginPage: () => import("./pages/LoginPage"),
   ApplicantWelcome: () => import("./pages/ApplicantWelcome"),
   RegisterPage: () => import("./pages/RegisterPage"),
+  ForgotPasswordPage: () => import("./pages/ForgotPasswordPage"),
   StaffPage: () => import("./pages/StaffPage"),
   ApplicantHome: () => import("./pages/ApplicantHome"),
   ResultPage: () => import("./pages/ResultPage"),
@@ -67,8 +70,10 @@ function named<N extends Name>(name: N) {
 }
 
 export const AppShell = named("AppShell");
+export const LoginPage = named("LoginPage");
 export const ApplicantWelcome = named("ApplicantWelcome");
 export const RegisterPage = named("RegisterPage");
+export const ForgotPasswordPage = named("ForgotPasswordPage");
 export const StaffPage = named("StaffPage");
 export const ApplicantHome = named("ApplicantHome");
 export const ResultPage = named("ResultPage");
@@ -91,6 +96,34 @@ export const FairnessLabPage = named("FairnessLabPage");
 export const ClaimsPage = named("ClaimsPage");
 export const DesignPage = named("DesignPage");
 export const MotionPage = named("MotionPage");
+
+/** Chunks a direct visit to each path needs (the shell, then the page inside it). */
+const BOOT: Record<string, Name[]> = {
+  "/login": ["LoginPage"],
+  "/register": ["RegisterPage"],
+  "/forgot-password": ["ForgotPasswordPage"],
+  "/staff": ["StaffPage"],
+  "/home": ["AppShell", "ApplicantHome"],
+  "/result": ["AppShell", "ResultPage"],
+  "/improve": ["AppShell", "ImprovePage"],
+  "/passport": ["AppShell", "PassportPage"],
+  "/officer/queue": ["AppShell", "QueuePage"],
+  "/officer/overview": ["AppShell", "OverviewPage"],
+};
+
+/**
+ * Start fetching the current path's chunks at boot, in parallel with /auth/me. Otherwise a
+ * direct visit to /home waited for the session, then the shell chunk, then the page chunk:
+ * three round trips before the greeting (the mobile LCP) could paint.
+ */
+export function warmRoute(pathname: string): void {
+  for (const name of BOOT[pathname.replace(/\/+$/, "") || "/"] ?? []) void preloads[name]?.().catch(() => undefined);
+}
+
+/** Warm the sign-in page (and its hero card) once the landing is idle. */
+export function prefetchLogin(): void {
+  void preloads.LoginPage?.().catch(() => undefined);
+}
 
 export function prefetchResult(): void {
   void preloads.ResultPage?.().catch(() => undefined);

@@ -1,9 +1,11 @@
-import AxeBuilder from "@axe-core/playwright";
+import AxeBuilder from "./axe";
 import { existsSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { expect, test, type Page, type Route } from "./base";
-import { lookup, type FixtureDoc } from "../../src/demo/offline";
+import type { FixtureDoc } from "../../src/demo/offline";
+import { lookup } from "../../src/demo/offlineFixtures";
 import { DEMO_SCRIPT } from "../../src/demo/script";
+import { nextFrames } from "./motion-helpers";
 
 /**
  * Slice 20: the 90-second demo. API calls are answered from the fixtures recorded from the
@@ -59,7 +61,12 @@ async function boot(page: Page, opts: { speed?: number; offline?: boolean; sessi
 const tour = (page: Page) => page.locator(".cs-demotour");
 
 test("the landing starts the demo: spotlight, captions, notes (N), pause, skip, restart, exit", async ({ page }) => {
-  await boot(page);
+  // Tour time runs at 1/20: the landing's spotlight moves on at 4 s of tour time, 80 s here,
+  // past this test's budget, so the spotlight check cannot race it. (At full speed a slow
+  // start left the poll looking at the hero while the hole had moved to the showcase.)
+  // The page clock is under test control for the "pause holds" check.
+  await page.clock.install();
+  await boot(page, { speed: 0.05 });
   await page.goto("/");
   await page.getByRole("button", { name: "Run the 90-second demo" }).first().click();
 
@@ -82,12 +89,20 @@ test("the landing starts the demo: spotlight, captions, notes (N), pause, skip, 
   // N shows the speaker notes; Space pauses the clock.
   await page.keyboard.press("n");
   await expect(page.getByRole("complementary", { name: "Speaker notes" })).toContainText("Thin-file borrowers");
+  const fill = page.locator(".cs-demotour__fill").first();
+  const progress = () => fill.evaluate((el) => (el as HTMLElement).style.transform);
   await page.keyboard.press(" ");
   await expect(tour(page)).toHaveAttribute("data-paused", "true");
-  await page.waitForTimeout(1200);
+  const held = await progress();
+  await page.clock.runFor(2_000);
+  await nextFrames(page);
+  expect(await progress()).toBe(held);
   await expect(tour(page)).toHaveAttribute("data-step", "landing");
   await page.keyboard.press(" ");
   await expect(tour(page)).toHaveAttribute("data-paused", "false");
+  // ...and the same page time moves it once resumed.
+  await page.clock.runFor(2_000);
+  await expect.poll(progress).not.toBe(held);
 
   // → skips to Asha's result, signed in as the applicant.
   await page.keyboard.press("ArrowRight");
@@ -148,6 +163,9 @@ test("with the API down, the demo runs on bundled fixtures and says so", async (
   await expect(page.locator('.cs-landing__counter[data-state="ready"]').first()).toBeVisible({ timeout: 10_000 });
 
   await page.getByRole("button", { name: "Run the 90-second demo" }).first().click();
+  // The tour is its own chunk: its keys work once it is running (a key pressed before that
+  // went nowhere, 1 run in 5).
+  await expect(tour(page)).toHaveAttribute("data-ready", "true");
   await page.keyboard.press("ArrowRight");
   await expect(page).toHaveURL(/\/result$/);
   await expect(page.locator("[data-theater]")).toBeVisible({ timeout: 10_000 });

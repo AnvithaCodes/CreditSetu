@@ -3,8 +3,10 @@ import { Volume2 } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { Button } from "../ui";
 import { LANGUAGES, languageTag, type LangCode } from "../../i18n";
-import { getTTS } from "../../lib/tts";
 import { splitSentences } from "../../lib/speech";
+
+/** The speech engine loads on the first Listen, not with the page (it is not needed to paint). */
+const loadTTS = () => import("../../lib/tts").then((mod) => mod.getTTS());
 
 export interface CardListenProps {
   /** Unique id for the read-along region. */
@@ -45,14 +47,14 @@ export function CardListen({ id, text, className }: CardListenProps) {
       mounted.current = false;
       playback.current++;
       if (ownsSpeech.current) {
-        getTTS().cancel();
+        void loadTTS().then((tts) => tts.cancel());
         ownsSpeech.current = false;
       }
     };
   }, [lang]);
 
   async function toggle() {
-    const tts = getTTS();
+    const tts = await loadTTS();
     if (speaking) {
       playback.current++;
       ownsSpeech.current = false;

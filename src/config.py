@@ -101,10 +101,50 @@ LOGIN_MAX_FAILURES = int(os.getenv("LOGIN_MAX_FAILURES", "5"))
 LOGIN_LOCK_S = int(os.getenv("LOGIN_LOCK_S", str(15 * 60)))
 LOGIN_BACKOFF_BASE_S = float(os.getenv("LOGIN_BACKOFF_BASE_S", "2"))
 LOGIN_RATE_PER_MIN = int(os.getenv("LOGIN_RATE_PER_MIN", "10"))
-# Registration OTP is a mock for the demo: the code is returned by POST /api/auth/otp instead of
-# being sent by SMS. Off in production unless OTP_MOCK=1 is set explicitly.
-OTP_MOCK: bool = os.getenv("OTP_MOCK", "0" if APP_ENV == "production" else "1").strip() == "1"
-OTP_TTL_S = int(os.getenv("OTP_TTL_S", "300"))
+def app_env() -> str:
+    """APP_ENV read at call time (tests and the OTP provider check flip it)."""
+    return os.getenv("APP_ENV", "development").strip().lower()
+
+
+# --- One-time codes for sign-up and password reset (src/otp/) ---
+# OTP_PROVIDER picks how codes travel: "email" (SMTP, below), "console" (printed to the server
+# log; only when DEMO_MODE=1 and APP_ENV is not production), or the documented, not yet
+# implemented "msg91" / "firebase" SMS stubs. Unset: "console" on a non-production demo,
+# otherwise "email". A provider that is not configured makes sign-up answer 503 ("Sign-up is
+# unavailable on this server") and logs a warning at start-up; it never fails silently.
+def otp_provider_name() -> str:
+    default = "console" if demo_mode() and app_env() != "production" else "email"
+    return os.getenv("OTP_PROVIDER", default).strip().lower() or default
+
+
+OTP_TTL_S = int(os.getenv("OTP_TTL_S", "300"))                       # a code lives 5 minutes
+OTP_MAX_ATTEMPTS = int(os.getenv("OTP_MAX_ATTEMPTS", "5"))           # wrong tries before it is dead
+OTP_RESEND_COOLDOWN_S = int(os.getenv("OTP_RESEND_COOLDOWN_S", "60"))
+OTP_MAX_PER_EMAIL_PER_HOUR = int(os.getenv("OTP_MAX_PER_EMAIL_PER_HOUR", "5"))
+OTP_MAX_PER_IP_PER_HOUR = int(os.getenv("OTP_MAX_PER_IP_PER_HOUR", "20"))
+
+
+# SMTP for OTP_PROVIDER=email. Port 465 uses implicit TLS (SMTP_SSL); any other port uses
+# STARTTLS (587 is the norm). SMTP_TLS=off sends in clear text and is refused in production;
+# it exists for a local test server (tests/test_onboarding.py, MailHog). 10-second timeout.
+def smtp_settings() -> dict:
+    port = int(os.getenv("SMTP_PORT", "587") or "587")
+    tls = os.getenv("SMTP_TLS", "").strip().lower() or ("ssl" if port == 465 else "starttls")
+    return {"host": os.getenv("SMTP_HOST", "").strip(), "port": port,
+            "user": os.getenv("SMTP_USER", "").strip(), "password": os.getenv("SMTP_PASSWORD", ""),
+            "sender": os.getenv("SMTP_FROM", "").strip(), "tls": tls, "timeout": 10.0}
+
+
+# Passwords: minimum length, and a breached-password check. "local" checks a bundled list of
+# the most common leaked passwords; "hibp" also asks the Pwned Passwords range API
+# (k-anonymity: only the first 5 hex characters of the password's SHA-1 leave the server) and
+# falls back to the local list if it cannot be reached. Default: hibp in production.
+PASSWORD_MIN_LENGTH = int(os.getenv("PASSWORD_MIN_LENGTH", "8"))
+
+
+def breached_password_check() -> str:
+    mode = os.getenv("BREACHED_PASSWORD_CHECK", "hibp" if app_env() == "production" else "local").strip().lower()
+    return mode if mode in {"hibp", "local"} else "local"
 # "Try demo": POST /api/auth/demo-login signs in the seeded demo users (Asha, Rohan, Meera) for
 # judges. On by default outside production and in DEMO_MODE.
 def demo_login_enabled() -> bool:

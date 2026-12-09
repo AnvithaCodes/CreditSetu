@@ -20,5 +20,5 @@
 - [ ] Permissions: new endpoints declare who may call them; new admin-explorer tables have an explicit researcher policy (default deny)
 - [ ] New runtime imports are in `requirements.txt` / `dependencies` (build and test tools in dev)
 - [ ] Docs (`README.md`, `docs/DEPLOY.md`, `.env.example`) updated for new settings or behaviour
-- [ ] `TESTS.md` regenerated with `python scripts/gen_tests_md.py` when test counts changed
+- [ ] Tests added or removed: `TESTS.md` and the README test line regenerated with `python scripts/gen_tests_md.py --only <suites>` (CI fails if they are stale; its `tests-md` artifact has the fixed files)
 - [ ] Screenshots attached for visible UI changes (light and dark, 1440 and 390)

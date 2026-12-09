@@ -65,6 +65,8 @@ def _warm_regulatory_index() -> None:
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     security.check_production_config()      # fail fast: production needs a strong SECRET_KEY
+    from src.otp.providers import log_startup_status
+    log_startup_status()                    # loud warning when sign-up codes cannot be sent
     init_db()
     core.init_platform_db()
     core.ensure_first_admin()

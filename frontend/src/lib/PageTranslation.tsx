@@ -1,44 +1,14 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { languageTag } from "../i18n";
-import { call } from "../platform/client";
-
-type Options = { sourceLanguage: string; targetLanguage: string };
-type Translator = { translate(text: string): Promise<string>; destroy(): void };
-type TranslatorAPI = {
-  availability(options: Options): Promise<string>;
-  create(options: Options): Promise<Translator>;
-};
+import { call } from "../platform/api";
+import { browserTranslator } from "./browserTranslator";
 
 const attributes = ["aria-label", "placeholder", "title", "alt"] as const;
 const skip = "script,style,code,pre,kbd,samp,.cs-passport__code,.cs-lang,.cs-brand,[translate=no],[contenteditable=true],[data-page-translation-status]";
 type Attribute = (typeof attributes)[number] | "";
 type Binding = { node: Node; attribute: Attribute; original: string; written?: string };
 type Translate = (texts: string[]) => Promise<string[]>;
-
-const native = new Map<string, Promise<Translator>>();
-function browserTranslator(language: string) {
-  if (language === "hing") return undefined;
-  const api = (window as Window & { Translator?: TranslatorAPI }).Translator;
-  if (!api) return undefined;
-  const options = { sourceLanguage: "en", targetLanguage: language };
-  let pending = native.get(language);
-  if (!pending) {
-    pending = api.availability(options).then(status => {
-      if (status === "unavailable") throw new Error("No browser translation pack");
-      return api.create(options);
-    });
-    native.set(language, pending);
-    const request = pending;
-    void request.catch(() => { if (native.get(language) === request) native.delete(language); });
-  }
-  return pending;
-}
-
-/** Starts download while the choosing gesture still grants browser activation. */
-export function preparePageTranslation(language: string) {
-  if (language !== "en") void browserTranslator(language)?.catch(() => {});
-}
 
 async function translator(language: string): Promise<Translate> {
   const pending = browserTranslator(language);
@@ -76,17 +46,23 @@ const statusText: Record<string, string[]> = {
   hing:["Page translate ho raha hai…","Yeh automatic translation hai. Zaroori details English mein check karein.","Is device par full translation available nahi hai. Saved translations lagi hui hain."],
 };
 
+/** Translations made this session, per language (kept across mounts of the component). */
+const sessionCache = new Map<string, Map<string, string>>();
+
+/*
+ * Loaded by App only while the language is not English (its own chunk). The browser
+ * translator it prefers is set up eagerly in ./browserTranslator, inside the language pick.
+ */
 export function PageTranslation() {
   const { i18n } = useTranslation();
   const language = i18n.language;
   const [status,setStatus] = useState<"waiting"|"ready"|"unavailable">();
-  const sessionCache = useRef(new Map<string,Map<string,string>>());
 
   useEffect(() => {
     setStatus(undefined);
     if (!language || language === "en") return;
-    const cache = sessionCache.current.get(language) ?? new Map<string,string>();
-    sessionCache.current.set(language,cache);
+    const cache = sessionCache.get(language) ?? new Map<string,string>();
+    sessionCache.set(language,cache);
     const localized = new Set<string>();
     function collect(value:unknown) {
       if (typeof value === "string") localized.add(value.trim());

@@ -1,7 +1,18 @@
 """
-Accounts and sessions (slice 23): register (applicants only), sign in, refresh, sign out, me.
+Accounts and sessions (slice 23): register (applicants only), sign in, refresh, sign out, me,
+and "Forgot password".
 
-Applicants register themselves (name, mobile, password, a one-time code). Officers and
+Applicants register themselves with an EMAIL address: POST /otp sends a one-time code (src/otp),
+then POST /register takes the email, the code, a name and a password (a mobile number is
+optional, unverified, and validated only when given). Sign-in is email + password; accounts
+made before email sign-up still sign in with their verified mobile. POST /password/reset sets a
+new password with a code from the same /otp endpoint (purpose "reset").
+
+Nothing here reveals whether an address is registered: /otp answers the same for every
+well-formed address (a registered one gets an "you already have an account" email instead of a
+code; an unknown one asking for a reset gets nothing), the work is the same, and delivery happens
+after the response. A code is never in an answer or a log (the demo-only console provider is the
+one exception, and it only writes to the server log). Officers and
 researchers are created ONLY by scripts/create_staff.py, directly or through a one-time
 invite code redeemed at POST /api/auth/staff/redeem; there is no self-service staff sign-up.
 
@@ -11,19 +22,22 @@ registration, sign-in, failed sign-in, lock, sign-out and refresh-token reuse is
 the hash-chained ledger (auth_events).
 """
 
+import logging
 from datetime import datetime, timedelta, timezone
 from typing import Literal, Optional
 
-from fastapi import APIRouter, Depends, HTTPException, Request, Response
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request, Response
 from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy.orm import Session
 
-from src import config, security
+from src import config, passwords, security
 from src.api.deps import UNAUTHENTICATED, current_user
 from src.db.models import Applicant, AuthEvent, Organization, RefreshToken, StaffInvite, User
 from src.db.session import get_db
 from src.ids import new_ulid
 from src.ledger import ledger_lock
+from src.otp import providers as otp_providers
+from src.otp import store as otp_store
 
 router = APIRouter(prefix="/auth", tags=["auth"])
 
@@ -38,27 +52,44 @@ DEMO_ACCOUNTS = {
 # --- schemas -------------------------------------------------------------------------------
 class OtpIn(BaseModel):
     model_config = ConfigDict(extra="forbid")
-    mobile: str = Field(..., max_length=20)
+    email: str = Field(..., max_length=254)
+    purpose: Literal["register", "reset"] = "register"
+    language: Optional[str] = Field(None, max_length=8, description="Language of the email (app locale code)")
 
 
 class OtpOut(BaseModel):
-    sent: bool
-    expires_in: int
-    demo_code: Optional[str] = Field(None, description="OTP_MOCK only: the code an SMS would carry")
+    sent: Literal[True] = Field(True, description="Always true for a well-formed address, registered or not")
+    expires_in: int = Field(..., description="Seconds a code lives")
+    resend_after: int = Field(..., description="Seconds before another code may be requested")
+
+
+class OtpStatusOut(BaseModel):
+    available: bool = Field(..., description="False: sign-up and password reset are unavailable on this server")
+    channel: Literal["email", "sms", "console"]
+    read_only: bool = Field(..., description="The public demo is read-only: no sign-ups even when codes work")
 
 
 class RegisterIn(BaseModel):
     model_config = ConfigDict(extra="forbid")
-    name: str = Field(..., min_length=2, max_length=128)
-    mobile: str = Field(..., max_length=20)
-    password: str = Field(..., max_length=128)
+    email: str = Field(..., max_length=254)
     otp: str = Field(..., min_length=6, max_length=6)
+    name: str = Field(..., min_length=2, max_length=128)
+    password: str = Field(..., max_length=128)
+    mobile: Optional[str] = Field(None, max_length=20, description="Optional and unverified")
     language: Optional[str] = Field(None, max_length=8)
+
+
+class ResetIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    email: str = Field(..., max_length=254)
+    otp: str = Field(..., min_length=6, max_length=6)
+    password: str = Field(..., max_length=128)
 
 
 class LoginIn(BaseModel):
     model_config = ConfigDict(extra="forbid")
-    mobile: Optional[str] = Field(None, max_length=20, description="Applicants")
+    email: Optional[str] = Field(None, max_length=254, description="Applicants")
+    mobile: Optional[str] = Field(None, max_length=20, description="Applicants registered before email sign-up")
     employee_id: Optional[str] = Field(None, max_length=32, description="Officers and researchers")
     password: str = Field(..., max_length=128)
 
@@ -88,6 +119,7 @@ class UserOut(BaseModel):
     org_id: Optional[str] = None
     language: Optional[str] = None
     mobile: Optional[str] = Field(None, description="Applicants: masked, last four digits only")
+    email: Optional[str] = Field(None, description="Applicants: masked (first letter and domain)")
     employee_id: Optional[str] = None
     application_id: Optional[str] = Field(None, description="Applicants: their newest application, if any")
     demo: Optional[Literal["asha", "rohan", "meera"]] = Field(
@@ -146,7 +178,8 @@ def user_out(db: Session, user: User) -> dict:
                .order_by(Applicant.id.desc()).first())
     return {"id": user.public_id, "role": user.role, "display_name": user.display_name, "org_id": user.org_id,
             "language": user.language,
-            "mobile": f"••••••{user.phone[-4:]}" if user.phone else None,
+            "mobile": f"••••••{(user.phone or user.contact_mobile)[-4:]}" if (user.phone or user.contact_mobile) else None,
+            "email": otp_providers.mask_email(user.email) if user.email and user.role == "applicant" else None,
             "employee_id": user.employee_id, "application_id": app[0] if app else None,
             "demo": demo_persona(user)}
 
@@ -174,66 +207,167 @@ def _limit_logins(request: Request, scope: str) -> None:
 
 
 # --- endpoints -----------------------------------------------------------------------------
+UNAVAILABLE = {"register": "Sign-up is unavailable on this server",
+               "reset": "Password reset is unavailable on this server"}
+WRONG_CODE = "That code is wrong or has expired; ask for a new one"
+DEAD_CODE = "Too many wrong codes; ask for a new one"
+log = logging.getLogger(__name__)
+
+
+def _deliver(provider, delivery: otp_providers.Delivery) -> None:
+    """Runs after the response (BackgroundTasks), so every request takes the same time whatever
+    was sent. A failure is logged for operators without the code and with a masked address."""
+    try:
+        provider.send(delivery)
+    except Exception as exc:                                   # noqa: BLE001 - logged, never raised
+        log.warning("one-time code email to %s failed (%s): %s", otp_providers.mask_email(delivery.to),
+                    delivery.kind, type(exc).__name__)
+
+
+def _email_or_422(raw: str) -> str:
+    email = security.normalise_email(raw)
+    if email is None:
+        raise HTTPException(422, "Enter a valid email address")
+    return email
+
+
+def _account_for(db: Session, email: str) -> User | None:
+    return db.query(User).filter(User.email == email).first()
+
+
+def _code_problem(check: otp_store.Check) -> str:
+    return DEAD_CODE if check.reason == "locked" else WRONG_CODE
+
+
+@router.get("/otp/status", response_model=OtpStatusOut,
+            summary="Can this server send sign-up and reset codes?",
+            description="The sign-up and forgot-password pages ask first, so an unconfigured server shows "
+                        "\"Sign-up is unavailable on this server\" instead of failing on submit.")
+def otp_status():
+    provider = otp_providers.active()
+    return {"available": provider.status().available, "channel": provider.channel, "read_only": config.read_only()}
+
+
 @router.post("/otp", response_model=OtpOut,
-             summary="Send a one-time code to a mobile number (mocked in the demo)",
-             description="With OTP_MOCK (the default outside production) the code is returned as "
-                         "`demo_code` instead of being sent by SMS; without it there is no SMS "
-                         "provider configured and this answers 503. Rate-limited per client.",
-             responses={422: {"description": "Not an Indian mobile number"}, 429: {"description": "Too many requests"},
-                        503: {"description": "No SMS provider (OTP_MOCK off)"}})
-def request_otp(req: OtpIn, request: Request):
+             summary="Email a one-time code (sign-up or password reset)",
+             description="Answers the same for every well-formed address: whether it is registered is never "
+                         f"revealed. Codes are 6 digits, live {config.OTP_TTL_S // 60} minutes, allow "
+                         f"{config.OTP_MAX_ATTEMPTS} wrong tries, and can be re-sent after "
+                         f"{config.OTP_RESEND_COOLDOWN_S} s (at most {config.OTP_MAX_PER_EMAIL_PER_HOUR} an hour "
+                         "per address). The code is never in the answer.",
+             responses={422: {"description": "Not an email address"}, 429: {"description": "Too many requests (Retry-After)"},
+                        503: {"description": "No code provider configured on this server"}})
+def request_otp(req: OtpIn, request: Request, background: BackgroundTasks, db: Session = Depends(get_db)):
     _limit_logins(request, "otp")
-    mobile = security.normalise_mobile(req.mobile)
-    if mobile is None:
-        raise HTTPException(422, "Enter a 10-digit Indian mobile number")
-    if not config.OTP_MOCK:
-        raise HTTPException(503, "One-time codes are not available on this server")
-    code = security.otp_store.issue(mobile)
-    return {"sent": True, "expires_in": config.OTP_TTL_S, "demo_code": code}
+    provider = otp_providers.active()
+    if not provider.status().available:
+        raise HTTPException(503, UNAVAILABLE[req.purpose])
+    email = _email_or_422(req.email)
+    try:
+        otp_store.limit_client(_client(request))
+        code = otp_store.issue(db, req.purpose, email)       # for every address: identical throttles
+    except otp_store.Throttled as wait:
+        raise HTTPException(429, f"Wait {wait.retry_after} s before asking for another code",
+                            headers={"Retry-After": str(wait.retry_after)})
+    account = _account_for(db, email)
+    language = req.language or (account.language if account else None)
+    if req.purpose == "register":
+        delivery = (otp_providers.Delivery(email, "exists", language=language) if account is not None
+                    else otp_providers.Delivery(email, "register", code, language))
+    else:
+        delivery = (otp_providers.Delivery(email, "reset", code, language)
+                    if account is not None and account.role == "applicant" else None)
+    if delivery is not None:
+        background.add_task(_deliver, provider, delivery)
+    return {"sent": True, "expires_in": config.OTP_TTL_S, "resend_after": config.OTP_RESEND_COOLDOWN_S}
 
 
 @router.post("/register", response_model=UserOut, status_code=201,
              summary="Create an applicant account (and sign in)",
-             description="Applicants only: staff accounts are never self-service. Needs the "
-                         "one-time code from POST /api/auth/otp. Passwords: " + security.PASSWORD_RULE + ".",
-             responses={409: {"description": "That mobile number already has an account"},
-                        422: {"description": "Invalid mobile, password or code"}})
+             description="Applicants only: staff accounts are never self-service. Needs the email code from "
+                         "POST /api/auth/otp. Passwords: " + security.PASSWORD_RULE + ", not a known breached "
+                         "password. The mobile number is optional and unverified.",
+             responses={409: {"description": "That email already has an account"},
+                        422: {"description": "Invalid email, mobile, password or code"},
+                        503: {"description": "Sign-up is unavailable on this server"}})
 def register(req: RegisterIn, request: Request, response: Response, db: Session = Depends(get_db)):
     _limit_logins(request, "register")
-    mobile = security.normalise_mobile(req.mobile)
-    if mobile is None:
-        raise HTTPException(422, "Enter a 10-digit Indian mobile number")
-    problem = security.password_problem(req.password)
+    if not otp_providers.active().status().available:
+        raise HTTPException(503, UNAVAILABLE["register"])
+    email = _email_or_422(req.email)
+    mobile = None
+    if req.mobile and req.mobile.strip():
+        mobile = security.normalise_mobile(req.mobile)
+        if mobile is None:
+            raise HTTPException(422, "Enter a 10-digit Indian mobile number, or leave it empty")
+    problem = passwords.problem(req.password, email=email)        # before the code: a typo keeps it
     if problem:
         raise HTTPException(422, problem)
-    if not security.otp_store.check(mobile, req.otp):
-        raise HTTPException(422, "That code is wrong or has expired; ask for a new one")
-    if db.query(User.id).filter(User.phone == mobile).first():
-        raise HTTPException(409, "This mobile number already has an account; sign in instead")
-    user = User(role="applicant", display_name=req.name.strip(), phone=mobile,
+    check = otp_store.verify(db, "register", email, req.otp)
+    if not check.ok:
+        raise HTTPException(422, _code_problem(check))
+    if _account_for(db, email) is not None:      # only reachable with a real code (a race)
+        raise HTTPException(409, "This email already has an account; sign in instead")
+    user = User(role="applicant", display_name=req.name.strip(), email=email, contact_mobile=mobile,
                 password_hash=security.hash_password(req.password), org_id=default_org(db).id,
                 language=(req.language or None), last_login=_now())
     db.add(user)
     db.commit()
-    record(db, "register", user, "password")
+    record(db, "register", user, "email_otp")
+    start_session(db, user, response)
+    return user_out(db, user)
+
+
+@router.post("/password/reset", response_model=UserOut,
+             summary="Forgot password: set a new one with an email code (and sign in)",
+             description="Needs a code from POST /api/auth/otp with purpose \"reset\". Applicant accounts "
+                         "only (staff passwords are reset by an administrator). Ends every other session "
+                         "of the account.",
+             responses={422: {"description": "Wrong or expired code, or a weak password"},
+                        503: {"description": "Password reset is unavailable on this server"}})
+def reset_password(req: ResetIn, request: Request, response: Response, db: Session = Depends(get_db)):
+    _limit_logins(request, "reset")
+    if not otp_providers.active().status().available:
+        raise HTTPException(503, UNAVAILABLE["reset"])
+    email = _email_or_422(req.email)
+    problem = passwords.problem(req.password, email=email)
+    if problem:
+        raise HTTPException(422, problem)
+    check = otp_store.verify(db, "reset", email, req.otp)
+    user = _account_for(db, email)
+    if not check.ok or user is None or user.role != "applicant":
+        raise HTTPException(422, _code_problem(check))
+    user.password_hash = security.hash_password(req.password)
+    user.failed_logins = 0
+    user.locked_until = None
+    user.last_login = _now()
+    now = _now()
+    for token in db.query(RefreshToken).filter(RefreshToken.user_id == user.id, RefreshToken.revoked_at.is_(None)):
+        token.revoked_at = now                    # sign out everywhere else
+    db.commit()
+    security.login_backoff.clear_identifier(email)
+    record(db, "login", user, "reset", detail={"password_reset": True})
     start_session(db, user, response)
     return user_out(db, user)
 
 
 @router.post("/login", response_model=UserOut,
-             summary="Sign in (applicants: mobile + password; staff: employee id + password)",
+             summary="Sign in (applicants: email + password; staff: employee id + password)",
              description=f"Rate-limited per client ({config.LOGIN_RATE_PER_MIN}/minute). After "
                          f"{config.LOGIN_MAX_FAILURES} wrong passwords in a row the account locks for "
                          f"{config.LOGIN_LOCK_S // 60} minutes (423). A wrong identifier and a wrong "
                          "password give the same answer, in the same time.",
-             responses={401: {"description": "Wrong mobile / employee id or password"},
+             responses={401: {"description": "Wrong email / mobile / employee id or password"},
                         423: {"description": "Account locked after repeated failures"},
                         429: {"description": "Too many attempts from this client"}})
 def login(req: LoginIn, request: Request, response: Response, db: Session = Depends(get_db)):
     _limit_logins(request, "login")
-    if bool(req.mobile) == bool(req.employee_id):
-        raise HTTPException(422, "Sign in with a mobile number or an employee id")
-    if req.mobile:
+    if sum(bool(x) for x in (req.email, req.mobile, req.employee_id)) != 1:
+        raise HTTPException(422, "Sign in with an email address, a mobile number or an employee id")
+    if req.email:
+        identifier = security.normalise_email(req.email) or req.email.strip().lower()
+        user = db.query(User).filter(User.email == identifier, User.role == "applicant").first()
+    elif req.mobile:
         identifier = security.normalise_mobile(req.mobile) or req.mobile
         user = db.query(User).filter(User.phone == identifier, User.role == "applicant").first()
     else:
@@ -258,7 +392,8 @@ def login(req: LoginIn, request: Request, response: Response, db: Session = Depe
         record(db, "login_failed", None, "password", subject=identifier)
         if delay and user is not None:
             record(db, "locked", user, "password", detail={"scope": "client", "delay_s": round(delay, 1)})
-        raise HTTPException(401, "That mobile number or password is wrong" if req.mobile
+        raise HTTPException(401, "That email or password is wrong" if req.email
+                            else "That mobile number or password is wrong" if req.mobile
                             else "That employee ID or password is wrong")
 
     security.login_backoff.succeed(client, identifier)
@@ -376,7 +511,7 @@ def redeem_invite(req: RedeemIn, request: Request, response: Response, db: Sessi
     invite = db.query(StaffInvite).filter(StaffInvite.code_hash == security.sha256_hex(req.code.strip())).first()
     if invite is None or invite.used_at is not None or _aware(invite.expires_at) <= _now():
         raise HTTPException(404, "That invite code is not valid")
-    problem = security.password_problem(req.password)
+    problem = passwords.problem(req.password)
     if problem:
         raise HTTPException(422, problem)
     employee_id = security.normalise_employee_id(req.employee_id)

@@ -666,6 +666,8 @@ export interface AccountOut {
   language: string | null;
   /** Applicants: masked, last four digits only. */
   mobile: string | null;
+  /** Applicants: masked (first letter and domain). */
+  email?: string | null;
   employee_id: string | null;
   /** Applicants: their newest application, if any. */
   application_id: string | null;
@@ -674,11 +676,29 @@ export interface AccountOut {
 }
 
 export interface RegisterInput {
-  name: string;
-  mobile: string;
-  password: string;
+  email: string;
   otp: string;
+  name: string;
+  password: string;
+  /** Optional and unverified; validated only when filled in. */
+  mobile?: string | null;
   language?: string | null;
+}
+
+export type OtpPurpose = "register" | "reset";
+
+/** POST /auth/otp: the same answer for every well-formed address. The code is never in it. */
+export interface OtpSent {
+  sent: true;
+  expires_in: number;
+  resend_after: number;
+}
+
+/** GET /auth/otp/status: can this server send codes at all? */
+export interface OtpStatus {
+  available: boolean;
+  channel: "email" | "sms" | "console";
+  read_only: boolean;
 }
 
 /** What the public landing may show signed out (GET /public/landing). */
@@ -728,9 +748,18 @@ const post = (body?: unknown): RequestInit => ({ method: "POST", body: body === 
 
 export const authApi = {
   me: () => request<AccountOut>("/auth/me"),
-  otp: (mobile: string) => request<{ sent: boolean; expires_in: number; demo_code: string | null }>("/auth/otp", post({ mobile })),
+  otpStatus: () => request<OtpStatus>("/auth/otp/status"),
+  otp: (email: string, purpose: OtpPurpose, language?: string | null) =>
+    request<OtpSent>("/auth/otp", post({ email, purpose, language: language ?? null })),
   register: (input: RegisterInput) => request<AccountOut>("/auth/register", post(input)),
-  loginApplicant: (mobile: string, password: string) => request<AccountOut>("/auth/login", post({ mobile, password })),
+  resetPassword: (email: string, otp: string, password: string) =>
+    request<AccountOut>("/auth/password/reset", post({ email, otp, password })),
+  /** Email + password; an identifier without "@" is the mobile of an account made before email sign-up. */
+  loginApplicant: (identifier: string, password: string) =>
+    request<AccountOut>(
+      "/auth/login",
+      post(identifier.includes("@") ? { email: identifier.trim(), password } : { mobile: identifier, password }),
+    ),
   loginStaff: (employee_id: string, password: string) => request<AccountOut>("/auth/login", post({ employee_id, password })),
   demoLogin: (persona: DemoPersona) => request<AccountOut>("/auth/demo-login", post({ persona })),
   refresh: () => request<AccountOut>("/auth/refresh", post()),
@@ -797,8 +826,17 @@ export const num = (v: number | null | undefined, digits = 3) =>
   v === null || v === undefined || Number.isNaN(v) ? "—" : v.toFixed(digits);
 
 /** Indian digit grouping (lakh / crore): 1234567 → 12,34,567 */
-export const inNum = (v: number, digits = 0) =>
-  v.toLocaleString("en-IN", { minimumFractionDigits: digits, maximumFractionDigits: digits });
+const IN_FORMATS = new Map<number, Intl.NumberFormat>();
+// One cached formatter per precision: toLocaleString builds a new ICU formatter on every call,
+// which showed up in the /home render profile (dozens of figures per page).
+export const inNum = (v: number, digits = 0) => {
+  let format = IN_FORMATS.get(digits);
+  if (!format) {
+    format = new Intl.NumberFormat("en-IN", { minimumFractionDigits: digits, maximumFractionDigits: digits });
+    IN_FORMATS.set(digits, format);
+  }
+  return format.format(v);
+};
 
 export const inr = (v: number) => `₹${inNum(v)}`;
 
