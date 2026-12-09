@@ -90,6 +90,19 @@ async function signIn(page: Page, role: "officer" | "researcher" | "applicant") 
 test("the splash plays once when the app opens, inside the hero budget, and never on /", async ({ page }) => {
   await launchFx(page);
   await stub(page);
+  // The page itself notes when the splash enters and leaves the DOM. Timing it from the test
+  // added Playwright's polling gaps (up to 1 s) to the measurement: 2,036 ms once in CI for a
+  // 1.2 s timeline.
+  await page.addInitScript(() => {
+    const w = window as unknown as { splashAt?: { shown?: number; gone?: number } };
+    w.splashAt = {};
+    new MutationObserver(() => {
+      const at = w.splashAt!;
+      const present = document.querySelector("[data-splash]") !== null;
+      if (present && at.shown === undefined) at.shown = performance.now();
+      if (!present && at.shown !== undefined && at.gone === undefined) at.gone = performance.now();
+    }).observe(document, { childList: true, subtree: true });
+  });
   await page.goto("/");
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
   await expect(page.locator("[data-splash]")).toHaveCount(0); // the public website has no splash
@@ -97,11 +110,12 @@ test("the splash plays once when the app opens, inside the hero budget, and neve
   // Watch from the first commit: on a cold load the load event can come after the splash.
   await page.goto("/login", { waitUntil: "commit" });
   await expect(page.locator("[data-splash]")).toBeVisible();
-  const shownAt = Date.now();
   await expect(page.locator("[data-splash]")).toHaveCount(0, { timeout: 6000 });
   // Gone within the hero budget (the timeline is 1.2s). Measured from when the splash is on
   // screen: downloading and parsing the bundle before it appears depends on the machine.
-  expect(Date.now() - shownAt).toBeLessThan(2000);
+  const splash = await page.evaluate(() => (window as unknown as { splashAt: { shown?: number; gone?: number } }).splashAt);
+  expect(splash.shown).toBeDefined();
+  expect(splash.gone! - splash.shown!).toBeLessThan(2000);
 
   await page.reload();
   // The app renders the splash in the same commit as the routes, so once the (lazy) sign-in
