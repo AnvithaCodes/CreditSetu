@@ -193,6 +193,12 @@ live `/api/health` reports the pushed commit (up to 30 minutes). It then runs
 check. A red run means the live demo is broken or never got the new commit. Look at the
 service's deploy log in Render first.
 
+If a deploy fails, the first line of the container log says why. `configcheck: FAIL: APP_ENV=demo
+needs SECRET_KEY of at least 32 characters` means the service has a short `SECRET_KEY` of its own
+(the blueprint never overwrites one): delete it and run **Manual Sync** so Render generates one, or
+set a value of 32 characters or more. `refuses COOKIE_SECURE=0` means removing that variable.
+Render keeps the previous version live until a new one passes the health check.
+
 ### Rollback
 
 1. Render → the service → **Events**: find the last deploy whose smoke check was green, and choose
