@@ -1,10 +1,10 @@
-import { apiUrl } from "../lib/apiUrl";
+import { apiCredentials, apiUrl } from "../lib/apiUrl";
 import { useState, type FormEvent } from "react";
 import { Link, Navigate, useNavigate, useSearchParams } from "react-router-dom";
 import { ArrowRight, BarChart3, Briefcase, UserRound } from "lucide-react";
 import { DEMO_USERS, useAuth, type DemoPersona, type Role } from "../auth";
 import { Button, Switch } from "../components/ui";
-import { requestGreeting } from "../brand/Greeting";
+import { requestGreeting } from "../brand/greetingState";
 import { AuthLayout, destinationFor, errorText, FormError } from "./auth/AuthLayout";
 
 const ROLE_ICON: Record<Role, typeof UserRound> = { applicant: UserRound, officer: Briefcase, researcher: BarChart3 };
@@ -67,7 +67,7 @@ export function StaffPage() {
     try {
       const res = await fetch(apiUrl("/api/auth/demo-staff"), {
         method: "POST",
-        credentials: "include",
+        credentials: apiCredentials(),
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ employee_id: empId }),
       });

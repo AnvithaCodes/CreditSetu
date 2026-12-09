@@ -1,8 +1,8 @@
-import AxeBuilder from "@axe-core/playwright";
+import AxeBuilder from "./axe";
 import { existsSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { expect, test, type Page, type Route, e2eId, e2eNum } from "./base";
-import { motionSettled } from "./motion-helpers";
+import { MOTION_ON, motionSettled } from "./motion-helpers";
 
 /**
  * Slice 18 officer console: the live overview (SSE stubbed), the virtualised queue with live
@@ -291,13 +291,16 @@ test("queue: 10k rows are virtualised and the keyboard still reaches the end", a
   await page.locator("body").click({ position: { x: 5, y: 5 } });
   for (let i = 0; i < 30; i += 1) await page.keyboard.press("j");
   await expect(page.locator('.cs-queue__list tr[aria-selected="true"]')).toHaveAttribute("aria-rowindex", "32");
-  // The cursor row sits inside the table's scroll box (the page itself does not scroll).
-  const inBox = await page.evaluate(() => {
-    const box = document.querySelector(".cs-queue__list .cs-table-wrap")!.getBoundingClientRect();
-    const row = document.querySelector('.cs-queue__list tr[aria-selected="true"]')!.getBoundingClientRect();
-    return row.top >= box.top - 1 && row.bottom <= box.bottom + 1;
-  });
-  expect(inBox).toBe(true);
+  // The cursor row sits inside the table's scroll box (the page itself does not scroll). The
+  // table scrolls in an effect after the selection renders: retry until it has.
+  const inBox = () =>
+    page.evaluate(() => {
+      const box = document.querySelector(".cs-queue__list .cs-table-wrap")?.getBoundingClientRect();
+      // Mid-scroll the window may not have rendered the cursor row yet.
+      const row = document.querySelector('.cs-queue__list tr[aria-selected="true"]')?.getBoundingClientRect();
+      return !!box && !!row && row.top >= box.top - 1 && row.bottom <= box.bottom + 1;
+    });
+  await expect.poll(inBox).toBe(true);
 });
 
 test("queue: a streamed decision slides in highlighted", async ({ page }) => {
@@ -334,7 +337,10 @@ test("queue: saved views keep a filter and a search across visits", async ({ pag
 });
 
 test("queue: bulk actions need a reason and write nothing until the 10 s undo closes", async ({ page }) => {
-  test.setTimeout(60_000);
+  const UNDO_MS = 10_000; // src/components/officer/useDeferredActions.ts
+  // The page's clock is under test control: the undo window is measured in page time, not by
+  // sleeping (a wall-clock sleep on a loaded runner says nothing about the page's timers).
+  await page.clock.install();
   const state = await stub(page);
   await page.goto("/officer/queue");
   await expect(queueRows(page).first()).toBeVisible();
@@ -352,7 +358,8 @@ test("queue: bulk actions need a reason and write nothing until the 10 s undo cl
   const toast = page.locator(".cs-undo .cs-toast");
   await expect(toast).toContainText("Approve 2 cases · saves in");
   await expect(page.locator('[data-acted="approve"]')).toHaveCount(2);
-  await page.waitForTimeout(1_500);
+  // Most of the window passes: still nothing written.
+  await page.clock.runFor(UNDO_MS - 1_000);
   expect(state.overrides).toHaveLength(0);
   await toast.getByRole("button", { name: /Undo/ }).click();
   await expect(toast).toHaveCount(0);
@@ -363,17 +370,21 @@ test("queue: bulk actions need a reason and write nothing until the 10 s undo cl
   await page.keyboard.press("k");
   await page.keyboard.press("x");
   await bulk.getByRole("button", { name: "Decline" }).click();
-  const started = Date.now();
   await page.getByRole("button", { name: /Repayment capacity below policy/ }).click();
-  await expect.poll(() => state.overrides.length, { timeout: 15_000 }).toBe(2);
-  expect((state.overrides[0].at as number) - started).toBeGreaterThanOrEqual(9_000);
+  await expect(toast).toContainText("Decline 2 cases · saves in");
+  await page.clock.runFor(UNDO_MS - 1_000);
+  expect(state.overrides).toHaveLength(0);
+  await page.clock.runFor(1_000);
+  await expect.poll(() => state.overrides.length).toBe(2);
   expect(state.overrides.map((o) => o.decision)).toEqual(["REJECT", "REJECT"]);
   expect(state.overrides[0].reason).toBe("Repayment capacity below policy after manual review");
 });
 
 // --- review mode ------------------------------------------------------------------------
 test("review mode: j/k, 1/2/3 with a reason template, u undoes, the ring tracks the backlog", async ({ page }) => {
-  test.setTimeout(60_000);
+  // The page's clock is under test control: the undo window is measured in page time, not by
+  // sleeping (a wall-clock sleep on a loaded runner says nothing about the page's timers).
+  await page.clock.install();
   const state = await stub(page);
   await page.goto("/officer/queue");
   await expect(queueRows(page).first()).toBeVisible();
@@ -464,21 +475,26 @@ test("compare: feature diff, overlaid waterfalls and one sentence on why", async
 });
 
 // --- audit ------------------------------------------------------------------------------
-test("audit: verify animates a check along every link of an intact chain", async ({ page }) => {
-  await stub(page);
-  await page.goto("/officer/audit");
-  const items = page.locator(".cs-chain__item");
-  await expect(items).toHaveCount(5);
-  await expect(items.first()).toHaveAttribute("data-index", "4"); // newest on top
-  await page.getByRole("button", { name: "Verify ledger" }).click();
-  await expect(page.locator('[data-verify="ok"]')).toContainText("Ledger intact: 4 chains, 5 rows");
-  await expect(page.locator('.cs-chain__item[data-verdict="ok"]')).toHaveCount(5);
-  // The check travels up from the oldest row: the top row's check starts last.
-  const delays = await items.evaluateAll((els) => els.map((el) => getComputedStyle(el.querySelector(".cs-chain__check")!).transitionDelay));
-  expect(delays[0]).not.toBe(delays[4]);
-  await motionSettled(page);
-  await expect(items.first().locator(".cs-chain__check")).toHaveCSS("opacity", "1");
-  await axe(page);
+// Motion on (the config default is off): this test is about the motion.
+test.describe(() => {
+  test.use(MOTION_ON);
+
+  test("audit: verify animates a check along every link of an intact chain", async ({ page }) => {
+    await stub(page);
+    await page.goto("/officer/audit");
+    const items = page.locator(".cs-chain__item");
+    await expect(items).toHaveCount(5);
+    await expect(items.first()).toHaveAttribute("data-index", "4"); // newest on top
+    await page.getByRole("button", { name: "Verify ledger" }).click();
+    await expect(page.locator('[data-verify="ok"]')).toContainText("Ledger intact: 4 chains, 5 rows");
+    await expect(page.locator('.cs-chain__item[data-verdict="ok"]')).toHaveCount(5);
+    // The check travels up from the oldest row: the top row's check starts last.
+    const delays = await items.evaluateAll((els) => els.map((el) => getComputedStyle(el.querySelector(".cs-chain__check")!).transitionDelay));
+    expect(delays[0]).not.toBe(delays[4]);
+    await motionSettled(page);
+    await expect(items.first().locator(".cs-chain__check")).toHaveCSS("opacity", "1");
+    await axe(page);
+  });
 });
 
 test("audit: a broken link is marked where it breaks, later rows unverified", async ({ page }) => {

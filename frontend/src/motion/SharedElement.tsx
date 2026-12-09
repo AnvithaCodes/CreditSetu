@@ -1,22 +1,28 @@
-import { m, PresenceContext } from "framer-motion";
-import { createContext, useContext, type ReactNode } from "react";
+import { domMax, LazyMotion, m, PresenceContext } from "framer-motion";
+import { useContext, type ReactNode } from "react";
+import { PagePresenceContext } from "./pagePresence";
 import * as presets from "./presets";
 import { useReducedMotionSafe } from "./preferences";
 
-/**
- * The page-level presence (from PageTransition's AnimatePresence), published separately so a
- * shared element can see its PAGE leaving even when it sits inside a nested AnimatePresence
- * (a Crossfade). Framer Motion snapshots a layoutId element's position when its nearest
- * presence context flips to "not present"; the nested Crossfade's presence never flips on a
- * route change, so without this the outgoing gauge was never measured and, in production,
- * the incoming one just appeared at its destination. (React StrictMode's double render in
- * dev happened to take the snapshot and hid the bug.)
+/*
+ * Not exported from the motion barrel on purpose: only the /home and /result chunks (and the
+ * motion design page) import this file, so the layout features ride along with them instead
+ * of the initial bundle.
  */
-export const PagePresenceContext = createContext<React.ContextType<typeof PresenceContext>>(null);
 
-export function PagePresenceScope({ children }: { children: ReactNode }) {
-  const presence = useContext(PresenceContext);
-  return <PagePresenceContext.Provider value={presence}>{children}</PagePresenceContext.Provider>;
+/**
+ * The layout / shared-layout and drag features (domMax). MotionProvider ships only
+ * domAnimation; this registers the rest synchronously, before its children render, so an
+ * element inside gets its projection node from the first render. (Features are global: once
+ * registered they stay.) A projection node with no projecting ancestor hangs off Framer
+ * Motion's document root, so a layoutId still matches across routes.
+ */
+export function LayoutFeatures({ children }: { children: ReactNode }) {
+  return (
+    <LazyMotion features={domMax} strict>
+      {children}
+    </LazyMotion>
+  );
 }
 
 /**
@@ -30,9 +36,11 @@ export function SharedElement({ id, children, className }: { id: string; childre
   const reduced = useReducedMotionSafe();
   if (reduced) return <div className={className}>{children}</div>;
   const element = (
-    <m.div layout="position" layoutId={id} transition={presets.sharedLayout} className={className}>
-      {children}
-    </m.div>
+    <LayoutFeatures>
+      <m.div layout="position" layoutId={id} transition={presets.sharedLayout} className={className}>
+        {children}
+      </m.div>
+    </LayoutFeatures>
   );
   return page ? <PresenceContext.Provider value={page}>{element}</PresenceContext.Provider> : element;
 }

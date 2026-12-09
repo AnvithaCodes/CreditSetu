@@ -1,5 +1,5 @@
 import { createPortal } from "react-dom";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { startTransition, useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { ArrowRight, BadgeCheck, FileText, RotateCcw } from "lucide-react";
 import {
@@ -29,7 +29,8 @@ import { DataSourcesTile, QuickActionsTile } from "../components/applicant/HomeT
 import { VoiceCommands } from "../components/applicant/VoiceCommands";
 import { PageArt } from "../components/applicant/PageArt";
 import { useAuth } from "../auth";
-import { Crossfade, isMotionReduced, Reveal, SharedElement, Stagger } from "../motion";
+import { Crossfade, isMotionReduced, Reveal, Stagger } from "../motion";
+import { SharedElement } from "../motion/SharedElement";
 import { prefetchResult } from "../routes";
 import { cacheApplication } from "../lib/myApplication";
 import { useTranslation } from "react-i18next";
@@ -189,14 +190,18 @@ export function ApplicantHome() {
         setPhase("empty");
         return;
       }
-      setData({ card, detail, score });
       cacheApplication(identity, { card, detail });
       const current = detail.consents?.[detail.consents.length - 1];
-      setConsent(current ? fromEvent(current) : DEFAULT_CONSENT);
-      setConsentStatus(current ? { state: "recorded", at: current.created_at } : { state: "unrecorded" });
-      setDraft({});
-      setWhatIf({ status: "idle", delta: 0 });
-      setPhase("ready");
+      // Skeleton -> full bento is the page's biggest render: a transition, so it is sliced
+      // (the skeleton stays up until the commit) instead of one long main-thread task.
+      startTransition(() => {
+        setData({ card, detail, score });
+        setConsent(current ? fromEvent(current) : DEFAULT_CONSENT);
+        setConsentStatus(current ? { state: "recorded", at: current.created_at } : { state: "unrecorded" });
+        setDraft({});
+        setWhatIf({ status: "idle", delta: 0 });
+        setPhase("ready");
+      });
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : i18n.t("common.error"));
       setPhase("error");
@@ -269,31 +274,46 @@ export function ApplicantHome() {
   // The greeting is in the chosen language; "Read aloud" for the whole page is always in the
   // header (each card also has its own).
   const greeting = session?.name ? t("home.greeting", { name: session.name }) : t("home.greetingAnon");
-  const renderHeader = (pageReadText: string | null) => (
-    <Reveal as="header" className="cs-bento__head cs-greet">
-      <div className="cs-greet__text">
-        <p className="cs-eyebrow">{t("home.eyebrow")}</p>
-        <h1 className="cs-bento__h1">{greeting}</h1>
-        <p className="cs-lede">{t("home.welcomeLine")}</p>
-        <div className="cs-row cs-greet__actions">
-          {pageReadText ? <CardListen id="home-page" text={pageReadText} /> : null}
-          <Link className="cs-btn cs-btn--secondary cs-btn--sm" to="/passport">
-            <BadgeCheck aria-hidden="true" focusable="false" size={16} />
-            {t("home.passport")}
-          </Link>
-          <Pill>{t("home.synthetic")}</Pill>
-        </div>
-      </div>
-      <PageArt kind="street" />
-    </Reveal>
-  );
+  // The greeting is known before the data (it needs only the session), so the loading state
+  // shows the real header: the page's largest text paints at once instead of after the whole
+  // bento renders (it was the mobile LCP element, ~5 s late). Once shown, it does not rise again.
+  const headerShown = useRef(false);
+  const renderHeader = (pageReadText: string | null, still = headerShown.current) => {
+    const content = (
+      <>
+          <div className="cs-greet__text">
+            <p className="cs-eyebrow">{t("home.eyebrow")}</p>
+            <h1 className="cs-bento__h1">{greeting}</h1>
+            <p className="cs-lede">{t("home.welcomeLine")}</p>
+            <div className="cs-row cs-greet__actions">
+              {pageReadText ? <CardListen id="home-page" text={pageReadText} /> : null}
+              <Link className="cs-btn cs-btn--secondary cs-btn--sm" to="/passport">
+                <BadgeCheck aria-hidden="true" focusable="false" size={16} />
+                {t("home.passport")}
+              </Link>
+              <Pill>{t("home.synthetic")}</Pill>
+            </div>
+          </div>
+          <PageArt kind="street" />
+      </>
+    );
+    return still ? (
+      <header className="cs-bento__head cs-greet">{content}</header>
+    ) : (
+      <Reveal as="header" className="cs-bento__head cs-greet">
+        {content}
+      </Reveal>
+    );
+  };
 
-  if (phase === "loading")
+  if (phase === "loading") {
+    headerShown.current = true;
     return (
       <Crossfade id="loading">
-        <BentoSkeleton />
+        <BentoSkeleton header={renderHeader(null, true)} />
       </Crossfade>
     );
+  }
 
   if (phase === "error") {
     return (
@@ -902,16 +922,11 @@ export function ApplicantHome() {
 }
 
 /** Loading state: the same grid, so nothing jumps when the data lands. */
-function BentoSkeleton() {
+function BentoSkeleton({ header }: { header: ReactNode }) {
   return (
-    <div className="cs-bento-page" role="status" aria-label={i18n.t("common.loading")}>
-      <header className="cs-bento__head">
-        <div>
-          <Skeleton width={140} height={12} />
-          <Skeleton width={260} height={34} />
-        </div>
-        <Skeleton width={200} height={28} />
-      </header>
+    <div className="cs-bento-page">
+      {header}
+      <span className="cs-sr-only" role="status" aria-label={i18n.t("common.loading")} />
       <div className="cs-bento" aria-hidden="true">
         <div className="cs-tile cs-tile--hero">
           <div className="cs-tile__panel">

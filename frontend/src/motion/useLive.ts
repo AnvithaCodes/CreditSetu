@@ -1,4 +1,4 @@
-import { apiUrl } from "../lib/apiUrl";
+import { apiCredentials, apiUrl } from "../lib/apiUrl";
 import { useEffect, useRef, useState } from "react";
 
 export type LiveStatus = "connecting" | "live" | "polling" | "offline";
@@ -70,7 +70,7 @@ export function useLive<T = unknown>(endpoint: string, options: UseLiveOptions<T
       inFlight = true;
       try {
         const res = await fetch(apiUrl(pollUrl), {
-          credentials: "include",
+          credentials: apiCredentials(),
         });
         if (!res.ok) throw new Error(String(res.status));
         const data = (await res.json()) as T;
@@ -110,7 +110,7 @@ export function useLive<T = unknown>(endpoint: string, options: UseLiveOptions<T
       }
       setStatus("connecting");
       source = new EventSource(apiUrl(endpoint), {
-        withCredentials: true,
+        withCredentials: apiCredentials() === "include",
       });
       source.onopen = () => {
         failures = 0;

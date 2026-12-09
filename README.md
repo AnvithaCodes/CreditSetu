@@ -4,6 +4,14 @@
 
 RVCE · V Semester Experiential Learning · SDG 9.3 · Mentor: Prof. Saraswathi Govind Datar
 
+[![Live demo smoke check](https://github.com/AnvithaCodes/CreditSetu/actions/workflows/deploy-smoke.yml/badge.svg?branch=main)](https://github.com/AnvithaCodes/CreditSetu/actions/workflows/deploy-smoke.yml) [![Security checks](https://github.com/AnvithaCodes/CreditSetu/actions/workflows/security.yml/badge.svg?branch=main)](https://github.com/AnvithaCodes/CreditSetu/actions/workflows/security.yml)
+
+<!-- tests:start -->
+[![CI](https://github.com/AnvithaCodes/CreditSetu/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/AnvithaCodes/CreditSetu/actions/workflows/ci.yml?query=branch%3Amain) [![Tests: 1,333](https://img.shields.io/badge/tests-1333-informational)](TESTS.md)
+
+**1,333 automated tests**, all run in CI on every push: 619 backend (pytest), 385 frontend unit (Vitest), 196 end-to-end and 132 visual (Playwright), plus 1 quarantined as flaky (run, but not blocking: [QUARANTINE.md](frontend/tests/e2e/QUARANTINE.md)). Every other test must pass. Generated from the test reports into [TESTS.md](TESTS.md); CI fails if this line is stale.
+<!-- tests:end -->
+
 > **Research prototype on synthetic data.** CreditSetu is not a validated credit-scoring system. All results come from a literature-grounded synthetic generator and show how the _pipeline_ behaves under stated assumptions. They say nothing about real borrowers. See [What this does not show](#what-this-does-not-show).
 
 ---
@@ -62,7 +70,7 @@ End-to-end tests run against the **production build** (`npm run build && vite pr
 
 **Quality gates (slice 21).**
 
-- **Bundle budgets** (`npm run check:budgets`, in CI after the build): the initial JS (the entry plus its preloads, gzip) must stay at or under 250 KB, and every route chunk at or under 120 KB. Routes are code-split (`src/routes.tsx`). The queue's histogram is now the same CSS histogram as the overview (scaleY bars), so Recharts is gone from the project.
+- **Bundle budgets** (`npm run check:budgets`, in CI after the build): the initial JS (the entry plus its preloads, gzip) must stay at or under 160 KB (149.0 KB today, so at least 10 KB of headroom), and every route chunk at or under 120 KB. Routes are code-split (`src/routes.tsx`); only the prerendered landing is in the entry. Kept out of it on purpose: Framer Motion's layout/drag features (`motion/SharedElement.tsx`, loaded with /home and /result), the demo tour runner, the sign-in greeting and its speech, the sign-in pages, whole-page translation (non-English only), the offline-demo fixtures and the constellation's drawing loop. Every pull request gets a comment with the size delta against its base branch (`scripts/size-delta.mjs`; also in the job summary). To see what is in a chunk: `ANALYZE=1 npx vite build` writes `dist/stats.html` (treemap with gzip sizes) and `dist/stats.json`.
 - **Lighthouse** (`BASE=... npm run lighthouse`, a CI job): `/`, `/home` and `/officer/queue`, mobile and desktop, against the production setup (FastAPI serving `frontend/dist` on the seeded demo database). Performance >= 90 on desktop and >= 80 on mobile, Accessibility >= 95, Best practices >= 95. Signed-in pages get their demo session written into the browser profile first.
 - **Visual regression** (`npm run test:visual`, a CI job): `toHaveScreenshot` for 19 routes x day/night x 1440/1024/390 with `?motion=off`, plus element snapshots of the gauge, the waterfall and the ledger; at most 0.2% of pixels may differ. The API is answered from the recorded seeded demo and the clock is pinned, so nothing drifts. Baselines are per platform; the CI job has an "update baselines" switch to create the Linux set.
 - **Resilience:** every route has its own error boundary (a chunk that fails to load after a redeploy offers Reload), unknown addresses get a 404 page, a banner shows while the browser is offline, and a failed read from the API (network error or 5xx) raises one toast with **Retry**, which reloads the current page's data. Every route has designed loading, empty and error states.
@@ -73,7 +81,7 @@ End-to-end tests run against the **production build** (`npm run build && vite pr
 - **Reproducible seed:** `python scripts/seed_demo.py [--reset]` writes 12 applicants with fixed inputs and timestamps (`src/demo_seed.py`), including the too-close-to-call refer (DEMO-DASH), a clear approve and a clear decline; two seeds give the same ledger hashes, and the seed fails loudly if the served model moves the three anchor cases. `python scripts/seed_platform_demo.py [--reset]` adds the integrated Platform workspace: governance staff (AD-100, SP-101, CM-102), a published policy, six enterprises with ledgers, an assessment, a loan/repayment and a review workflow bound to Asha and Rohan.
 - **Frozen research release:** `python -m src.cli train` writes `outputs/platform_research/{model.joblib,model_card.json,results.json,manifest.json}`; `deploy/selfcheck.py` verifies the SHA-256 manifest and the bundled `platform_data/` corpus before the image serves traffic.
 - **Demo mode** (`DEMO_MODE=1`): `POST /api/demo/reset` re-seeds (30 s cooldown), the API is read-only (writes answer 403 except the stateless what-if/speech/research routes and sign-in), and every client is rate-limited (`RATE_LIMIT_PER_MIN`, default 120; 429 with `Retry-After`). `/api/health` reports the flags. Without demo mode, set `FIRST_ADMIN_EMAIL` and `FIRST_ADMIN_PASSWORD` to bootstrap the first Platform administrator.
-- **Resilient mode:** if `/api/health` does not answer within 6 s (or `?offline=1`), `/api/*` is answered from `frontend/public/demo/fixtures.json`, recorded from the seeded demo by `scripts/record_demo_fixtures.py`, with an **Offline demo data** badge; writes are refused.
+- **Resilient mode:** if `/api/health` has not answered after 2.5 s, the app shows **Waking the server (up to a minute)** and keeps asking, with **Try again now** and **Use demo data now**. After a minute (at once with `?offline=1`, or when there is no API behind the host) `/api/*` is answered from `frontend/public/demo/fixtures.json`, recorded from the seeded demo by `scripts/record_demo_fixtures.py`, with a **Demo data** badge; writes are refused.
 - **Deployment:** one container (`Dockerfile`, `deploy/start.sh`) or the Render blueprint (`render.yaml`); see `docs/DEPLOY.md` (also: static frontend + API, the QR code). The in-app QR (Demo → Open on your phone) and `frontend/scripts/make-demo-qr.mjs` both open `<url>/?tour=1`.
 - **Recording:** `docs/DEMO_RECORDING.md` is a 2-minute shot list with what to say.
 
@@ -168,21 +176,31 @@ source **full**. Compose reads every secret from `.env` (`env_file`), builds the
 from them, health-checks both services, restarts them unless stopped, and keeps the database
 in the named volume `creditsetu-pgdata`.
 
-**Deployment check.** The CI job `compose` runs `docker compose up --build -d`, waits for the
-app container to report healthy, then `python scripts/smoke_check.py`, which asserts
-`/api/health` (healthy, model loaded), `/api/model-card` (a model version) and
-`/api/research/claims` (source `full`, 34/34 claims pass), and finally `docker compose down -v`.
+**Deployment check.** `scripts/smoke_check.py` checks a running deployment from the outside and
+reports every check, failing on any. It covers:
 
-Recorded 2026-11-28 on the development machine, which has no Docker: the same smoke check
-against the API run natively (Python 3.13, SQLite, the committed `outputs/results.json`):
+- health, with the model loaded;
+- the dashboard page and the bundled demo data;
+- the security headers;
+- a refused cross-site write;
+- 401 and `no-store` when signed out;
+- the API docs setting;
+- "Try demo" sign-in, the model card, and 34/34 research claims passing on the full run;
+- a refused write on the read-only demo;
+- security.txt.
+
+CI runs it twice. The `docker` job runs it against the freshly built image, configured as on
+Render. The `deploy-smoke` workflow runs it against the live demo after each deploy (see below).
 
 ```
-$ python scripts/smoke_check.py --base http://127.0.0.1:8018
-OK health=healthy model=cs-v2-isotonic-crossfit-bef6533e-241df2 claims source=full file=results.json 34/34 PASS
+$ python scripts/smoke_check.py --base http://127.0.0.1:8012 --expect-commit $(git rev-parse HEAD)
+PASS deployed commit: 1d6bc7bd8a79 is live
+PASS health: status=healthy model=cs-v2-isotonic-crossfit-bef6533e-241df2 env=demo mode=public read-only demo
+...
+PASS read-only: writes refused: HTTP 403
+WARN security.txt: HTTP 404: set SECURITY_CONTACT to publish it
+OK: every check passed
 ```
-
-The container build, the PostgreSQL service and the HEALTHCHECK are verified only by the CI
-`compose` job; record its first green run here.
 
 **A slim source zip** (tracked files only, no `node_modules`, `.venv`, databases or test
 baselines): `.\scripts\make_slim_zip.ps1` (PowerShell; `git archive`, built from a commit).
@@ -190,18 +208,63 @@ Line endings are set in `.gitattributes`: shell scripts, the Dockerfile, YAML an
 stay LF on every checkout (a CRLF `start.sh` or `.env` breaks the container), PowerShell scripts
 stay CRLF.
 
+## Hosted demo: two modes
+
+Both modes run with `DEMO_MODE=1` and `APP_ENV=demo`. They run on synthetic data only, reseed the
+demo on every start (`deploy/start.sh`) and offer passwordless **Try demo** sign-in.
+`APP_ENV=production` refuses demo mode: it is for a lender's own data, and the reseed would wipe it.
+
+| | Public demo (default) | Sandbox |
+|---|---|---|
+| Set | `DEMO_MODE=1` (`READ_ONLY` defaults to 1) | `DEMO_MODE=1`, `READ_ONLY=0` |
+| Writes | refused with 403 by design; only side-effect-free calls (what-if, voice, regulatory chat) and sign-in work | saved, until the next restart reseeds the demo |
+| On screen | a banner: "Public demo, read-only by design" | a banner: "Sandbox. Changes are saved until the server restarts" |
+| For | anyone with the link: judges, the QR code on the slides | trying overrides, consent and scoring end to end, privately |
+
+`render.yaml` deploys the public demo. It generates `SECRET_KEY`, health-checks `/api/health`,
+and leaves `READ_ONLY` at its default. For a sandbox, deploy a second service from the same
+blueprint with `READ_ONLY=0`, or run it locally:
+
+```
+docker build -t creditsetu .
+docker run -p 8000:8000 -e APP_ENV=demo -e SECRET_KEY=$(python -c "import secrets;print(secrets.token_urlsafe(48))")   -e DEMO_MODE=1 -e READ_ONLY=0 creditsetu
+```
+
+**When the server is asleep or unreachable.** Render's free plan sleeps after 15 minutes idle.
+The `keep-alive` workflow pings it every 10 minutes. If `/api/health` still takes more than
+2.5 s, the dashboard shows **Waking the server (up to a minute)** and keeps asking. Visitors can
+press **Try again now** or **Use demo data now**. After a minute it switches by itself to the
+bundled recording of the same demo, with a **Demo data** badge, and refuses writes.
+
+**After each deploy** the `deploy-smoke` workflow (badge above) waits until the live
+`/api/health` reports the pushed commit. It then runs `scripts/smoke_check.py` against the live
+URL and fails on any error. [docs/DEPLOY.md](docs/DEPLOY.md) has the checklist:
+
+- the environment variables;
+- the first deploy;
+- rollback;
+- the steps for demo day.
+
 ## Accounts and sessions (slice 23)
 
 Every `/api` route needs a signed-in account except `/api/health`, `/api/auth/*`, `/api/verify/{code}` and `/api/public/*` (the landing's aggregate counts, fairness claims, model card, similarity map and a sample passport, plus a public stream of decisions without ids or probabilities).
 
-- **Accounts.** `users` (opaque ULID `public_id`, role `applicant | officer | researcher`, display name, mobile / email / employee ID, argon2id `password_hash`, organisation, `created_at`, `last_login`). Applicants register themselves at `/register` (language first, then name, mobile, a one-time code and a password; `POST /api/auth/otp` returns the code as `demo_code` while `OTP_MOCK=1`, the default outside production, and the page says no SMS is sent). Staff are created **only** by `python scripts/create_staff.py create --role officer|supervisor|compliance|admin|researcher ...` (password from `STAFF_PASSWORD` or a prompt, never argv; operational roles get the desktop login, Platform profile and identity link in one transaction; see [docs/DEPLOY.md](docs/DEPLOY.md#more-staff) for the first-admin path), by an administrator in the app, or a one-time invite code from `scripts/create_staff.py invite` redeemed at `POST /api/auth/staff/redeem`; there is no self-service staff sign-up.
+- **Accounts.** `users` (opaque ULID `public_id`, role `applicant | officer | researcher`, display name, mobile / email / employee ID, argon2id `password_hash`, organisation, `created_at`, `last_login`). Applicants register themselves at `/register` with an **email address** (see *Email sign-up* below) and sign in with email + password; accounts made before email sign-up still sign in with their verified mobile. Staff are created **only** by `python scripts/create_staff.py create --role officer|supervisor|compliance|admin|researcher ...` (password from `STAFF_PASSWORD` or a prompt, never argv; operational roles get the desktop login, Platform profile and identity link in one transaction; see [docs/DEPLOY.md](docs/DEPLOY.md#more-staff) for the first-admin path), by an administrator in the app, or a one-time invite code from `scripts/create_staff.py invite` redeemed at `POST /api/auth/staff/redeem`; there is no self-service staff sign-up.
 - **Sessions.** Two httpOnly, `SameSite=Strict`, `Secure` (`COOKIE_SECURE`, on by default) cookies: a 15-minute HS256 access JWT on `/api` and a 7-day opaque refresh token on `/api/auth` only, stored as SHA-256 and rotated on every `POST /api/auth/refresh`. A refresh token presented twice revokes its whole family (`refresh_reuse`); `POST /api/auth/logout` revokes it. The frontend never sees a token: `GET /api/auth/me` is the session, and a 401 is refreshed once and retried. `APP_ENV=production` refuses to start without a `SECRET_KEY` of 32+ characters or with `COOKIE_SECURE=0`.
 - **Brute force.** Sign-in is rate-limited per client (`LOGIN_RATE_PER_MIN`, 429), 5 wrong passwords in a row lock the account for 15 minutes (423), and an unknown account costs the same argon2 work as a known one; both wrong-identifier and wrong-password give the same answer.
 - **Authorisation** (`src/api/deps.py`). Applicants may read, score, rescore, consent and open the passport of **their own** applications only; officers see their organisation's queue, and only officers override, note or open case access; research routes need a researcher or officer. Anyone else's application is **404**, the same as an id that does not exist. URLs and responses carry ULIDs, never sequential ids.
 - **Ledger.** Registration, sign-in, failed sign-in (a keyed hash of the identifier, no personal data), lock, sign-out, refresh reuse and staff creation are rows of a fourth hash chain, `auth_events`, covered by `GET /api/ledger/verify` and the audit viewer; consent and overrides record the signed-in actor.
+- **Email sign-up and "Forgot password".** Language first, then email → a 6-digit code by email → name, password, an optional mobile number (unverified, checked only when filled in, never an identifier) → the welcome wizard → the application. `/forgot-password` sets a new password with a code from the same endpoint and ends the account's other sessions (applicants only; staff passwords are reset by an administrator).
+  - *Endpoints.* `GET /api/auth/otp/status` (can this server send codes?), `POST /api/auth/otp` `{email, purpose: register|reset, language}`, `POST /api/auth/register`, `POST /api/auth/password/reset`, `POST /api/auth/login` `{email, password}`.
+  - *Codes* (`src/otp/store.py`, table `otp_codes`): 6 digits from `secrets`, stored only as HMAC-SHA256 under `SECRET_KEY` with the address as a keyed hash (a leaked table gives neither); 5-minute expiry (`OTP_TTL_S`), 5 wrong tries then the code is dead (`OTP_MAX_ATTEMPTS`), 60 s resend cooldown, at most 5 codes per address per hour and 20 per client address per hour (`OTP_RESEND_COOLDOWN_S`, `OTP_MAX_PER_EMAIL_PER_HOUR`, `OTP_MAX_PER_IP_PER_HOUR`), single use.
+  - *No reveal.* `POST /api/auth/otp` answers identically for every well-formed address and delivers after the response. A registered address asking to register gets an "you already have an account" email instead of a code; an unknown address asking for a reset gets nothing. A code is never in an API answer or a log, except with the demo-only console provider.
+  - *Providers* (`OTP_PROVIDER`, `src/otp/providers.py`): `email` (SMTP: `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `SMTP_FROM`; STARTTLS on 587, SSL on 465, 10 s timeout), `console` (prints codes to the server log; only with `DEMO_MODE=1` and `APP_ENV` not production, refused otherwise), and documented stubs `msg91` and `firebase`. With no usable provider, start-up logs a warning naming what is missing and the sign-up page says **"Sign-up is unavailable on this server"**. The emails (`src/otp/templates.py`) exist in all seven app locales and give the code, its expiry and "ignore this if it wasn't you".
+  - *Passwords* (`src/passwords.py`): `PASSWORD_MIN_LENGTH` (8) with a letter and a digit, not containing the email's name, and not a breached password: a bundled list of the most common leaked ones, plus the Pwned Passwords range API (k-anonymity, 5 hex characters of the SHA-1 leave the server) when `BREACHED_PASSWORD_CHECK=hibp`, the default in production, falling back to the list if the API is unreachable.
+  - *Migration.* Emails are stored lower-cased and are unique case-insensitively (`ux_users_email_lower` on `lower(email)`); on start, `src/db/accounts.ensure_email_identity` lower-cases existing addresses and creates the index (idempotent), and stops with a clear error if two accounts differ only in letter case. `users.contact_mobile` is added by the additive migration.
+  - *Setting it up.* Put the `SMTP_*` values and `OTP_PROVIDER=email` in `.env` (or the Render dashboard; `render.yaml` lists the names only). On the read-only public demo sign-up stays off; set `READ_ONLY=0` to allow it.
 - **Try demo.** `/staff` has a visible **Try demo** switch that signs in the seeded demo users (Asha, applicant; Rohan, officer RM-114; Meera, researcher RS-201) through `POST /api/auth/demo-login` (and the governance staff through `POST /api/auth/demo-staff`). Passwordless demo sign-in exists **only when `DEMO_MODE=1`**: otherwise both endpoints answer 404 whatever `APP_ENV` is, `DEMO_LOGIN=0` switches it off on a demo, and `APP_ENV=production` refuses to start with it on. `docker compose` runs with `APP_ENV=production` by default (`COMPOSE_APP_ENV` overrides). `python scripts/seed_demo.py` creates them (password `DEMO_USER_PASSWORD`). The read-only public demo still allows signing in and out, not registering.
 - **New applicants** go from `/register` into the 4-step welcome wizard; leaving its consent step (`POST /api/me/application`) records the consent and creates their own application from their connected data sources (in this prototype, one seeded draw from the synthetic generator) with the model's decision.
-- **Tests.** `tests/test_auth.py`: IDOR (applicant A reading B is 404 on detail, passport, consent and rescore), expired / forged / `alg: none` / wrong-type tokens, the role claim not trusted, role escalation, lockout, rate limit, refresh rotation and reuse, logout, staff only by script or invite, production config, ledger chaining. Playwright `integration` project (`E2E_INTEGRATION=1`, the real API via `scripts/e2e_server.py`): register → wizard → home, officer sign-in → queue, wrong password, logout.
+- **Tests.** `tests/test_onboarding.py` drives the real SMTP provider against a local `aiosmtpd` server: the code arrives and is never in an answer or a log, wrong code, expiry, lockout after 5 tries, resend cooldown and hourly caps, no reveal of registered addresses, forgot password, the console provider refused in production, an unconfigured server, STARTTLS / SSL selection, the migration and the breached-password check. `tests/test_auth.py`: IDOR (applicant A reading B is 404 on detail, passport, consent and rescore), expired / forged / `alg: none` / wrong-type tokens, the role claim not trusted, role escalation, lockout, rate limit, refresh rotation and reuse, logout, staff only by script or invite, production config, ledger chaining. Playwright `integration` project (`E2E_INTEGRATION=1`, the real API via `scripts/e2e_server.py`): register → wizard → home, officer sign-in → queue, wrong password, logout.
 
 ## Architecture
 

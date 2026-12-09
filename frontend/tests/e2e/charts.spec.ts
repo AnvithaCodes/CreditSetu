@@ -1,7 +1,7 @@
 import { existsSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { expect, test, type Page, type Route } from "./base";
-import { expectElementShot } from "./motion-helpers";
+import { MOTION_ON, expectElementShot } from "./motion-helpers";
 
 /**
  * Charts are checked as ELEMENT screenshots once they report a loaded state,
@@ -108,20 +108,25 @@ test("under reduced motion the waterfall is ready immediately", async ({ page })
 });
 
 
-test("with motion on, Recharts charts draw in behind a curtain and emit cs:chart-settled", async ({ page }) => {
-  await page.addInitScript(() => {
-    (window as unknown as { settled: number }).settled = 0;
-    document.addEventListener("cs:chart-settled", () => {
-      (window as unknown as { settled: number }).settled += 1;
+// Motion on (the config default is off): this test is about the motion.
+test.describe(() => {
+  test.use(MOTION_ON);
+
+  test("with motion on, Recharts charts draw in behind a curtain and emit cs:chart-settled", async ({ page }) => {
+    await page.addInitScript(() => {
+      (window as unknown as { settled: number }).settled = 0;
+      document.addEventListener("cs:chart-settled", () => {
+        (window as unknown as { settled: number }).settled += 1;
+      });
     });
+    await boot(page, "applicant", "day");
+    await page.goto("/design/motion");
+    const chart = page.locator(".cs-chart-reveal").first();
+    await expect(chart).toHaveAttribute("data-chart-settled", "true", { timeout: 5000 });
+    await expect(chart.locator(".cs-chart-reveal__curtain")).toHaveCount(0);
+    // The draw-in emitted its own bubbling event.
+    await expect
+      .poll(() => page.evaluate(() => (window as unknown as { settled: number }).settled))
+      .toBeGreaterThanOrEqual(1);
   });
-  await boot(page, "applicant", "day");
-  await page.goto("/design/motion");
-  const chart = page.locator(".cs-chart-reveal").first();
-  await expect(chart).toHaveAttribute("data-chart-settled", "true", { timeout: 5000 });
-  await expect(chart.locator(".cs-chart-reveal__curtain")).toHaveCount(0);
-  // The draw-in emitted its own bubbling event.
-  await expect
-    .poll(() => page.evaluate(() => (window as unknown as { settled: number }).settled))
-    .toBeGreaterThanOrEqual(1);
 });

@@ -761,6 +761,13 @@ button.cs-badge {
   background: var(--surface);
 }
 
+/* A virtualised table owns its scroll position: it swaps rows and resizes its spacer rows as
+   it scrolls. Chrome's scroll anchoring "corrected" scrollTop after those swaps and could put
+   the keyboard cursor rows out of view (seen as a cursor three rows below the fold). */
+.cs-table-wrap[data-virtual="true"] {
+  overflow-anchor: none;
+}
+
 .cs-table {
   width: 100%;
   border-collapse: separate;
@@ -10549,6 +10556,12 @@ button.cs-badge {
   gap: var(--space-2);
 }
 
+/* "Forgot password?" under the password field, right-aligned like most sign-in forms. */
+.cs-auth__forgot {
+  justify-self: end;
+  font-size: var(--text-14);
+}
+
 .cs-auth__links {
   display: grid;
   gap: var(--space-2);
@@ -12147,6 +12160,140 @@ button.cs-badge {
 /* A stats row that fits its count (e.g. five model-health figures). */
 .cs-health--fit {
   grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+}
+
+/* ------------------------------------------------------------------------------------------
+ * Deployment status (src/demo/DeploymentStatus.tsx): the "Waking the server" screen and the
+ * public-demo / sandbox banner. The banner is fixed at the bottom, so it never moves the page.
+ * ---------------------------------------------------------------------------------------- */
+.cs-waking {
+  position: fixed;
+  inset: 0;
+  z-index: 120;
+  display: grid;
+  place-items: center;
+  padding: var(--space-4);
+  background: var(--bg);
+}
+
+.cs-waking__panel {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-3);
+  width: min(480px, 100%);
+  padding: var(--space-8) var(--space-6);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-4);
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: var(--shadow);
+  text-align: center;
+}
+
+.cs-waking__title {
+  margin: 0;
+  font-size: var(--text-24);
+}
+
+.cs-waking__text,
+.cs-waking__note {
+  margin: 0;
+  color: var(--ink-muted);
+  font-size: var(--text-14);
+}
+
+.cs-waking__note {
+  font-size: var(--text-12);
+}
+
+.cs-waking__progress {
+  width: 100%;
+  height: 6px;
+  overflow: hidden;
+  border-radius: var(--radius-pill);
+  background: var(--surface-2);
+}
+
+.cs-waking__bar {
+  display: block;
+  height: 100%;
+  background: var(--accent);
+  transform-origin: left center;
+  transition: transform 1s linear;
+}
+
+.cs-waking__elapsed {
+  margin: 0;
+  color: var(--ink-muted);
+  font-family: var(--font-mono);
+  font-size: var(--text-12);
+}
+
+.cs-waking__actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--space-2);
+}
+
+.cs-modebanner {
+  position: fixed;
+  left: var(--space-4);
+  bottom: var(--space-4);
+  z-index: 95;
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  max-width: min(520px, calc(100vw - var(--space-8) - 64px));
+  padding: var(--space-3) var(--space-3) var(--space-3) var(--space-4);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-3);
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: var(--shadow);
+  font-size: var(--text-14);
+}
+
+.cs-modebanner__icon {
+  flex: none;
+  margin-top: 2px;
+  color: var(--accent);
+}
+
+.cs-modebanner__text {
+  margin: 0;
+}
+
+.cs-modebanner__close {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--ink-muted);
+  cursor: pointer;
+}
+
+.cs-modebanner__close:hover {
+  background: var(--surface-2);
+  color: var(--ink);
+}
+
+.cs-modebanner__close:focus-visible {
+  outline: var(--focus-width) solid var(--accent);
+  outline-offset: var(--focus-offset);
+}
+
+@media (max-width: 760px) {
+  .cs-modebanner { left: var(--space-2); bottom: var(--space-2); font-size: var(--text-12); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cs-waking__bar { transition: none; }
 }
 
 /* Officer navigation: keep sidebar labels visible on tablet widths */

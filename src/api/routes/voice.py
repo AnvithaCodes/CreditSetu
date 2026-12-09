@@ -61,8 +61,9 @@ def voice_tts(req: TtsRequest):
         raise HTTPException(503, str(exc))
     except voice.VoiceEngineError as exc:
         raise HTTPException(502, str(exc))
-    return Response(audio, media_type="audio/wav",
-                    headers={"X-Voice-Engine": engine, "Cache-Control": "private, max-age=3600"})
+    # Signed-in API responses are never stored by a cache (Cache-Control: no-store, set in
+    # src/api/security_headers.py); voice.synthesize keeps its own server-side cache.
+    return Response(audio, media_type="audio/wav", headers={"X-Voice-Engine": engine})
 
 
 @router.post("/voice/asr", response_model=Transcript, summary="Transcribe speech",

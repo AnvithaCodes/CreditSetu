@@ -320,6 +320,7 @@ def test_read_only_demo_answers_without_saving(client, bundle, monkeypatch):
         monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
         monkeypatch.delenv("GEMINI_API_KEY", raising=False)
         monkeypatch.setenv("DEMO_MODE", "1")
+        monkeypatch.setenv("READ_ONLY", "1")   # the client fixture pins READ_ONLY=0
         monkeypatch.setenv("RATE_LIMIT_PER_MIN", "0")
         before = len(client.get("/api/assistant/conversations").json())
 

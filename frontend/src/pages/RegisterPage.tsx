@@ -2,21 +2,23 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Link, Navigate, useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { ArrowLeft, ArrowRight } from "lucide-react";
-import { authApi } from "../api";
 import { useAuth } from "../auth";
 import { Button, LanguageTile } from "../components/ui";
-import { requestGreeting } from "../brand/Greeting";
+import { requestGreeting } from "../brand/greetingState";
 import { LANGUAGES, type LangCode } from "../i18n";
 import { AuthLayout, destinationFor, errorText, FormError } from "./auth/AuthLayout";
+import { EmailCodeField, useOtpStatus } from "./auth/EmailCode";
 import { rememberLanguage } from "./LoginPage";
 
 /**
  * /register: applicant sign-up. The language comes FIRST (the rest of the form, the welcome
- * wizard and the spoken greeting follow it); then name, mobile, a one-time code and a
- * password. The code is mocked in the demo (OTP_MOCK): no SMS is sent and the page says so,
- * showing the code the server returned. Staff accounts are never made here (admin script or
- * invite only). A new account goes straight into the welcome wizard, which starts its own
- * application.
+ * wizard, the code email and the spoken greeting follow it); then the email address and the
+ * one-time code emailed to it, a name, an optional (unverified) mobile number and a password.
+ * The page never shows a code and never says whether an address is registered: an address that
+ * already has an account gets an email saying so instead of a code. When the server cannot send
+ * codes, the page says "Sign-up is unavailable on this server" up front. Staff accounts are never
+ * made here (admin script or invite only). A new account goes straight into the welcome wizard,
+ * which starts its own application.
  */
 export function RegisterPage() {
   const { status, session, register } = useAuth();
@@ -24,12 +26,15 @@ export function RegisterPage() {
   const navigate = useNavigate();
   const [step, setStep] = useState<0 | 1>(0);
   const [language, setLanguage] = useState<LangCode | null>(null);
+  const [email, setEmail] = useState("");
   const [name, setName] = useState("");
   const [mobile, setMobile] = useState("");
   const [otp, setOtp] = useState("");
   const [password, setPassword] = useState("");
-  const [sent, setSent] = useState<{ mobile: string; demoCode: string | null } | null>(null);
-  const [busy, setBusy] = useState<"idle" | "otp" | "create">("idle");
+  const [sent, setSent] = useState<{ email: string; minutes: number } | null>(null);
+  const [busy, setBusy] = useState<"idle" | "create">("idle");
+  const otpStatus = useOtpStatus();
+  const unavailable = otpStatus === "error" ? false : otpStatus ? !otpStatus.available || otpStatus.read_only : false;
   const [error, setError] = useState("");
   const headingRef = useRef<HTMLHeadingElement>(null);
 
@@ -45,27 +50,13 @@ export function RegisterPage() {
     void i18n.changeLanguage(code);
   }
 
-  async function sendCode() {
-    setBusy("otp");
-    setError("");
-    try {
-      const res = await authApi.otp(mobile);
-      setSent({ mobile, demoCode: res.demo_code });
-      if (res.demo_code) setOtp("");
-    } catch (cause) {
-      setError(errorText(cause, t("common.error")));
-    } finally {
-      setBusy("idle");
-    }
-  }
-
   async function submit(event: FormEvent) {
     event.preventDefault();
     if (busy !== "idle") return;
     setBusy("create");
     setError("");
     try {
-      const next = await register({ name, mobile, password, otp, language });
+      const next = await register({ email: email.trim(), otp, name, password, mobile: mobile.trim() || null, language });
       requestGreeting();
       navigate(destinationFor(next), { replace: true });
     } catch (cause) {
@@ -104,61 +95,32 @@ export function RegisterPage() {
           </Button>
         </>
       ) : (
+        unavailable && otpStatus && otpStatus !== "error" ? (
+          <div className="cs-auth__otp" role="status">
+            <p>
+              <strong>{otpStatus.read_only ? t("auth.signupReadOnly") : t("auth.signupUnavailable")}</strong>
+            </p>
+            <p>{t("auth.signupUnavailableHelp")}</p>
+          </div>
+        ) : (
         <form className="cs-auth__form" onSubmit={submit} noValidate>
-          <div className="cs-field">
-            <label className="cs-field__label" htmlFor="register-name">
-              {t("auth.name")}
-            </label>
-            <input
-              id="register-name"
-              className="cs-input"
-              autoComplete="name"
-              maxLength={128}
-              required
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-            />
-          </div>
-
-          <div className="cs-field">
-            <label className="cs-field__label" htmlFor="register-mobile">
-              {t("auth.mobile")}
-            </label>
-            <div className="cs-auth__row">
-              <div className="cs-input-wrap">
-                <span className="cs-input-wrap__prefix" aria-hidden="true">
-                  +91
-                </span>
-                <input
-                  id="register-mobile"
-                  className="cs-input cs-input--prefixed cs-input--prefixed-wide"
-                  type="tel"
-                  inputMode="numeric"
-                  autoComplete="tel-national"
-                  maxLength={14}
-                  required
-                  value={mobile}
-                  aria-describedby="register-mobile-hint"
-                  onChange={(e) => {
-                    setMobile(e.target.value);
-                    setSent(null);
-                  }}
-                />
-              </div>
-              <Button variant="secondary" onClick={() => void sendCode()} disabled={!mobile || busy !== "idle"}>
-                {sent ? t("auth.resendCode") : t("auth.sendCode")}
-              </Button>
-            </div>
-            <span className="cs-field__hint" id="register-mobile-hint">
-              {t("auth.mobileHint")}
-            </span>
-          </div>
+          <EmailCodeField
+            id="register-email"
+            purpose="register"
+            email={email}
+            onEmail={setEmail}
+            onSent={(next) => {
+              setSent(next);
+              if (next) setOtp("");
+            }}
+            language={language ?? i18n.language}
+          />
 
           {sent ? (
             <div className="cs-auth__otp" role="status">
-              <p>{t("auth.codeSent", { mobile: sent.mobile })}</p>
-              {sent.demoCode ? (
-                <p className="cs-auth__otp-demo">{t("auth.demoCode", { code: sent.demoCode })}</p>
+              <p>{t("auth.codeSentEmail", { email: sent.email, minutes: sent.minutes })}</p>
+              {otpStatus && otpStatus !== "error" && otpStatus.channel === "console" ? (
+                <p className="cs-auth__otp-demo">{t("auth.codeInLog")}</p>
               ) : null}
             </div>
           ) : null}
@@ -178,6 +140,46 @@ export function RegisterPage() {
               value={otp}
               onChange={(e) => setOtp(e.target.value.replace(/\D/g, ""))}
             />
+          </div>
+
+          <div className="cs-field">
+            <label className="cs-field__label" htmlFor="register-name">
+              {t("auth.name")}
+            </label>
+            <input
+              id="register-name"
+              className="cs-input"
+              autoComplete="name"
+              maxLength={128}
+              required
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+            />
+          </div>
+
+          <div className="cs-field">
+            <label className="cs-field__label" htmlFor="register-mobile">
+              {t("auth.mobileOptional")}
+            </label>
+            <div className="cs-input-wrap">
+              <span className="cs-input-wrap__prefix" aria-hidden="true">
+                +91
+              </span>
+              <input
+                id="register-mobile"
+                className="cs-input cs-input--prefixed cs-input--prefixed-wide"
+                type="tel"
+                inputMode="numeric"
+                autoComplete="tel-national"
+                maxLength={14}
+                value={mobile}
+                aria-describedby="register-mobile-hint"
+                onChange={(e) => setMobile(e.target.value)}
+              />
+            </div>
+            <span className="cs-field__hint" id="register-mobile-hint">
+              {t("auth.mobileOptionalHint")}
+            </span>
           </div>
 
           <div className="cs-field">
@@ -210,13 +212,14 @@ export function RegisterPage() {
             <Button
               className="cs-btn--gradient"
               type="submit"
-              disabled={busy !== "idle" || !name.trim() || !sent || otp.length !== 6 || !password}
+              disabled={busy !== "idle" || !email.trim() || !name.trim() || !sent || otp.length !== 6 || !password}
             >
               {busy === "create" ? t("auth.creating") : t("auth.create")}
               <ArrowRight aria-hidden="true" focusable="false" size={18} />
             </Button>
           </div>
         </form>
+        )
       )}
 
       <p className="cs-auth__links">

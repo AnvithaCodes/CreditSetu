@@ -1,16 +1,13 @@
-import { apiUrl } from "../lib/apiUrl";
 import { usePlatformText } from "./usePlatformText";
-import { refreshSession } from "../api";
-import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
 import type { FormEvent, ReactNode } from "react";
 import { useLocation } from "react-router-dom";
 import { Button, Checkbox, DataTable, Input, PageHeader, Select, type Column, type TableSort } from "../components/ui";
 import { platformEyebrow } from "./navigation";
 
-export const API = "/api/platform";
-export type Row = Record<string, unknown> & { id: number };
-export type Enterprise = Row & { name: string; district: string; state: string; sector: string };
-export type User = { id: number; display_name: string; role: string; email: string };
+// The fetch layer lives in ./api (no UI), so the app shell can use it without this module.
+export { API, call, useResource, type Enterprise, type Row, type User } from "./api";
+import type { Enterprise, Row } from "./api";
 
 export function EnterpriseCombobox({
   enterprises,
@@ -90,65 +87,6 @@ export function EnterpriseCombobox({
       )}
     </div>
   );
-}
-
-const registryChange = "creditsetu-registry-change";
-const registryPath = /^\/enterprises(?:\/\d+)?$/;
-
-export async function call<T>(path: string, method = "GET", body?: unknown, base = API): Promise<T> {
-  const send = () => fetch(apiUrl(base + path), {
-    method,
-    credentials: "include",
-    headers: body === undefined ? {} : { "Content-Type": "application/json" },
-    body: body === undefined ? undefined : JSON.stringify(body),
-  });
-  let response = await send();
-  if (response.status === 401 && base === API && await refreshSession()) response = await send();
-  if (!response.ok) {
-    const info = await response.json().catch(() => ({}));
-    const detail = info.detail;
-    throw new Error(typeof detail === "string" ? detail : Array.isArray(detail)
-      ? detail.map((row: { loc?: string[]; msg: string }) => (row.loc?.slice(-1)[0] || "Input") + ": " + row.msg).join(" · ")
-      : "Request failed (" + response.status + ")");
-  }
-  if (base === API && ["POST", "PUT", "DELETE"].includes(method) && registryPath.test(path)) {
-    window.dispatchEvent(new Event(registryChange));
-    try { localStorage.setItem(registryChange, String(Date.now())); } catch { /* Same-tab refresh still works. */ }
-  }
-  if (response.status === 204) return undefined as T;
-  return response.json();
-}
-
-export function useResource<T>(path: string | null, base = API) {
-  const [data, setData] = useState<T>();
-  const [error, setError] = useState("");
-  const [busy, setBusy] = useState(Boolean(path));
-  const [revision, setRevision] = useState(0);
-  const currentPath = useRef("");
-  const reload = useCallback(() => setRevision(v => v + 1), []);
-  useEffect(() => {
-    let active = true;
-    const key = base + (path ?? "");
-    if (currentPath.current !== key || !path || !registryPath.test(path)) setData(undefined);
-    currentPath.current = key;
-    setError(""); setBusy(Boolean(path));
-    if (path) call<T>(path, "GET", undefined, base).then(result => { if (active) setData(result); })
-      .catch(e => { if (active) setError(e.message); }).finally(() => { if (active) setBusy(false); });
-    return () => { active = false; };
-  }, [path, revision, base]);
-  useEffect(() => {
-    if (base !== API || !path || !registryPath.test(path)) return;
-    const onStorage = (event: StorageEvent) => { if (event.key === registryChange) reload(); };
-    window.addEventListener(registryChange, reload);
-    window.addEventListener("storage", onStorage);
-    window.addEventListener("focus", reload);
-    return () => {
-      window.removeEventListener(registryChange, reload);
-      window.removeEventListener("storage", onStorage);
-      window.removeEventListener("focus", reload);
-    };
-  }, [path, base, reload]);
-  return { data, error, busy, reload };
 }
 
 export const money = (value: unknown) => Number(value || 0).toLocaleString("en-IN", { style: "currency", currency: "INR", maximumFractionDigits: 2 });

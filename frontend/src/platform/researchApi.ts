@@ -1,6 +1,6 @@
 // Typed client for the CreditSetu FastAPI backend (src/api).
 
-import { apiUrl } from "../lib/apiUrl";
+import { apiCredentials, apiUrl } from "../lib/apiUrl";
 export type Decision = "APPROVE" | "REFER" | "REJECT";
 export type RecourseStatus = "not_applicable" | "found" | "infeasible";
 
@@ -169,7 +169,7 @@ export type Results = any;
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
   const res = await fetch(apiUrl(`/api/platform${path}`), {
-    credentials: "include",
+    credentials: apiCredentials(),
     headers: { "Content-Type": "application/json" },
     ...init,
   });

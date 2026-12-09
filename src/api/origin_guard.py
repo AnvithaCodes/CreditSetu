@@ -12,10 +12,13 @@ runs. Requests without an Origin header (curl, server-to-server, the test client
 browser cross-site requests: modern browsers send Origin on every cross-origin unsafe request.
 """
 import json
+import logging
 import os
 from urllib.parse import urlsplit
 
 from src import config
+
+log = logging.getLogger("creditsetu.origin_guard")
 
 UNSAFE = {"POST", "PUT", "PATCH", "DELETE"}
 
@@ -44,23 +47,10 @@ class OriginGuardMiddleware:
                 and scope.get("path", "").startswith("/api/")):
             headers = {k.decode("latin-1").lower(): v.decode("latin-1") for k, v in scope.get("headers", [])}
             origin = headers.get("origin")
-            if scope.get("path", "").startswith("/api/platform/legal/"):
-              print(
-              f"[OriginGuard DEBUG] "
-              f"method={scope.get('method')} "
-              f"origin={origin!r} "
-              f"host={headers.get('host')!r} "
-              f"cors={config.CORS_ORIGINS!r}"
-              )
             if origin is not None and not _allowed(origin.strip(), headers.get("host", "")):
-                print(
-                f"[OriginGuard] BLOCKED | "
-                f"method={scope.get('method')} | "
-                f"path={scope.get('path')} | "
-                f"origin={origin!r} | "
-                f"host={headers.get('host')!r} | "
-                f"allowed_origins={config.CORS_ORIGINS!r}"
-                )
+                # Logged so a misconfigured CORS_ORIGINS (e.g. the Android app's origin) is easy to spot.
+                log.warning("origin guard blocked %s %s from origin %r (host %r)",
+                            scope.get("method"), scope.get("path"), origin, headers.get("host"))
                 body = json.dumps({"detail": "Request origin is not allowed"}).encode()
                 await send({"type": "http.response.start", "status": 403,
                             "headers": [(b"content-type", b"application/json"),

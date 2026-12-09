@@ -1,7 +1,6 @@
-import { useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
+import { lazy, Suspense, useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, NavLink, useLocation, useNavigate } from "react-router-dom";
-import { pulseDashboardElement } from "../../lib/assistant";
 import { PageTransition, setAppReduceMotion, useAppReduceMotion } from "../../motion";
 import {
   Accessibility,
@@ -16,7 +15,6 @@ import {
   Sun,
 } from "lucide-react";
 import { useDemo } from "../../demo/DemoTour";
-import { QrCard } from "../../demo/QrCard";
 import { personaFor, useAuth, type Role } from "../../auth";
 import { useTheme, type Theme } from "../../theme";
 import { api, type ApplicantSummary } from "../../api";
@@ -31,7 +29,6 @@ import {
   SyntheticStrip,
   type CommandItem,
 } from "../ui";
-import { getTTS } from "../../lib/tts";
 import { prefetchResult, ScreenFallback } from "../../routes";
 import { ConstellationField } from "./ConstellationField";
 import { ILLUSTRATIONS } from "../../brand/illustrations";
@@ -42,6 +39,10 @@ import { navEntries, navSimplified, type NavEntry } from "../../navModel";
 import { HubTabs, SimpleSidebarNav } from "./SimpleNav";
 import { ASK_SETU_EVENT, AskSetu } from "./AskSetu";
 import { LanguageMenu } from "./LanguageMenu";
+
+// Loaded when needed, not with the shell: the demo QR (and its encoder) opens in a dialog,
+// speech is only cancelled once something spoke, and a #anchor pulse needs a hash.
+const QrCard = lazy(() => import("../../demo/QrCard").then((mod) => ({ default: mod.QrCard })));
 
 type Density = "comfortable" | "compact";
 type TextSize = "a" | "a-plus" | "a-plus-plus";
@@ -129,7 +130,7 @@ function AppShellReady({ role }: { role: Role }) {
   function setVoice(value: boolean) {
     setVoiceState(value);
     writeStored(STORAGE.voice, value ? "on" : "off");
-    if (!value) getTTS().cancel();
+    if (!value) void import("../../lib/tts").then((mod) => mod.getTTS().cancel());
   }
 
   // Density is reflected on <html> as well so portalled surfaces inherit the
@@ -250,7 +251,7 @@ function ApplicantChrome({ prefs }: { prefs: Preferences }) {
     const id = location.hash.replace(/^#/, "");
     if (!id) return;
     const timer = window.setTimeout(() => {
-      pulseDashboardElement(id);
+      void import("../../lib/assistant").then((mod) => mod.pulseDashboardElement(id));
     }, 180);
     return () => window.clearTimeout(timer);
   }, [location.pathname, location.hash]);
@@ -929,7 +930,11 @@ function AvatarMenu() {
         </div>
       ) : null}
       <Dialog open={qr} onClose={() => setQr(false)} title="Open the demo on your phone">
-        <QrCard />
+        {qr ? (
+          <Suspense fallback={null}>
+            <QrCard />
+          </Suspense>
+        ) : null}
       </Dialog>
     </div>
   );

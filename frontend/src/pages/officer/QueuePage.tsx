@@ -596,12 +596,20 @@ export function QueuePage() {
         0,
         filtered.findIndex((row) => row.applicant_id === cursorId),
       );
+      // Step from the latest cursor, not the one this handler was attached with: keys pressed
+      // faster than a render (held j, a busy machine) would otherwise each step from the same
+      // row and moves were lost.
+      const step = (by: number) =>
+        setCursorId((current) => {
+          const at = Math.max(0, filtered.findIndex((row) => row.applicant_id === current));
+          return filtered[Math.min(Math.max(at + by, 0), filtered.length - 1)].applicant_id;
+        });
       if (event.key === "j" || event.key === "ArrowDown") {
         event.preventDefault();
-        setCursorId(filtered[Math.min(index + 1, filtered.length - 1)].applicant_id);
+        step(1);
       } else if (event.key === "k" || event.key === "ArrowUp") {
         event.preventDefault();
-        setCursorId(filtered[Math.max(index - 1, 0)].applicant_id);
+        step(-1);
       } else if (event.key === "Enter") {
         event.preventDefault();
         openCase(filtered[index].applicant_id);

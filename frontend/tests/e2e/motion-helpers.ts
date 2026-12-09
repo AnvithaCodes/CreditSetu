@@ -9,6 +9,12 @@ import { expect, type Page } from "@playwright/test";
  * Use it before measuring geometry, taking screenshots or running axe with motion ON --
  * a half-faded element has a lower contrast than the settled UI.
  */
+/**
+ * The config runs every test with prefers-reduced-motion: reduce. A spec (or describe block)
+ * that tests motion itself opts back in with `test.use(MOTION_ON)`.
+ */
+export const MOTION_ON = { contextOptions: { reducedMotion: "no-preference" as const } };
+
 export async function motionSettled(page: Page, timeout = 10_000) {
   await expect(page.locator('[data-leaving="true"]')).toHaveCount(0, { timeout });
   await expect(page.locator('[data-chart-settled="false"]')).toHaveCount(0, { timeout });
@@ -53,11 +59,50 @@ export async function expectElementShot(
   maxDiffPixelRatio = 0.02,
 ) {
   await locator.scrollIntoViewIfNeeded();
-  const size = await locator.evaluate((el) => ({ w: (el as HTMLElement).offsetWidth, h: (el as HTMLElement).offsetHeight }));
-  const box = (await locator.boundingBox())!;
+  // Capture only once the element's box holds still across two reads: measuring while the
+  // layout around it was still settling clipped it a pixel or two off (270 px instead of 272).
+  const geometry = () =>
+    locator.evaluate((el) => {
+      const r = el.getBoundingClientRect();
+      return { x: r.x, y: r.y, w: (el as HTMLElement).offsetWidth, h: (el as HTMLElement).offsetHeight };
+    });
+  let last = "";
+  await expect
+    .poll(async () => {
+      const now = JSON.stringify(await geometry());
+      const steady = now === last;
+      last = now;
+      return steady;
+    })
+    .toBe(true);
+  const box = JSON.parse(last) as { x: number; y: number; w: number; h: number };
   const shot = await locator.page().screenshot({
-    clip: { x: Math.floor(box.x), y: Math.floor(box.y), width: size.w, height: size.h },
+    clip: { x: Math.floor(box.x), y: Math.floor(box.y), width: box.w, height: box.h },
     animations: "disabled",
   });
   expect(shot).toMatchSnapshot(name, { maxDiffPixelRatio });
+}
+
+/**
+ * Let the page render `count` more frames. Use it in place of a fixed sleep when asserting
+ * that something does NOT change: anything a frame-driven effect would move has had its frames.
+ */
+export async function nextFrames(page: Page, count = 2) {
+  await page.evaluate(
+    (n) =>
+      new Promise<void>((resolve) => {
+        const step = (left: number) => (left <= 0 ? resolve() : requestAnimationFrame(() => step(left - 1)));
+        step(n);
+      }),
+    count,
+  );
+}
+
+/**
+ * Stop page time (after `page.clock.install()`): no timer or animation frame runs until the
+ * test moves the clock with `page.clock.runFor(ms)`. For UI that steps on a timer, so each
+ * step can be asserted however slow the runner is.
+ */
+export async function freezePageTime(page: Page) {
+  await page.clock.pauseAt(await page.evaluate(() => Date.now() + 1_000));
 }

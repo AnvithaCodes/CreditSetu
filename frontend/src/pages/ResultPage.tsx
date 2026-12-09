@@ -17,7 +17,8 @@ import { PageArt } from "../components/applicant/PageArt";
 import type { ConstellationPoint, Neighbour } from "../api";
 import { cacheApplication, cachedApplication, type MyApplication } from "../lib/myApplication";
 import { estimateRange } from "../lib/stats";
-import { cameFrom, Crossfade, SharedElement, Stagger } from "../motion";
+import { cameFrom, Crossfade, Stagger } from "../motion";
+import { SharedElement } from "../motion/SharedElement";
 
 type Phase = "loading" | "ready" | "empty" | "unlinked" | "error";
 

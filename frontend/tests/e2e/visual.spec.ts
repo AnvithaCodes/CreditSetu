@@ -1,5 +1,6 @@
 import { expect, installAuthStub, test, type Page } from "./base";
 import { applicantId, FIXED_NOW, stubFromFixtures, type Persona } from "./fixture-api";
+import { motionSettled } from "./motion-helpers";
 
 /**
  * Visual regression: every route x theme x viewport, plus element snapshots of the gauge,
@@ -48,10 +49,11 @@ async function open(page: Page, path: string, persona: Persona, theme: "day" | "
   await stubFromFixtures(page, { persona, theme });
   await page.goto(`${path}${path.includes("?") ? "&" : "?"}motion=off`);
   await expect(page.locator("h1").first()).toBeAttached();
-  await page.waitForLoadState("networkidle", { timeout: 4000 }).catch(() => undefined);
   await page.evaluate(() => document.fonts.ready);
   // Loading states have resolved: no skeleton and no "Loading" status left.
   await expect(page.locator('.cs-skeleton, [aria-label^="Loading"]')).toHaveCount(0, { timeout: 10_000 });
+  // The constellation's drawing loop is its own chunk: wait for its first frame.
+  await expect(page.locator("canvas.cs-constellation:not([data-painted])")).toHaveCount(0, { timeout: 10_000 });
   // The hero card (landing, login) and its live figures load after the page: wait for them.
   if (path === "/") {
     // The landing's live counters, and the sections that skip painting while off-screen.
@@ -61,6 +63,8 @@ async function open(page: Page, path: string, persona: Persona, theme: "day" | "
     await expect(page.locator('[data-card-state="ready"]').first()).toBeVisible({ timeout: 10_000 });
     await expect(page.locator(".cs-livestrip__cell").first()).toBeVisible();
   }
+  // Charts have reported settled and nothing is still mid-transition.
+  await motionSettled(page);
 }
 
 test.describe("routes @visual", () => {

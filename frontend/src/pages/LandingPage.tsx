@@ -15,6 +15,7 @@ import { VERDICT_LABEL, VERDICT_SUMMARY, verdictFor } from "../lib/dashboard";
 import { estimateRange } from "../lib/stats";
 import { isMotionReduced } from "../motion";
 import { roleHome } from "../navigation";
+import { prefetchLogin } from "../routes";
 import { translationReview } from "../i18n";
 import { useTheme } from "../theme";
 
@@ -47,6 +48,16 @@ export function LandingPage() {
   const { theme } = useTheme();
   const demo = useDemo();
   const data = useLandingData();
+  // /login is its own chunk: warm it once the landing has settled, so "Sign in" opens at once.
+  useEffect(() => {
+    const w = window as Window & { requestIdleCallback?: (cb: () => void, o?: { timeout: number }) => number; cancelIdleCallback?: (id: number) => void };
+    if (!w.requestIdleCallback) {
+      const timer = window.setTimeout(prefetchLogin, 2000);
+      return () => window.clearTimeout(timer);
+    }
+    const id = w.requestIdleCallback(prefetchLogin, { timeout: 4000 });
+    return () => w.cancelIdleCallback?.(id);
+  }, []);
   if (session) return <Navigate to={roleHome(session.role)} replace />;
 
   const points = data.constellation.state === "ready" ? data.constellation.value.points : null;
@@ -180,7 +191,9 @@ function HeroArt() {
         alt=""
         decoding="async"
         loading={eager ? "eager" : "lazy"}
-        {...{ fetchpriority: "low" }}
+        // The sky is the largest paint on the landing (its LCP element): fetch it first. At
+        // "low" it queued behind scripts and fonts and LCP slid to 3-4.5 s on a busy machine.
+        {...{ fetchpriority: key === "sky" ? "high" : "low" }}
         style={{ ["--depth" as string]: item.depth }}
       />
     );

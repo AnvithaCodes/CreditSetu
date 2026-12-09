@@ -27,10 +27,17 @@ describe("dependency hygiene", () => {
   });
 
   it("build and test tools are devDependencies", () => {
-    for (const tool of ["postcss", "autoprefixer", "tailwindcss", "@axe-core/playwright", "lighthouse", "vite",
+    for (const tool of ["@axe-core/playwright", "lighthouse", "vite", "rollup-plugin-visualizer",
                         "vitest", "typescript", "tsx", "@playwright/test"]) {
       expect(pkg.dependencies?.[tool], tool).toBeUndefined();
       expect(pkg.devDependencies?.[tool], tool).toBeDefined();
+    }
+  });
+
+  it("has no unused styling toolchain (no Tailwind config; class names are plain CSS)", () => {
+    // postcss itself still arrives through vite (its patched minimum is checked above).
+    for (const name of ["tailwindcss", "autoprefixer", "postcss", "tailwind-merge", "clsx", "class-variance-authority"]) {
+      expect({ ...pkg.dependencies, ...pkg.devDependencies }, name).not.toHaveProperty(name);
     }
   });
 

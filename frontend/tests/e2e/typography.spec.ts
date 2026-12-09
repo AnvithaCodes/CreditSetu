@@ -32,7 +32,9 @@ for (const width of [1440, 1024, 390]) {
       await boot(page, role);
       await page.goto(path);
       await expect(page.locator("h1")).toHaveCount(1);
-      expect(await h1Size(page)).toBeLessThanOrEqual(32);
+      // Retried: a page that swaps its loading title for its error title can detach the H1
+      // between finding it and reading its style (NaN once in CI).
+      await expect.poll(() => h1Size(page)).toBeLessThanOrEqual(32);
     });
   }
 }

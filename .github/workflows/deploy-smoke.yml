@@ -1,0 +1,46 @@
+name: deploy-smoke
+
+# After each deploy of the public demo, check the live site end to end and fail on any error.
+# Render deploys main automatically; this run waits until the live /api/health reports the pushed
+# commit (release.commit, from RENDER_GIT_COMMIT), then runs scripts/smoke_check.py against it.
+# The URL comes from the repository variable DEMO_URL (docs/DEPLOY.md); without it the run is
+# skipped with a notice. Run it by hand (Actions > deploy-smoke > Run workflow) before a demo.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      url:
+        description: "Base URL to check (defaults to the DEMO_URL repository variable)"
+        required: false
+        default: ""
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-smoke
+  cancel-in-progress: true          # a newer push supersedes the wait for an older deploy
+
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    # A Docker deploy on the free plan (build, model training, start, seed) takes 5-15 minutes.
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version-file: .python-version
+      - name: Smoke-check the live demo
+        env:
+          URL: ${{ inputs.url || vars.DEMO_URL }}
+          # On a push, wait for that commit to be live; by hand, check whatever is live now.
+          EXPECT: ${{ github.event_name == 'push' && github.sha || '' }}
+        run: |
+          if [ -z "$URL" ]; then
+            echo "::notice::DEMO_URL is not set; no deployment to check (docs/DEPLOY.md)."
+            exit 0
+          fi
+          python scripts/smoke_check.py --base "$URL" --wait 1800 \
+            ${EXPECT:+--expect-commit "$EXPECT"} --summary "$GITHUB_STEP_SUMMARY"

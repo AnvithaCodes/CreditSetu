@@ -79,7 +79,7 @@ describe("useLive", () => {
       act(() => latest().onerror?.());
       await act(async () => vi.advanceTimersByTime(30_000));
     }
-    expect(fetchMock).toHaveBeenCalledWith("/api/portfolio/summary");
+    expect(fetchMock).toHaveBeenCalledWith("/api/portfolio/summary", { credentials: "same-origin" });
     expect(result.current.status).toBe("polling");
     expect(result.current.last).toEqual({ event: "poll", data: { total_scores: 3 } });
     const calls = fetchMock.mock.calls.length;
@@ -102,7 +102,7 @@ describe("useLive", () => {
     vi.stubGlobal("fetch", fetchMock);
     const { result } = renderHook(() => useLive("/s", { pollUrl: "/poll" }));
     await act(async () => vi.advanceTimersByTime(0));
-    expect(fetchMock).toHaveBeenCalledWith("/poll");
+    expect(fetchMock).toHaveBeenCalledWith("/poll", { credentials: "same-origin" });
     expect(result.current.status).toBe("polling");
   });
 });

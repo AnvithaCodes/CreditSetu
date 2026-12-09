@@ -44,6 +44,8 @@ frontend/dist/
 .pytest_cache/
 frontend/playwright-report/
 frontend/test-results/
+frontend/playwright-report-flaky/
+frontend/test-results-flaky/
 screenshots/
 
 # Downloaded public datasets (re-fetched by src/real_data.py)
@@ -57,6 +59,11 @@ screenshots.zip
 # Local voice tools (eSpeak NG extracted by the setup step; see README)
 tools/
 frontend/dist-ssr/
+frontend/bundle-*.json
+frontend/bundle-delta.md
 
 # Slim source zips (scripts/make_slim_zip.ps1)
 creditsetu-slim-*.zip
+
+# Test reports (CI writes them for scripts/gen_tests_md.py --from-reports)
+reports/

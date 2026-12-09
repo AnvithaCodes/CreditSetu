@@ -1,13 +1,16 @@
-import AxeBuilder from "@axe-core/playwright";
+import AxeBuilder from "./axe";
 import { existsSync, mkdirSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { chromium } from "@playwright/test";
 import { expect, test, type Page, type Route } from "./base";
-import { motionSettled } from "./motion-helpers";
+import { MOTION_ON, motionSettled, nextFrames } from "./motion-helpers";
 
 /**
  * Motion system acceptance tests (src/motion). They run against the production build.
  */
+
+// These tests are about motion itself: run them with motion on (the config default is off).
+test.use(MOTION_ON);
 
 const FIXTURES = ["tests/e2e/fixtures", "frontend/tests/e2e/fixtures"]
   .map((relative) => resolve(process.cwd(), relative))
@@ -31,26 +34,43 @@ async function asApplicant(page: Page) {
   });
 }
 
-/** Per-frame log of the shared gauge(s): [ms, transform, x, y] while `action` runs. */
-async function recordGauge(page: Page, action: () => Promise<void>, ms = 1200) {
+/**
+ * Per-frame log of the shared gauge(s): [frame time, transform, x, y, id] while `action` runs.
+ * The time is the frame's own timestamp (what the animation engine steps by), not when this
+ * callback happened to run in a busy frame.
+ */
+async function recordGauge(page: Page, action: () => Promise<void>, ms = 8_000) {
   await page.evaluate((duration) => {
-    const w = window as unknown as { gaugeLog: Array<[number, string, number, number, number]> };
+    const w = window as unknown as { gaugeLog: Array<[number, string, number, number, number]>; gaugeDone: boolean };
     w.gaugeLog = [];
+    w.gaugeDone = false;
     const t0 = performance.now();
     const ids = new WeakMap<Element, number>();
     let nextId = 0;
-    const tick = () => {
+    let moved = false;
+    let still = 0;
+    const tick = (frame: number) => {
       for (const el of document.querySelectorAll<HTMLElement>(".cs-shared-gauge")) {
         if (!ids.has(el)) ids.set(el, nextId++);
         const r = el.getBoundingClientRect();
-        w.gaugeLog.push([performance.now() - t0, getComputedStyle(el).transform, r.x, r.y, ids.get(el)!]);
+        w.gaugeLog.push([frame - t0, getComputedStyle(el).transform, r.x, r.y, ids.get(el)!]);
       }
-      if (performance.now() - t0 < duration) requestAnimationFrame(tick);
+      // Done once the gauge has moved and then held still for 3 frames (or after `duration`):
+      // when the next page renders depends on the machine, so a fixed window could end
+      // before the hop began.
+      const moving = w.gaugeLog.slice(-8).filter(([t]) => t === frame - t0).some(([, m]) => m !== "none" && m !== "matrix(1, 0, 0, 1, 0, 0)");
+      if (moving) {
+        moved = true;
+        still = 0;
+      } else if (moved) still += 1;
+      if ((moved && still >= 3) || performance.now() - t0 >= duration) w.gaugeDone = true;
+      else requestAnimationFrame(tick);
     };
     requestAnimationFrame(tick);
   }, ms);
   await action();
-  await page.waitForTimeout(ms + 200);
+  // The recorder stops itself once the hop is over (at most `ms` of page time).
+  await page.waitForFunction(() => (window as unknown as { gaugeDone: boolean }).gaugeDone, undefined, { timeout: ms + 10_000 });
   return page.evaluate(
     () => (window as unknown as { gaugeLog: Array<[number, string, number, number, number]> }).gaugeLog,
   );
@@ -95,6 +115,17 @@ test("the gauge travels from /home to /result as a shared element, inside the UI
   await motionSettled(page);
   const rangeText = (text: string | null) => (text ?? "").replace(/\s+/g, "");
   const homeRange = rangeText(await page.locator(".cs-bandgauge__numeral").first().textContent());
+  // /home prefetches the /result chunk on mount. Until it has loaded, the route suspends for
+  // a frame on the click and the hop starts late or not at all (a busy runner fetched it too
+  // late in 4 of 5 runs). Import the same module: it resolves once the chunk has evaluated.
+  await expect
+    .poll(() => page.evaluate(() => performance.getEntriesByType("resource").some((e) => /\/assets\/ResultPage-[^/]+\.js$/.test(e.name))))
+    .toBe(true);
+  await page.evaluate(async () => {
+    const chunk = performance.getEntriesByType("resource").find((e) => /\/assets\/ResultPage-[^/]+\.js$/.test(e.name))!;
+    await import(/* @vite-ignore */ chunk.name);
+  });
+  await nextFrames(page);
 
   const log = await recordGauge(page, () => page.getByRole("link", { name: "My result" }).first().click());
   await expect(page.getByRole("heading", { level: 1, name: "My result" })).toBeVisible();
@@ -103,12 +134,19 @@ test("the gauge travels from /home to /result as a shared element, inside the UI
   expect(inFlight.length, "the gauge must be seen mid-flight").toBeGreaterThan(2);
   // Budget per element: the incoming gauge's hop, and the outgoing one's while its page fades.
   // The configured duration (--motion-shared, 360ms < 400ms) is enforced exactly by
-  // motion.test.ts; measured from rendered frames, allow two frames of delivery jitter.
-  const FRAME_JITTER_MS = 2 * 17;
+  // motion.test.ts; measured from rendered frames, allow two frames of delivery jitter, a frame
+  // being the longest gap between frames seen during the hop (17 ms at best). A loaded runner
+  // delivered 40-60 ms frames; a hop that really ran long still fails.
+  // The hop is the frames in which the transform CHANGES: once it lands, the outgoing gauge
+  // rests at its final transform until its page unmounts, and on a busy machine that wait
+  // (the next route's chunk loading) is not part of the hop.
   for (const id of new Set(inFlight.map((e) => e[4]))) {
-    const frames = inFlight.filter((e) => e[4] === id);
-    const span = frames[frames.length - 1][0] - frames[0][0];
-    expect(span, `shared hop of gauge ${id}`).toBeLessThan(400 + FRAME_JITTER_MS);
+    const frames = log.filter((e) => e[4] === id);
+    const changes = frames.filter((e, i) => i > 0 && e[1] !== frames[i - 1][1]).map((e) => e[0]);
+    const span = changes[changes.length - 1] - changes[0];
+    const during = frames.map((e) => e[0]).filter((t) => t >= changes[0] && t <= changes[changes.length - 1]);
+    const frame = Math.max(17, ...during.slice(1).map((t, i) => t - during[i]));
+    expect(span, `shared hop of gauge ${id} (frames up to ${Math.round(frame)} ms apart)`).toBeLessThan(400 + 2 * frame);
   }
   // Position only: never a scale (a stretched gauge would distort its numerals).
   for (const [, t] of inFlight) {
@@ -139,11 +177,15 @@ test("the Reduce motion switch is in the Accessibility popover and persists", as
 
 test("trace: no long task over 200ms during the hero animation", async ({ page }, testInfo) => {
   await page.addInitScript(() => {
-    const w = window as unknown as { longTasks: Array<{ start: number; duration: number }> };
+    const w = window as unknown as { longTasks: Array<{ start: number; duration: number }>; flushLongTasks: () => void };
     w.longTasks = [];
-    new PerformanceObserver((list) => {
-      for (const entry of list.getEntries()) w.longTasks.push({ start: entry.startTime, duration: entry.duration });
-    }).observe({ type: "longtask", buffered: true });
+    const record = (entries: PerformanceEntry[]) => {
+      for (const entry of entries) w.longTasks.push({ start: entry.startTime, duration: entry.duration });
+    };
+    const observer = new PerformanceObserver((list) => record(list.getEntries()));
+    observer.observe({ type: "longtask", buffered: true });
+    // Hand over entries the observer has queued but not yet delivered.
+    w.flushLongTasks = () => record(observer.takeRecords());
   });
   await asApplicant(page);
   // A Chromium performance trace of the run is kept as an artifact for diagnosis.
@@ -157,14 +199,17 @@ test("trace: no long task over 200ms during the hero animation", async ({ page }
   await page.waitForFunction(() => performance.getEntriesByName("cs:hero-settled").length > 0, undefined, {
     timeout: 15_000,
   });
-  await page.waitForTimeout(300);                          // let the observer flush
   if (tracing) await browser!.stopTracing();
 
-  const { start, settled, tasks } = await page.evaluate(() => ({
-    start: performance.getEntriesByName("cs:hero-start")[0].startTime,
-    settled: performance.getEntriesByName("cs:hero-settled")[0].startTime,
-    tasks: (window as unknown as { longTasks: Array<{ start: number; duration: number }> }).longTasks,
-  }));
+  const { start, settled, tasks } = await page.evaluate(() => {
+    const w = window as unknown as { longTasks: Array<{ start: number; duration: number }>; flushLongTasks: () => void };
+    w.flushLongTasks();
+    return {
+      start: performance.getEntriesByName("cs:hero-start")[0].startTime,
+      settled: performance.getEntriesByName("cs:hero-settled")[0].startTime,
+      tasks: w.longTasks,
+    };
+  });
   expect(settled - start, "hero animation length").toBeLessThanOrEqual(1200);
   const during = tasks.filter((t) => t.start + t.duration >= start && t.start <= settled);
   expect(during.filter((t) => t.duration > 200), JSON.stringify(during)).toEqual([]);

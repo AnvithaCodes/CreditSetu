@@ -9,12 +9,13 @@ dashboard at / -- so the full demo is one process.
 
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI, Request
+from fastapi import FastAPI, HTTPException, Request
+from fastapi.openapi.docs import get_redoc_html, get_swagger_ui_html
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.middleware.gzip import GZipMiddleware
 import logging
 
-from fastapi.responses import FileResponse, JSONResponse, Response
+from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
 from src import config
@@ -24,6 +25,7 @@ from src import security
 from src.api.deps import current_user, require
 from src.api.origin_guard import OriginGuardMiddleware
 from src.api.security_headers import SecurityHeadersMiddleware
+from src.api import security_endpoints
 from src.api.routes import auth, constellation, demo, identity, ledger, live, me, officer, public, research, score, voice
 from src.assistant import router as assistant_router
 from src.api.service import ModelNotTrainedError, get_service
@@ -65,6 +67,9 @@ def _warm_regulatory_index() -> None:
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     security.check_production_config()      # fail fast: production needs a strong SECRET_KEY
+    from src.otp.providers import log_startup_status
+    log_startup_status()                    # loud warning when sign-up codes cannot be sent
+    security_endpoints.log_startup_status() # says so when security.txt is not served
     init_db()
     core.init_platform_db()
     core.ensure_first_admin()
@@ -90,12 +95,17 @@ class _StreamSafeGZipMiddleware(GZipMiddleware):
         return await super().__call__(scope, receive, send)
 
 
+# The docs routes are registered below and checked per request (config.api_docs_enabled), so
+# APP_ENV=production answers 404 for /docs, /redoc and /openapi.json.
 app = FastAPI(
     title="CreditSetu API",
     version="2.0",
     description="Calibrated, explainable alternative-credit decision support "
                 "(research prototype on synthetic data).",
     lifespan=lifespan,
+    docs_url=None,
+    redoc_url=None,
+    openapi_url=None,
     telemetry={
         "tracing": False,
         "metrics": False,
@@ -122,6 +132,7 @@ SIGNED_IN = [Depends(current_user)]
 OFFICERS = [Depends(require("officer"))]
 RESEARCH_STAFF = [Depends(require("researcher", "officer"))]
 
+app.include_router(security_endpoints.router)     # POST /api/csp-report, /.well-known/security.txt
 app.include_router(auth.router, prefix="/api")
 app.include_router(public.router, prefix="/api")
 app.include_router(identity.public_router, prefix="/api")
@@ -161,6 +172,29 @@ def _openapi():
 app.openapi = _openapi
 
 
+def _docs_or_404() -> None:
+    if not config.api_docs_enabled():
+        raise HTTPException(status_code=404, detail="Not Found")
+
+
+@app.get("/openapi.json", include_in_schema=False)
+def openapi_json():
+    _docs_or_404()
+    return JSONResponse(app.openapi())
+
+
+@app.get("/docs", include_in_schema=False)
+def swagger_docs():
+    _docs_or_404()
+    return get_swagger_ui_html(openapi_url="/openapi.json", title=f"{app.title} - Swagger UI")
+
+
+@app.get("/redoc", include_in_schema=False)
+def redoc_docs():
+    _docs_or_404()
+    return get_redoc_html(openapi_url="/openapi.json", title=f"{app.title} - ReDoc")
+
+
 @app.exception_handler(ModelNotTrainedError)
 async def _no_model(request: Request, exc: ModelNotTrainedError):
     return JSONResponse(status_code=503, content={"detail": str(exc)})
@@ -179,19 +213,9 @@ def health(request: Request):
             "demo": {"mode": config.demo_mode(), "read_only": config.read_only(),
                      "rate_limit_per_min": config.rate_limit_per_min()},
             # CPU-heavy start-up work still running: benchmarks (CI Lighthouse) wait for "ready".
-            "warmup": dict(WARMUP)}
-
-
-_csp_log = logging.getLogger("creditsetu.csp")
-
-
-@app.post("/api/csp-report", status_code=204, include_in_schema=False)
-async def csp_report(request: Request):
-    """Browsers POST Content-Security-Policy violation reports here (report-uri). Logged only,
-    never stored; the body is truncated so a client cannot flood the log."""
-    body = (await request.body())[:2000]
-    _csp_log.warning("CSP violation report: %s", body.decode("utf-8", "replace"))
-    return Response(status_code=204)
+            "warmup": dict(WARMUP),
+            # Which deployment answers: the deploy smoke check waits for the pushed commit.
+            "release": {"env": config.app_env(), "commit": config.release_commit()}}
 
 
 if config.FRONTEND_DIST.exists():

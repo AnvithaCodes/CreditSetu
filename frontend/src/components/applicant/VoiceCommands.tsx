@@ -3,8 +3,12 @@ import { Mic, MicOff, Send } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { Button } from "../ui";
 import { SPEECH_LANG, type LangCode } from "../../i18n";
-import { parseCommand, type VoiceCommand } from "../../lib/voiceCommands";
-import { serverCanTranscribe, toWav16k, transcribe } from "../../lib/voiceServer";
+import type { VoiceCommand } from "../../lib/voiceCommands";
+
+// The parser and the server-voice helpers load on first use (a typed or spoken command),
+// not with the page.
+const loadParser = () => import("../../lib/voiceCommands");
+const loadVoiceServer = () => import("../../lib/voiceServer");
 
 /** Longest server-recognised command: a few words, never a recording left running. */
 const MAX_RECORDING_MS = 7000;
@@ -90,8 +94,8 @@ export function VoiceCommands({ onCommand, className }: VoiceCommandsProps) {
   function run(text: string, fromSpeech = false) {
     const clean = text.trim();
     if (!clean) return;
-    const command = parseCommand(clean);
     void (async () => {
+      const command = (await loadParser()).parseCommand(clean);
       const result = await onCommand(command);
       if (command.kind === "unknown") {
         setFeedback(fromSpeech ? `${t("voice.heard", { text: clean })} ${t("voice.unknown")}` : t("voice.unknown"));
@@ -146,7 +150,8 @@ export function VoiceCommands({ onCommand, className }: VoiceCommandsProps) {
   async function listenOnServer(otherwise: string) {
     const canRecord =
       typeof navigator !== "undefined" && !!navigator.mediaDevices?.getUserMedia && typeof MediaRecorder !== "undefined";
-    if (!canRecord || !(await serverCanTranscribe(lang))) {
+    const voice = await loadVoiceServer();
+    if (!canRecord || !(await voice.serverCanTranscribe(lang))) {
       setFeedback(otherwise);
       return;
     }
@@ -170,8 +175,8 @@ export function VoiceCommands({ onCommand, className }: VoiceCommandsProps) {
       setFeedback(t("voice.understanding"));
       void (async () => {
         try {
-          const wav = await toWav16k(new Blob(chunks, { type: media.mimeType }));
-          const text = await transcribe(wav, lang);
+          const wav = await voice.toWav16k(new Blob(chunks, { type: media.mimeType }));
+          const text = await voice.transcribe(wav, lang);
           if (text.trim()) run(text, true);
           else setFeedback(t("voice.micFailed"));
         } catch {

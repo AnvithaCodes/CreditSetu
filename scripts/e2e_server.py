@@ -9,7 +9,13 @@ served by FastAPI -- which also serves the built dashboard (frontend/dist) -- on
 answers so the dashboard it serves is the finished build. Plain http on localhost, so the
 session cookies are not Secure here (COOKIE_SECURE=0); sign-in rate limits are raised so the
 suite's repeated sign-ins from one address are not throttled.
+
+Sign-up codes use the demo-only console provider (DEMO_MODE=1, not production): they are never
+in an API answer, only in the server log. That logger is mirrored to OTP_LOG
+(frontend/test-results/e2e-otp.log), where the integration spec reads the code a person would
+find in their inbox.
 """
+import logging
 import argparse
 import os
 import sys
@@ -19,6 +25,7 @@ import urllib.request
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
+OTP_LOG = ROOT / "frontend" / "test-results" / "e2e-otp.log"
 
 
 def wait_for(url: str, timeout_s: float = 600) -> None:
@@ -45,9 +52,13 @@ def main(argv=None) -> int:
         "DATABASE_URL": f"sqlite:///{(tmp / 'e2e.db').as_posix()}",
         # "Try demo" sign-in exists only with DEMO_MODE=1; READ_ONLY=0 keeps registration and the
         # wizard writable for the integration specs.
-        "APP_ENV": "development", "COOKIE_SECURE": "0", "OTP_MOCK": "1",
+        "APP_ENV": "development", "COOKIE_SECURE": "0", "OTP_PROVIDER": "console",
         "DEMO_MODE": "1", "READ_ONLY": "0", "RATE_LIMIT_PER_MIN": "0",
         "LOGIN_RATE_PER_MIN": "1000", "ARGON2_TIME_COST": "1", "ARGON2_MEMORY_KIB": "8192",
+        # The wrong-password spec signs in as RM-114 too: with the default 5 free tries, its
+        # repeats (--repeat-each, a CI retry) throttled the officer sign-in spec on the same
+        # account. The backoff itself is covered by tests/test_login_backoff.py.
+        "LOGIN_MAX_FAILURES": "1000",
     })
     sys.path.insert(0, str(ROOT))
     os.chdir(ROOT)
@@ -67,6 +78,14 @@ def main(argv=None) -> int:
     # cache): a cold build is ~30 s of CPU that otherwise competes with the browser tests.
     from src.platform_app import legal_chat, regulatory_corpus
     legal_chat._index(regulatory_corpus.snapshot_key())
+
+    OTP_LOG.parent.mkdir(parents=True, exist_ok=True)
+    OTP_LOG.write_text("", encoding="utf-8")
+    mirror = logging.FileHandler(OTP_LOG, encoding="utf-8")
+    mirror.setFormatter(logging.Formatter("%(message)s"))
+    console = logging.getLogger("creditsetu.otp.console")
+    console.addHandler(mirror)
+    console.setLevel(logging.INFO)
 
     import uvicorn
     uvicorn.run("src.api.main:app", host="127.0.0.1", port=a.port, log_level="warning")

@@ -4,7 +4,7 @@ import { useTranslation } from "react-i18next";
 import { ArrowRight } from "lucide-react";
 import { useAuth } from "../auth";
 import { Button, Switch } from "../components/ui";
-import { greetingVoiceOn, requestGreeting, setGreetingVoice } from "../brand/Greeting";
+import { greetingVoiceOn, requestGreeting, setGreetingVoice } from "../brand/greetingState";
 import { languageTag, LANGUAGES, type LangCode } from "../i18n";
 import { AuthLayout, destinationFor, errorText, FormError } from "./auth/AuthLayout";
 
@@ -17,8 +17,9 @@ export function rememberLanguage(code: string): void {
 }
 
 /**
- * /login: applicant sign-in with mobile number and password (a cookie session; see
- * src/api/routes/auth.py). Staff sign in at /staff, new applicants register at /register,
+ * /login: applicant sign-in with email and password (a cookie session; see
+ * src/api/routes/auth.py). Accounts made before email sign-up can still use their mobile number
+ * in the same field. "Forgot password?" goes to /forgot-password (an emailed code). Staff sign in at /staff, new applicants register at /register,
  * judges use "Try demo" (/staff?demo=1). The language chips switch the page (and the spoken
  * welcome) at once.
  */
@@ -26,7 +27,7 @@ export function LoginPage() {
   const { status, session, signInApplicant } = useAuth();
   const { t, i18n } = useTranslation();
   const navigate = useNavigate();
-  const [mobile, setMobile] = useState("");
+  const [identifier, setIdentifier] = useState("");
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -47,7 +48,7 @@ export function LoginPage() {
     setBusy(true);
     setError("");
     try {
-      const next = await signInApplicant(mobile, password);
+      const next = await signInApplicant(identifier, password);
       setGreetingVoice(voice);
       requestGreeting();
       navigate(destinationFor(next), { replace: true });
@@ -83,28 +84,25 @@ export function LoginPage() {
 
       <form className="cs-auth__form" onSubmit={submit} noValidate>
         <div className="cs-field">
-          <label className="cs-field__label" htmlFor="login-mobile">
-            {t("auth.mobile")}
+          <label className="cs-field__label" htmlFor="login-email">
+            {t("auth.email")}
           </label>
-          <div className="cs-input-wrap">
-            <span className="cs-input-wrap__prefix" aria-hidden="true">
-              +91
-            </span>
-            <input
-              id="login-mobile"
-              className="cs-input cs-input--prefixed cs-input--prefixed-wide"
-              type="tel"
-              inputMode="numeric"
-              autoComplete="tel-national"
-              maxLength={14}
-              required
-              value={mobile}
-              aria-describedby="login-mobile-hint"
-              onChange={(e) => setMobile(e.target.value)}
-            />
-          </div>
-          <span className="cs-field__hint" id="login-mobile-hint">
-            {t("auth.mobileHint")}
+          <input
+            id="login-email"
+            className="cs-input"
+            type="text"
+            inputMode="email"
+            autoComplete="username"
+            autoCapitalize="none"
+            spellCheck={false}
+            maxLength={254}
+            required
+            value={identifier}
+            aria-describedby="login-email-hint"
+            onChange={(e) => setIdentifier(e.target.value)}
+          />
+          <span className="cs-field__hint" id="login-email-hint">
+            {t("auth.signInHint")}
           </span>
         </div>
         <div className="cs-field">
@@ -121,9 +119,12 @@ export function LoginPage() {
             value={password}
             onChange={(e) => setPassword(e.target.value)}
           />
+          <Link className="cs-link cs-auth__forgot" to="/forgot-password">
+            {t("auth.forgot")}
+          </Link>
         </div>
         <FormError message={error} />
-        <Button className="cs-login__continue cs-btn--gradient" type="submit" disabled={busy || !mobile || !password}>
+        <Button className="cs-login__continue cs-btn--gradient" type="submit" disabled={busy || !identifier.trim() || !password}>
           {busy ? t("auth.signingIn") : t("auth.signIn")}
           <ArrowRight aria-hidden="true" focusable="false" size={18} />
         </Button>

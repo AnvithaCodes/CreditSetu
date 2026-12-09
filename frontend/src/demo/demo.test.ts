@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { beatsDue, captionAt, IDLE, progress, reduce, spotlightAt } from "./engine";
-import { canonical, fixtureKey, lookup, type FixtureDoc } from "./offline";
+import type { FixtureDoc } from "./offline";
+import { canonical, fixtureKey, lookup } from "./offlineFixtures";
 import { DEMO_SCRIPT, TOTAL_MS } from "./script";
 
 describe("the 90-second script", () => {
@@ -35,6 +36,18 @@ describe("tour engine", () => {
     s = reduce(s, { type: "pause" }, DEMO_SCRIPT);
     expect(reduce(s, { type: "tick", dt: 5_000 }, DEMO_SCRIPT).elapsed).toBe(9_999);
     s = reduce(reduce(s, { type: "resume" }, DEMO_SCRIPT), { type: "tick", dt: 1 }, DEMO_SCRIPT);
+    expect([s.index, s.elapsed]).toEqual([0, 10_000]); // the end of the step: its last beats fire
+    s = reduce(s, { type: "tick", dt: 1 }, DEMO_SCRIPT);
+    expect([s.index, s.elapsed]).toEqual([1, 0]);
+  });
+
+  it("a long tick stops at the step's end, so no beat is skipped", () => {
+    // A slow device (or 6x speed) can deliver one tick worth seconds of tour time.
+    const step = DEMO_SCRIPT[0];
+    let s = reduce(start, { type: "tick", dt: 60_000 }, DEMO_SCRIPT);
+    expect([s.index, s.elapsed]).toEqual([0, step.duration]);
+    expect(beatsDue(step, 0, s.elapsed)).toEqual(step.beats.filter((b) => b.at > 0));
+    s = reduce(s, { type: "tick", dt: 60_000 }, DEMO_SCRIPT);
     expect([s.index, s.elapsed]).toEqual([1, 0]);
   });
 

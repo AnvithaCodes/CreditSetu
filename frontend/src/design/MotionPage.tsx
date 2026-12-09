@@ -2,6 +2,7 @@ import { AnimatePresence, m } from "../motion";
 import { RotateCcw } from "lucide-react";
 import { useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
+import { LayoutFeatures } from "../motion/SharedElement";
 import { Button, Card, Toast } from "../components/ui";
 import {
   BUDGET,
@@ -101,7 +102,9 @@ export function MotionPage() {
         <Demo title="sharedLayout" note={`shared element hop, ${MOTION.shared}ms`}>
           {(run) => (
             <div className={`cs-motion-track ${run % 2 ? "cs-motion-track--end" : ""}`}>
-              <m.div layout="position" transition={presets.sharedLayout} className="cs-motion-dot cs-motion-dot--lg" />
+              <LayoutFeatures>
+                <m.div layout="position" transition={presets.sharedLayout} className="cs-motion-dot cs-motion-dot--lg" />
+              </LayoutFeatures>
             </div>
           )}
         </Demo>

@@ -1,5 +1,5 @@
 import { clearApplicationCache } from "./lib/myApplication";
-import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
+import { createContext, startTransition, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import { authApi, onSessionExpired, type AccountOut, type DemoPersona, type RegisterInput } from "./api";
 
 export type Role = "applicant" | "officer" | "researcher";
@@ -54,7 +54,8 @@ interface AuthCtx {
   /** "loading" until the first /auth/me answers (signed in or not). */
   status: AuthStatus;
   session: Session | null;
-  signInApplicant: (mobile: string, password: string) => Promise<Session>;
+  signInApplicant: (email: string, password: string) => Promise<Session>;
+  resetPassword: (email: string, otp: string, password: string) => Promise<Session>;
   signInStaff: (employeeId: string, password: string) => Promise<Session>;
   register: (input: RegisterInput) => Promise<Session>;
   demoLogin: (persona: DemoPersona) => Promise<Session>;
@@ -77,6 +78,15 @@ function setSignedInHint(on: boolean) {
   } catch {
     /* storage unavailable */
   }
+}
+
+/** /auth/me started at boot (main.tsx), before React's first render; AuthProvider uses it. */
+let bootSession: ReturnType<typeof authApi.me> | null = null;
+
+/** Ask for the session straight away: a signed-in page cannot paint until it answers. */
+export function primeSession(): void {
+  bootSession ??= authApi.me();
+  bootSession.catch(() => undefined); // handled when AuthProvider takes it
 }
 
 export function AuthProvider({ children }: { children: ReactNode }) {
@@ -105,20 +115,36 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   );
 
   useEffect(() => {
-    void reload();
+    // The first answer on page load swaps the loading screen for a whole page: a transition,
+    // so React renders it in slices instead of one long task. (Sign-in keeps `adopt` urgent:
+    // it navigates straight after, and the guard must already see the session.)
+    const first = bootSession ?? authApi.me();
+    bootSession = null;
+    void first.then(
+      (account) => startTransition(() => void adopt(account)),
+      () =>
+        startTransition(() => {
+          setSession(null);
+          setStatus("ready");
+        }),
+    );
     // A call that came back 401 even after a refresh: the session ended (expired, revoked,
     // or signed out in another tab).
     return onSessionExpired(() => {
       clearApplicationCache();
       setSession(null);
     });
-  }, [reload]);
+  }, [adopt]);
 
   useEffect(() => {
     if (status === "ready") setSignedInHint(Boolean(session));
   }, [status, session]);
 
-  const signInApplicant = useCallback((mobile: string, password: string) => authApi.loginApplicant(mobile, password).then(adopt), [adopt]);
+  const signInApplicant = useCallback((email: string, password: string) => authApi.loginApplicant(email, password).then(adopt), [adopt]);
+  const resetPassword = useCallback(
+    (email: string, otp: string, password: string) => authApi.resetPassword(email, otp, password).then(adopt),
+    [adopt],
+  );
   const signInStaff = useCallback((employeeId: string, password: string) => authApi.loginStaff(employeeId, password).then(adopt), [adopt]);
   const register = useCallback((input: RegisterInput) => authApi.register(input).then(adopt), [adopt]);
   const demoLogin = useCallback((persona: DemoPersona) => authApi.demoLogin(persona).then(adopt), [adopt]);
@@ -135,8 +161,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const value = useMemo(
-    () => ({ status, session, signInApplicant, signInStaff, register, demoLogin, reload, logout }),
-    [status, session, signInApplicant, signInStaff, register, demoLogin, reload, logout],
+    () => ({ status, session, signInApplicant, resetPassword, signInStaff, register, demoLogin, reload, logout }),
+    [status, session, signInApplicant, resetPassword, signInStaff, register, demoLogin, reload, logout],
   );
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

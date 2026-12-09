@@ -16,6 +16,8 @@ const previewServer = {
   // (code-split LazyMotion, no dev-only overlay). Own port, so a running `vite dev` on
   // 5173 is never reused by accident.
   command: process.env.E2E_SKIP_BUILD === "1" ? "npx vite preview --port 4173 --strictPort" : "npm run build && npx vite preview --port 4173 --strictPort",
+  // No /api proxy: the stubbed suite must never reach a real API (see vite.config.ts).
+  env: { E2E_NO_PROXY: "1" },
   url: "http://localhost:4173",
   reuseExistingServer: !process.env.CI,
   timeout: 180_000,
@@ -43,14 +45,21 @@ export default defineConfig({
   // size / overflow / placement assertions still run there.
   updateSnapshots: "missing",
   ignoreSnapshots: !["win32", "linux"].includes(process.platform),
-  reporter: process.env.CI
-    ? [["github"], ["html", { open: "never" }]]
-    : [["list"], ["html", { open: "never" }]],
+  // PLAYWRIGHT_JSON_OUTPUT_NAME (CI, scripts/gen_tests_md.py) adds the JSON report TESTS.md is
+  // generated from, next to the usual reporters.
+  reporter: [
+    ...(process.env.CI ? [["github"] as const] : [["list"] as const]),
+    ["html", { open: "never" }] as const,
+    ...(process.env.PLAYWRIGHT_JSON_OUTPUT_NAME ? [["json"] as const] : []),
+  ],
   use: {
     baseURL: process.env.E2E_BASE_URL ?? "http://localhost:4173",
     viewport: { width: 1440, height: 900 },
     trace: "retain-on-failure",
     screenshot: "only-on-failure",
+    // Motion off by default: no test waits on, or races, an entrance animation. Specs that test
+    // motion itself opt back in with `test.use(MOTION_ON)` (tests/e2e/motion-helpers.ts).
+    contextOptions: { reducedMotion: "reduce" },
   },
   projects: [
     { name: "chromium", testIgnore: /integration.spec.ts/, use: { ...devices["Desktop Chrome"] } },

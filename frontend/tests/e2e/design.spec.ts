@@ -1,4 +1,4 @@
-import AxeBuilder from "@axe-core/playwright";
+import AxeBuilder from "./axe";
 import { expect, test, type Page } from "./base";
 import { mkdirSync } from "node:fs";
 import { fileURLToPath } from "node:url";
@@ -27,10 +27,10 @@ async function prepare(page: Page, theme: Theme) {
 
 async function settle(page: Page) {
   await page.emulateMedia({ reducedMotion: "reduce" });
-  await page.waitForLoadState("networkidle");
   await page.evaluate(async () => {
     await document.fonts.ready;
   });
+  await motionSettled(page);
 }
 
 mkdirSync(SCREENSHOT_DIR, { recursive: true });

@@ -1,10 +1,16 @@
 /* ------------------------------------------------------------------------------------------
- * Resilient demo: when /api/health does not answer, /api/* is answered from fixtures recorded
- * from the seeded demo (scripts/record_demo_fixtures.py -> public/demo/fixtures.json) and the
- * app says "Offline demo data". Nothing is invented: a request with no recording gets a 503.
+ * Resilient demo. The app asks /api/health once at start:
+ *   - answered: online (and the demo / read-only flags are recorded for the mode banner);
+ *   - slow (no answer after WAKE_AFTER_MS): "Waking the server" while it keeps asking, for up to
+ *     WAKE_LIMIT_MS (a free Render instance takes about a minute to wake); the visitor can retry
+ *     at once or switch to demo data;
+ *   - no API at all (404, or a static host answering with its HTML page), offline, still asleep
+ *     after a minute, or ?offline=1: /api/* is answered from fixtures recorded from the seeded
+ *     demo (scripts/record_demo_fixtures.py -> public/demo/fixtures.json) and the app shows a
+ *     "Demo data" badge. Nothing is invented: a request with no recording gets a 503.
  * ---------------------------------------------------------------------------------------- */
 
-import { apiUrl } from "../lib/apiUrl";
+import { apiCredentials, apiUrl } from "../lib/apiUrl";
 export interface FixtureDoc {
   recorded_at: string;
   model_version: string;
@@ -15,16 +21,27 @@ export interface FixtureDoc {
 }
 
 export interface DemoStatus {
-  /** "checking" until the first health probe answers. */
-  api: "checking" | "online" | "offline";
-  /** Fixtures in use (offline demo data). */
+  /** "checking" until the first answer; "waking" while a slow server is given time to start. */
+  api: "checking" | "waking" | "online" | "offline";
+  /** Fixtures in use (bundled demo data). */
   fixtures: boolean;
   demoMode: boolean;
   readOnly: boolean;
   recordedAt: string | null;
+  /** When the app started waiting for a slow server (epoch ms); stays set once it happened. */
+  wakingSince: number | null;
 }
 
-let status: DemoStatus = { api: "checking", fixtures: false, demoMode: false, readOnly: false, recordedAt: null };
+/** Show the waking screen when /api/health has not answered by then. */
+export const WAKE_AFTER_MS = 2_500;
+/** Then fall back to the bundled demo data. */
+export const WAKE_LIMIT_MS = 60_000;
+const ATTEMPT_TIMEOUT_MS = 20_000;
+const RETRY_GAP_MS = 3_000;
+
+let status: DemoStatus = {
+  api: "checking", fixtures: false, demoMode: false, readOnly: false, recordedAt: null, wakingSince: null,
+};
 const listeners = new Set<() => void>();
 
 export function getDemoStatus(): DemoStatus {
@@ -41,125 +58,76 @@ function setStatus(patch: Partial<DemoStatus>) {
   for (const fn of listeners) fn();
 }
 
-/** Same canonical body as the recorder: sorted keys, numbers rounded to 6 decimals. */
-export function canonical(body: Record<string, unknown>): string {
-  const out: Record<string, number> = {};
-  for (const k of Object.keys(body).sort()) out[k] = Number(Number(body[k]).toFixed(6));
-  return JSON.stringify(out);
+/* The waking screen's two buttons interrupt whatever the probe is waiting on. */
+type WakeAction = "retry-now" | "demo";
+let onAction: ((action: WakeAction) => void) | null = null;
+
+function nextAction(): Promise<WakeAction> {
+  return new Promise((resolve) => {
+    onAction = resolve;
+  });
 }
 
-/** "METHOD /path?sorted=query" (query parameters sorted by name, then value). */
-export function fixtureKey(method: string, url: string): string {
-  const u = new URL(url, "http://local");
-  const pairs = [...u.searchParams.entries()].sort(([a, av], [b, bv]) => (a === b ? (av < bv ? -1 : av > bv ? 1 : 0) : a < b ? -1 : 1));
-  const query = new URLSearchParams(pairs).toString();
-  return `${method.toUpperCase()} ${u.pathname}${query ? `?${query}` : ""}`;
+/** "Try again now": ask the server again at once. */
+export function retryNow(): void {
+  onAction?.("retry-now");
 }
 
-/** The recorded answer for a request, or null. A what-if falls back to the applicant's own. */
-export function lookup(doc: FixtureDoc, method: string, url: string, body?: string | null): unknown | null {
-  const k = fixtureKey(method, url);
-  if (method.toUpperCase() === "POST" && k === "POST /api/whatif") {
-    try {
-      const exact = doc.responses[`${k}#${canonical(JSON.parse(body ?? "{}"))}`];
-      if (exact !== undefined) return exact;
-    } catch {
-      /* fall through to the default */
-    }
-    return doc.responses[k] ?? null;
-  }
-  return k in doc.responses ? doc.responses[k] : null;
+/** "Use demo data now": stop waiting and switch to the bundled demo data. */
+export function switchToDemoData(): void {
+  onAction?.("demo");
 }
 
-let installed = false;
+type Outcome = "online" | "no-api" | "retry";
 
-/** Answer /api/* from the fixtures from now on (idempotent). */
-export function installFixtures(doc: FixtureDoc): void {
-  if (installed || typeof window === "undefined") return;
-  installed = true;
-  const realFetch = window.fetch.bind(window);
-  window.fetch = async (input: RequestInfo | URL, init?: RequestInit) => {
-    const url = typeof input === "string" ? input : input instanceof URL ? input.href : input.url;
-    const path = new URL(url, window.location.origin).pathname;
-    if (!path.startsWith("/api/")) return realFetch(input, init);
-    const method = init?.method ?? (input instanceof Request ? input.method : "GET");
-    const body = typeof init?.body === "string" ? init.body : null;
-    if (path.startsWith("/api/auth/")) return offlineAuth(doc, path, body);
-    const answer = lookup(doc, method, url, body);
-    if (method.toUpperCase() !== "GET" && method.toUpperCase() !== "POST") {
-      return json({ detail: "Offline demo data: changes are not saved." }, 503);
-    }
-    if (method.toUpperCase() === "POST" && answer === null) {
-      return json({ detail: "Offline demo data: changes are not saved." }, 503);
-    }
-    return answer === null ? json({ detail: "Not in the offline demo data." }, 503) : json(answer, 200);
-  };
-  // No live stream offline: useLive falls back to polling, which the fixtures answer.
-  (window as unknown as { EventSource?: unknown }).EventSource = undefined;
-  setStatus({ fixtures: true, api: "offline", recordedAt: doc.recorded_at, readOnly: true });
-}
-
-/* Offline sessions: only "Try demo" works (the recorded demo users' /auth/me answers,
- * "GET /api/auth/me#<persona>"); the persona lives in sessionStorage for this tab. Real
- * sign-in and registration need the server, and say so. */
-const OFFLINE_PERSONA = "creditsetu-offline-persona";
-
-function offlinePersona(): string | null {
+async function askHealth(controller: AbortController, timeoutMs: number): Promise<Outcome> {
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
   try {
-    return sessionStorage.getItem(OFFLINE_PERSONA);
+    const res = await fetch(apiUrl("/api/health"), {
+      signal: controller.signal,
+      cache: "no-store",
+      credentials: apiCredentials(),
+    });
+    if (res.status === 404) return "no-api";
+    if (!res.ok) return "retry"; // 502/503 while a platform proxy waits for the instance
+    let body: { status?: string; demo?: { mode?: boolean; read_only?: boolean } };
+    try {
+      body = await res.json();
+    } catch {
+      return "no-api"; // a static host answered with its own page: there is no API behind it
+    }
+    if (typeof body?.status !== "string") return "no-api";
+    setStatus({ api: "online", demoMode: !!body.demo?.mode, readOnly: !!body.demo?.read_only });
+    return "online";
   } catch {
-    return null;
+    return "retry"; // timed out, refused or aborted
+  } finally {
+    clearTimeout(timer);
   }
 }
 
-function offlineAuth(doc: FixtureDoc, path: string, body: string | null): Response {
-  const me = (persona: string | null) => (persona ? (doc.responses[`GET /api/auth/me#${persona}`] ?? null) : null);
-  const signedOut = json({ detail: "Sign in to continue" }, 401);
-  switch (path) {
-    case "/api/auth/me":
-    case "/api/auth/refresh": {
-      const account = me(offlinePersona());
-      return account ? json(account, 200) : signedOut;
-    }
-    case "/api/auth/demo-login": {
-      let persona: string | null = null;
-      try {
-        persona = (JSON.parse(body ?? "{}") as { persona?: string }).persona ?? null;
-      } catch {
-        persona = null;
-      }
-      const account = me(persona);
-      if (!account || !persona) return json({ detail: "Not in the offline demo data." }, 404);
-      try {
-        sessionStorage.setItem(OFFLINE_PERSONA, persona);
-      } catch {
-        /* storage blocked: this answer still signs in for the page's lifetime */
-      }
-      return json(account, 200);
-    }
-    case "/api/auth/logout":
-      try {
-        sessionStorage.removeItem(OFFLINE_PERSONA);
-      } catch {
-        /* ignore */
-      }
-      return new Response(null, { status: 204 });
-    default:
-      return json({ detail: "Offline demo data: sign-in needs the server. Use Try demo." }, 503);
-  }
+function sleep(ms: number): Promise<"slept"> {
+  return new Promise((resolve) => setTimeout(() => resolve("slept"), ms));
 }
 
-function json(value: unknown, status: number): Response {
-  return new Response(JSON.stringify(value), { status, headers: { "Content-Type": "application/json" } });
+async function useFixtures(): Promise<DemoStatus> {
+  try {
+    const res = await fetch("/demo/fixtures.json");
+    if (!res.ok) throw new Error(String(res.status));
+    const doc = (await res.json()) as FixtureDoc;
+    const { installFixtures } = await import("./offlineFixtures");
+    installFixtures(doc);
+    setStatus({ fixtures: true, api: "offline", recordedAt: doc.recorded_at, readOnly: true });
+  } catch {
+    setStatus({ api: "offline" });
+  }
+  return status;
 }
 
 let probing: Promise<DemoStatus> | null = null;
 
-/**
- * Probe /api/health once (6 s timeout: long enough for a busy server, short enough for a talk). Online: record demo / read-only flags. Offline (or
- * ?offline=1): load the fixtures and answer from them. Resolves with the new status.
- */
-export function probeApi(timeoutMs = 6000): Promise<DemoStatus> {
+/** Run the start-up check once (see the top of this file). Resolves with the final status. */
+export function probeApi(): Promise<DemoStatus> {
   if (probing) return probing;
   probing = (async () => {
     const forced = typeof window !== "undefined" && new URLSearchParams(window.location.search).get("offline") === "1";
@@ -175,32 +143,38 @@ export function probeApi(timeoutMs = 6000): Promise<DemoStatus> {
       setStatus({ api: "online" });
       return status;
     }
-    if (!forced) {
-      try {
-        const controller = new AbortController();
-        const timer = setTimeout(() => controller.abort(), timeoutMs);
-        const res = await fetch(apiUrl("/api/health"), {
-          signal: controller.signal,
-          credentials: "include",
-        });
-        clearTimeout(timer);
-        if (res.ok) {
-          const body = (await res.json()) as { demo?: { mode?: boolean; read_only?: boolean } };
-          setStatus({ api: "online", demoMode: !!body.demo?.mode, readOnly: !!body.demo?.read_only });
-          return status;
-        }
-      } catch {
-        /* offline */
-      }
-    }
+    if (forced) return useFixtures();
+
+    const started = Date.now();
+    const wakeTimer = setTimeout(() => {
+      if (status.api === "checking") setStatus({ api: "waking", wakingSince: Date.now() });
+    }, WAKE_AFTER_MS);
     try {
-      const res = await fetch("/demo/fixtures.json");
-      if (!res.ok) throw new Error(String(res.status));
-      installFixtures((await res.json()) as FixtureDoc);
-    } catch {
-      setStatus({ api: "offline" });
+      for (;;) {
+        const remaining = WAKE_LIMIT_MS - (Date.now() - started);
+        if (remaining <= 0) break;
+        const action = nextAction();
+        const controller = new AbortController();
+        const first = await Promise.race([askHealth(controller, Math.min(ATTEMPT_TIMEOUT_MS, remaining)), action]);
+        if (first === "online") return status;
+        if (first === "no-api" || first === "demo") {
+          controller.abort();
+          break;
+        }
+        if (first === "retry-now") {
+          controller.abort(); // the visitor pressed "Try again now": ask again at once
+          continue;
+        }
+        // "retry": the server is not answering yet. Give up at once when the device is offline.
+        if (typeof navigator !== "undefined" && navigator.onLine === false) break;
+        const gap = await Promise.race([sleep(Math.min(RETRY_GAP_MS, Math.max(0, WAKE_LIMIT_MS - (Date.now() - started)))), action]);
+        if (gap === "demo") break;
+      }
+    } finally {
+      clearTimeout(wakeTimer);
+      onAction = null;
     }
-    return status;
+    return useFixtures();
   })();
   return probing;
 }

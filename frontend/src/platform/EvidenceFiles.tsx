@@ -1,4 +1,4 @@
-import { apiUrl } from "../lib/apiUrl";
+import { apiCredentials, apiUrl } from "../lib/apiUrl";
 import { useState } from "react";
 import { API, GridTable, Panel, Status, useResource } from "./client";
 import { Button, Input } from "../components/ui";
@@ -24,7 +24,7 @@ export default function EvidenceFiles({enterprise,relation="enterprise",recordId
         const response = await fetch(apiUrl(API + base + "?" + args), {
           method: "POST",
           body: file,
-          credentials: "include",
+          credentials: apiCredentials(),
         });
         if(!response.ok){const value=await response.json();throw Error(value.detail || "Upload failed");}
         form.reset();files.reload();

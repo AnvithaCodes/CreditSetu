@@ -27,3 +27,11 @@ export function apiWebSocketUrl(path: string): string {
 
   return `${protocol}//${location.host}${normalized}`;
 }
+/**
+ * Cookie mode for API requests. The web app calls its own origin, so "same-origin" is enough
+ * and never sends the session cookie anywhere else. The Android app (Capacitor) calls the API
+ * on another origin, so it needs "include".
+ */
+export function apiCredentials(): RequestCredentials {
+  return Capacitor.isNativePlatform() ? "include" : "same-origin";
+}

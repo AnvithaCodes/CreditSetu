@@ -1,6 +1,6 @@
 import { test as base, expect, type Page, type Request, type Route } from "@playwright/test";
 import { DOC } from "./fixture-api";
-import { lookup } from "../../src/demo/offline";
+import { lookup } from "../../src/demo/offlineFixtures";
 
 /**
  * The Playwright `test` every stubbed spec uses. The app's session is an httpOnly cookie
@@ -12,6 +12,7 @@ import { lookup } from "../../src/demo/offline";
  *   GET  /api/auth/me, POST /api/auth/refresh  -> the persona as an account, or 401
  *   POST /api/auth/demo-login {persona}        -> writes that demo user, returns it
  *   POST /api/auth/logout                      -> removes it, 204
+ *   GET  /api/auth/otp/status                  -> codes can be sent (email)
  *   other /api/auth/* (login, register, otp)   -> 503 unless a spec routes it itself
  *
  * Spec routes are registered after this one and win; a spec's catch-all (e.g. /\/api\//)
@@ -91,6 +92,11 @@ async function authStub(route: Route) {
     const s: StoredSession = { name, role: DEMO[name].role };
     await inPage(req, (value) => localStorage.setItem("creditsetu-session", value), JSON.stringify(s));
     return route.fulfill({ json: accountFor(s) });
+  }
+  if (path === "/api/auth/otp/status") {
+    // The sign-up and reset pages ask first whether this server can send codes. Unanswered,
+    // the page showed a "server did not answer" toast, captured into the visual baselines.
+    return route.fulfill({ json: { available: true, channel: "email", read_only: false } });
   }
   if (path === "/api/auth/logout") {
     await inPage(req, (key) => localStorage.removeItem(key), SESSION_KEY);

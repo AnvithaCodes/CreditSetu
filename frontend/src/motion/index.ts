@@ -23,7 +23,8 @@ export { Stagger } from "./Stagger";
 export { NumberTicker, type NumberTickerProps } from "./NumberTicker";
 export { CHART_SETTLED, ChartReveal, type ChartRevealProps } from "./ChartReveal";
 export { cameFrom, PageTransition } from "./PageTransition";
-export { PagePresenceScope, SharedElement } from "./SharedElement";
+export { PagePresenceScope } from "./pagePresence";
+// SharedElement / LayoutFeatures: import from "./motion/SharedElement" (keeps domMax out of the entry).
 export { FpsOverlay } from "./FpsOverlay";
 export { springAt } from "./spring";
 export { useLive, type LiveEvent, type LiveStatus, type UseLiveOptions } from "./useLive";
