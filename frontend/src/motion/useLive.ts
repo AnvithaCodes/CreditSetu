@@ -1,4 +1,6 @@
-import { apiCredentials, apiUrl } from "../lib/apiUrl";
+import { apiCredentials, apiUrl, authHeaders } from "../lib/apiUrl";
+import { ensureFreshSession } from "../api";
+import { tokenMode } from "../lib/platform";
 import { useEffect, useRef, useState } from "react";
 
 export type LiveStatus = "connecting" | "live" | "polling" | "offline";
@@ -69,8 +71,11 @@ export function useLive<T = unknown>(endpoint: string, options: UseLiveOptions<T
       if (typeof document !== "undefined" && document.visibilityState === "hidden") return; // resumes on visible
       inFlight = true;
       try {
+        // Token mode (the app) refreshes and adds the bearer token; the web request is unchanged.
+        if (tokenMode()) await ensureFreshSession();
         const res = await fetch(apiUrl(pollUrl), {
           credentials: apiCredentials(),
+          ...(tokenMode() ? { headers: authHeaders() } : {}),
         });
         if (!res.ok) throw new Error(String(res.status));
         const data = (await res.json()) as T;
@@ -104,7 +109,8 @@ export function useLive<T = unknown>(endpoint: string, options: UseLiveOptions<T
 
     const connect = () => {
       if (disposed) return;
-      if (typeof EventSource === "undefined") {
+      // EventSource cannot send Authorization: Bearer, so token mode (the app) polls instead.
+      if (typeof EventSource === "undefined" || tokenMode()) {
         startPolling();
         return;
       }

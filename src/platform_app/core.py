@@ -322,7 +322,7 @@ def check_origin(connection: HTTPConnection):
 
 
 def desktop_account(db: Session, connection: HTTPConnection) -> DesktopUser:
-    token = connection.cookies.get(security.ACCESS_COOKIE)
+    token = security.request_access_token(connection)
     if not token:
         raise HTTPException(401, "Sign in to continue")
     try:
@@ -374,7 +374,7 @@ def current_user(connection: HTTPConnection, db: Session = Depends(get_db)):
 
 
 def optional_user(db: Session, connection: HTTPConnection):
-    if not connection.cookies.get(security.ACCESS_COOKIE):
+    if not security.request_access_token(connection):
         return None
     account = desktop_account(db, connection)
     if account.role == "researcher":

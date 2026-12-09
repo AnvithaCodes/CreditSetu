@@ -24,10 +24,12 @@ import "./design/nova.css";
 import "./motion/motion.css";
 import "./i18n";
 
-import { App } from "./App";
+import { App } from "./AppRoot";
 import { warmRoute } from "./routes";
 import { primeSession } from "./auth";
 import { FpsOverlay, MotionProvider } from "./motion";
+import { registerServiceWorker } from "./lib/pwa";
+import "./native/native.css";
 
 const root = document.getElementById("root");
 if (!root) throw new Error("Root element not found");
@@ -35,6 +37,7 @@ if (!root) throw new Error("Root element not found");
 // Start the session check and the current route's chunks now, in parallel, instead of one
 // after the other once React has rendered.
 primeSession();
+registerServiceWorker();
 warmRoute(window.location.pathname);
 
 // The first render is a transition: React builds the tree in ~5 ms slices (yielding to the

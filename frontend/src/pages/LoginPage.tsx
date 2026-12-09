@@ -7,6 +7,7 @@ import { Button, Switch } from "../components/ui";
 import { greetingVoiceOn, requestGreeting, setGreetingVoice } from "../brand/greetingState";
 import { languageTag, LANGUAGES, type LangCode } from "../i18n";
 import { AuthLayout, destinationFor, errorText, FormError } from "./auth/AuthLayout";
+import { NATIVE_BUILD } from "../lib/platform";
 
 export function rememberLanguage(code: string): void {
   try {
@@ -24,7 +25,7 @@ export function rememberLanguage(code: string): void {
  * welcome) at once.
  */
 export function LoginPage() {
-  const { status, session, signInApplicant } = useAuth();
+  const { status, session, signInApplicant, demoLogin } = useAuth();
   const { t, i18n } = useTranslation();
   const navigate = useNavigate();
   const [identifier, setIdentifier] = useState("");
@@ -40,6 +41,22 @@ export function LoginPage() {
   function chooseLanguage(code: LangCode) {
     rememberLanguage(code);
     void i18n.changeLanguage(code);
+  }
+
+  /** The app: "Try demo" signs in the applicant demo account (Asha) directly. */
+  async function tryDemo() {
+    if (busy) return;
+    setBusy(true);
+    setError("");
+    try {
+      const next = await demoLogin("asha");
+      setGreetingVoice(voice);
+      requestGreeting();
+      navigate(destinationFor(next), { replace: true });
+    } catch (cause) {
+      setError(errorText(cause, "Demo sign-in is not available"));
+      setBusy(false);
+    }
   }
 
   async function submit(event: FormEvent) {
@@ -145,12 +162,25 @@ export function LoginPage() {
         <li>
           {t("auth.newHere")} <Link className="cs-link" to="/register">{t("auth.createAccount")}</Link>
         </li>
-        <li>
-          <Link className="cs-link" to="/staff">{t("auth.staff")}</Link>
-        </li>
-        <li>
-          <Link className="cs-link cs-auth__demo" to="/staff?demo=1">{t("auth.tryDemo")}</Link>
-        </li>
+        {NATIVE_BUILD ? (
+          <>
+            <li>
+              <button type="button" className="cs-link cs-auth__demo" disabled={busy} onClick={() => void tryDemo()}>
+                {t("auth.tryDemo")} (Asha)
+              </button>
+            </li>
+            <li className="cs-auth__note">Bank staff: sign in on the CreditSetu website.</li>
+          </>
+        ) : (
+          <>
+            <li>
+              <Link className="cs-link" to="/staff">{t("auth.staff")}</Link>
+            </li>
+            <li>
+              <Link className="cs-link cs-auth__demo" to="/staff?demo=1">{t("auth.tryDemo")}</Link>
+            </li>
+          </>
+        )}
       </ul>
     </AuthLayout>
   );

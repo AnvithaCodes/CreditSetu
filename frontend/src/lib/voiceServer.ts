@@ -6,7 +6,8 @@
  * the page. The server speaks those languages (eSpeak NG offline, or Bhashini when an
  * operator configures it) and can transcribe speech when Bhashini is on.
  */
-import { apiCredentials, apiUrl } from "./apiUrl";
+import { apiCredentials, apiUrl, authHeaders } from "./apiUrl";
+import { ensureFreshSession } from "../api";
 import type { LangCode } from "../i18n";
 
 export interface VoiceCapabilities {
@@ -27,7 +28,8 @@ let capabilities: Promise<VoiceCapabilities> | null = null;
 /** What the server can do. A failed probe is not cached, so the next attempt re-asks. */
 export function voiceCapabilities(): Promise<VoiceCapabilities> {
   if (!capabilities) {
-    const probe = fetch(apiUrl("/api/voice/capabilities"), {credentials: apiCredentials(),})
+    const probe = ensureFreshSession()
+      .then(() => fetch(apiUrl("/api/voice/capabilities"), { credentials: apiCredentials(), headers: authHeaders() }))
       .then(async (res) => (res.ok ? ((await res.json()) as VoiceCapabilities) : null))
       .catch(() => null);
     capabilities = probe.then((value) => {
@@ -60,13 +62,13 @@ export function synthesize(text: string, locale: LangCode, signal?: AbortSignal)
     audioCache.set(key, hit);
     return hit;
   }
-  const pending = fetch(apiUrl("/api/voice/tts"), {
+  const pending = ensureFreshSession().then(() => fetch(apiUrl("/api/voice/tts"), {
     method: "POST",
     credentials: apiCredentials(),
-    headers: { "Content-Type": "application/json" },
+    headers: { "Content-Type": "application/json", ...authHeaders() },
     body: JSON.stringify({ text: clipped, lang: locale }),
     signal,
-  }).then(async (res) => {
+  })).then(async (res) => {
     if (!res.ok) throw new Error(`voice server answered ${res.status}`);
     return res.blob();
   });
@@ -80,14 +82,14 @@ export function synthesize(text: string, locale: LangCode, signal?: AbortSignal)
 }
 
 /** Server speech-to-text (Bhashini). `wav` must be 16 kHz mono 16-bit PCM. */
-/** Server speech-to-text (Bhashini). `wav` must be 16 kHz mono 16-bit PCM. */
 export async function transcribe(wav: Blob, locale: LangCode): Promise<string> {
+  await ensureFreshSession();
   const res = await fetch(
     apiUrl(`/api/voice/asr?lang=${encodeURIComponent(locale)}`),
     {
       method: "POST",
       credentials: apiCredentials(),
-      headers: { "Content-Type": "audio/wav" },
+      headers: { "Content-Type": "audio/wav", ...authHeaders() },
       body: wav,
     }
   );

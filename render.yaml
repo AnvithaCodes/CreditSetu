@@ -29,6 +29,8 @@ services:
         value: "1"
       # READ_ONLY defaults to 1 with DEMO_MODE=1 (the public demo). READ_ONLY=0 makes the writable
       # sandbox instead: changes are saved until the next restart reseeds (README, "Hosted demo: two modes").
+      - key: CORS_ORIGINS       # the Android app (docs/ANDROID.md) runs at https://localhost
+        value: https://localhost
       - key: RATE_LIMIT_PER_MIN # per client IP (first X-Forwarded-For hop)
         value: "120"
       - key: LIVE_SIM           # no background writes on a public demo

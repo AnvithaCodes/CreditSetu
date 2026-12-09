@@ -1,15 +1,19 @@
 <?xml version="1.0" encoding="utf-8" ?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" xmlns:tools="http://schemas.android.com/tools">
     <application
-      android:allowBackup="true"
-      android:icon="@mipmap/ic_launcher"
-      android:label="@string/app_name"
-      android:roundIcon="@mipmap/ic_launcher_round"
-      android:supportsRtl="true"
-      android:theme="@style/AppTheme"
-      android:usesCleartextTraffic="true">
+        tools:targetApi="31"
+        android:allowBackup="false"
+        android:fullBackupContent="false"
+        android:dataExtractionRules="@xml/data_extraction_rules"
+        android:networkSecurityConfig="@xml/network_security_config"
+        android:usesCleartextTraffic="false"
+        android:icon="@mipmap/ic_launcher"
+        android:label="@string/app_name"
+        android:roundIcon="@mipmap/ic_launcher_round"
+        android:supportsRtl="true"
+        android:theme="@style/AppTheme">
         <activity
-            android:configChanges="orientation|keyboardHidden|keyboard|screenSize|locale|smallestScreenSize|screenLayout|uiMode|navigation|density"
+            android:configChanges="orientation|keyboardHidden|keyboard|screenSize|locale|smallestScreenSize|screenLayout|uiMode"
             android:name=".MainActivity"
             android:label="@string/title_activity_main"
             android:theme="@style/AppTheme.NoActionBarLaunch"
@@ -30,15 +34,10 @@
         </provider>
     </application>
 
-    <!-- Permissions -->
-
-    <!-- Permissions -->
-
+    <!-- Permissions: as few as the app needs.
+         INTERNET: the CreditSetu API (HTTPS only, see network_security_config.xml).
+         RECORD_AUDIO: speaking to the app; a runtime permission asked for on first use of the mic.
+         ACCESS_NETWORK_STATE (from @capacitor/network): the offline banner; install-time, no prompt. -->
     <uses-permission android:name="android.permission.INTERNET" />
-
-    <!-- Microphone access for voice commands and speech recording -->
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
-
-    <!-- Required for Android WebView audio capture -->
-    <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
 </manifest>

@@ -1,24 +1,36 @@
-import type { CapacitorConfig } from '@capacitor/cli';
+import type { CapacitorConfig } from "@capacitor/cli";
 
+/**
+ * The CreditSetu Android app (applicant role only; staff use the web). A research prototype:
+ * sideloaded from GitHub Releases, never published to Google Play. See docs/ANDROID.md.
+ *
+ * The web part is `npm run build:native` (dist-native/). It is served from https://localhost
+ * inside the app (androidScheme "https"), which the backend allows as a CORS origin; the app
+ * signs in with bearer tokens (POST /api/auth/token), not cookies.
+ */
 const config: CapacitorConfig = {
-  appId: 'com.creditsetu.app',
-  appName: 'CreditSetu',
-  webDir: 'dist',
-
+  appId: "in.creditsetu.app",
+  appName: "CreditSetu",
+  webDir: "dist-native",
   server: {
-    androidScheme: 'http',
-    hostname: 'localhost',
+    androidScheme: "https",
+    // No cleartext and no live-reload URL in a shipped build (network_security_config.xml).
+    cleartext: false,
   },
-
+  android: {
+    allowMixedContent: false,
+    captureInput: false,
+    webContentsDebuggingEnabled: false,
+  },
   plugins: {
     SplashScreen: {
-      launchShowDuration: 2000,
+      launchShowDuration: 3000,
       launchAutoHide: true,
-      backgroundColor: '#1746D2',
+      backgroundColor: "#ffffff",
       showSpinner: false,
-      androidScaleType: 'CENTER_INSIDE'
-    }
-  }
+      androidScaleType: "CENTER_CROP",
+    },
+  },
 };
 
 export default config;

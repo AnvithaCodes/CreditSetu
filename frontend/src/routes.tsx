@@ -7,13 +7,18 @@ import { RouteBoundary } from "./components/chrome/Resilience";
  * when the page is idle. Warm the result route on navigation
  * intent, so the shared gauge can transition without loading unrelated workspaces.
  */
+/* The Android build (VITE_NATIVE=1) is for applicants: the staff, research and design pages are
+ * left out of its bundle (Vite folds the condition, Rollup drops the unused import()). */
+const NATIVE = import.meta.env.VITE_NATIVE === "1";
+const webOnly = (): Promise<never> => Promise.reject(new Error("This page is on the CreditSetu website, not in the app"));
+
 const LOADERS = {
   AppShell: () => import("./components/chrome/AppShell"),
   LoginPage: () => import("./pages/LoginPage"),
   ApplicantWelcome: () => import("./pages/ApplicantWelcome"),
   RegisterPage: () => import("./pages/RegisterPage"),
   ForgotPasswordPage: () => import("./pages/ForgotPasswordPage"),
-  StaffPage: () => import("./pages/StaffPage"),
+  StaffPage: NATIVE ? webOnly : () => import("./pages/StaffPage"),
   ApplicantHome: () => import("./pages/ApplicantHome"),
   ResultPage: () => import("./pages/ResultPage"),
   PassportPage: () => import("./pages/PassportPage"),
@@ -23,18 +28,18 @@ const LOADERS = {
   HelpPage: () => import("./pages/HelpPage"),
   TrackingPage: () => import("./pages/TrackingPage"),
   CopilotPage: () => import("./pages/CopilotPage"),
-  RolePage: () => import("./pages/RolePage"),
-  QueuePage: () => import("./pages/officer/QueuePage"),
-  SettingsPage: () => import("./pages/officer/SettingsPage"),
-  MemoPage: () => import("./pages/officer/MemoPage"),
-  OverviewPage: () => import("./pages/officer/OverviewPage"),
-  ComparePage: () => import("./pages/officer/ComparePage"),
-  AuditPage: () => import("./pages/officer/AuditPage"),
-  ModelPage: () => import("./pages/research/ModelPage"),
-  FairnessLabPage: () => import("./pages/research/FairnessLabPage"),
-  ClaimsPage: () => import("./pages/research/ClaimsPage"),
-  DesignPage: () => import("./design/DesignPage"),
-  MotionPage: () => import("./design/MotionPage"),
+  RolePage: NATIVE ? webOnly : () => import("./pages/RolePage"),
+  QueuePage: NATIVE ? webOnly : () => import("./pages/officer/QueuePage"),
+  SettingsPage: NATIVE ? webOnly : () => import("./pages/officer/SettingsPage"),
+  MemoPage: NATIVE ? webOnly : () => import("./pages/officer/MemoPage"),
+  OverviewPage: NATIVE ? webOnly : () => import("./pages/officer/OverviewPage"),
+  ComparePage: NATIVE ? webOnly : () => import("./pages/officer/ComparePage"),
+  AuditPage: NATIVE ? webOnly : () => import("./pages/officer/AuditPage"),
+  ModelPage: NATIVE ? webOnly : () => import("./pages/research/ModelPage"),
+  FairnessLabPage: NATIVE ? webOnly : () => import("./pages/research/FairnessLabPage"),
+  ClaimsPage: NATIVE ? webOnly : () => import("./pages/research/ClaimsPage"),
+  DesignPage: NATIVE ? webOnly : () => import("./design/DesignPage"),
+  MotionPage: NATIVE ? webOnly : () => import("./design/MotionPage"),
 } as const;
 
 type Name = keyof typeof LOADERS;

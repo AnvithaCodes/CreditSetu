@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { Share2 } from "lucide-react";
 import { ILLUSTRATIONS } from "../../brand/illustrations";
 import { Button } from "../ui";
+import { isNativeApp } from "../../lib/platform";
 
 /**
  * Beside the passport: the booklet and a Share action. What is shared is the public
@@ -16,14 +17,19 @@ export function PassportShare({ url }: { url: string | null }) {
     if (!url) return;
     setStatus("");
     try {
-      if (navigator.share) await navigator.share({ title: "CreditSetu Credit Passport", url });
+      if (isNativeApp()) {
+        // The Android share sheet (WhatsApp, SMS, email...) via @capacitor/share.
+        const { Share } = await import("@capacitor/share");
+        await Share.share({ title: "CreditSetu Credit Passport", text: "My CreditSetu Credit Passport", url, dialogTitle: "Share your Credit Passport" });
+      } else if (navigator.share) await navigator.share({ title: "CreditSetu Credit Passport", url });
       else {
         await navigator.clipboard.writeText(url);
         setStatus("copied");
       }
     } catch (cause) {
       // Closing the share sheet is a choice, not a failure.
-      if ((cause as Error)?.name !== "AbortError") setStatus("failed");
+      const message = String((cause as Error)?.message ?? "");
+      if ((cause as Error)?.name !== "AbortError" && !/cancel/i.test(message)) setStatus("failed");
     }
   }
 

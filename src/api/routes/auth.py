@@ -184,12 +184,17 @@ def user_out(db: Session, user: User) -> dict:
             "demo": demo_persona(user)}
 
 
-def start_session(db: Session, user: User, response: Response, family: str | None = None) -> None:
+def issue_tokens(db: Session, user: User, family: str | None = None) -> tuple[str, str]:
+    """A new (access JWT, refresh token) pair; the refresh token is stored only as a hash."""
     token = security.new_refresh_token()
     db.add(RefreshToken(user_id=user.id, family_id=family or new_ulid(), token_hash=security.sha256_hex(token),
                         expires_at=_now() + timedelta(seconds=config.REFRESH_TOKEN_TTL_S)))
     db.commit()
-    security.set_session_cookies(response, security.access_token(user), token)
+    return security.access_token(user), token
+
+
+def start_session(db: Session, user: User, response: Response, family: str | None = None) -> None:
+    security.set_session_cookies(response, *issue_tokens(db, user, family))
 
 
 def _revoke_family(db: Session, family_id: str) -> None:
@@ -361,6 +366,14 @@ def reset_password(req: ResetIn, request: Request, response: Response, db: Sessi
                         423: {"description": "Account locked after repeated failures"},
                         429: {"description": "Too many attempts from this client"}})
 def login(req: LoginIn, request: Request, response: Response, db: Session = Depends(get_db)):
+    user = _password_user(req, request, db)
+    start_session(db, user, response)
+    return user_out(db, user)
+
+
+def _password_user(req: LoginIn, request: Request, db: Session) -> User:
+    """Check an email/mobile/employee id + password (rate limit, backoff, ledger): the account
+    on success, 401/422/429 otherwise. Shared by the cookie sign-in and the token grant."""
     _limit_logins(request, "login")
     if sum(bool(x) for x in (req.email, req.mobile, req.employee_id)) != 1:
         raise HTTPException(422, "Sign in with an email address, a mobile number or an employee id")
@@ -402,8 +415,7 @@ def login(req: LoginIn, request: Request, response: Response, db: Session = Depe
     user.last_login = now
     db.commit()
     record(db, "login", user, "password")
-    start_session(db, user, response)
-    return user_out(db, user)
+    return user
 
 
 @router.post("/demo-login", response_model=UserOut,
@@ -415,8 +427,14 @@ def login(req: LoginIn, request: Request, response: Response, db: Session = Depe
 def demo_login(req: DemoLoginIn, request: Request, response: Response, db: Session = Depends(get_db)):
     if not config.demo_login_enabled():
         raise HTTPException(404, "Not found")
+    user = _demo_user(req.persona, request, db)
+    start_session(db, user, response)
+    return user_out(db, user)
+
+
+def _demo_user(persona: str, request: Request, db: Session) -> User:
     _limit_logins(request, "demo")
-    spec = DEMO_ACCOUNTS[req.persona]
+    spec = DEMO_ACCOUNTS[persona]
     q = db.query(User).filter(User.role == spec["role"])
     user = (q.filter(User.phone == spec["phone"]) if "phone" in spec else q.filter(User.employee_id == spec["employee_id"])).first()
     if user is None:
@@ -424,8 +442,7 @@ def demo_login(req: DemoLoginIn, request: Request, response: Response, db: Sessi
     user.last_login = _now()
     db.commit()
     record(db, "login", user, "demo")
-    start_session(db, user, response)
-    return user_out(db, user)
+    return user
 
 
 @router.post("/demo-staff", response_model=UserOut,
@@ -456,9 +473,18 @@ def refresh(request: Request, response: Response, db: Session = Depends(get_db))
     raw = request.cookies.get(security.REFRESH_COOKIE)
     if not raw:
         raise HTTPException(401, "Sign in to continue")
+    if db.query(RefreshToken.id).filter(RefreshToken.token_hash == security.sha256_hex(raw)).first() is None:
+        security.clear_session_cookies(response)
+    user, family = _use_refresh(db, raw)
+    start_session(db, user, response, family=family)
+    return user_out(db, user)
+
+
+def _use_refresh(db: Session, raw: str) -> tuple[User, str]:
+    """Spend one refresh token (once only): its account and family, or 401. A token presented
+    again, or after sign-out, revokes its whole family and is recorded as refresh_reuse."""
     token = db.query(RefreshToken).filter(RefreshToken.token_hash == security.sha256_hex(raw)).first()
     if token is None:
-        security.clear_session_cookies(response)
         raise HTTPException(401, "Sign in to continue")
     user = db.get(User, token.user_id)
     if token.used_at is not None or token.revoked_at is not None:
@@ -467,10 +493,11 @@ def refresh(request: Request, response: Response, db: Session = Depends(get_db))
         raise HTTPException(401, "This session was ended; sign in again")
     if _aware(token.expires_at) <= _now():
         raise HTTPException(401, "Your session expired; sign in again")
+    if user is None:
+        raise HTTPException(401, "Sign in to continue")
     token.used_at = _now()
     db.commit()
-    start_session(db, user, response, family=token.family_id)
-    return user_out(db, user)
+    return user, token.family_id
 
 
 @router.post("/logout", status_code=204, summary="Sign out (revokes the refresh token family)")
@@ -493,6 +520,91 @@ def logout(request: Request, response: Response, db: Session = Depends(get_db)):
     response.status_code = 204
     security.clear_session_cookies(response)
     return response
+
+
+# --- token mode (the Android app) ------------------------------------------------------------
+class TokenIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    grant_type: Literal["password", "refresh_token", "demo"]
+    email: Optional[str] = Field(None, max_length=254)
+    mobile: Optional[str] = Field(None, max_length=20)
+    password: Optional[str] = Field(None, max_length=128)
+    refresh_token: Optional[str] = Field(None, max_length=256)
+    persona: Optional[Literal["asha", "rohan", "meera"]] = Field(None, description="grant_type=demo (only the applicant, asha, is admitted)")
+
+
+class TokenOut(BaseModel):
+    access_token: str
+    refresh_token: str
+    token_type: Literal["bearer"] = "bearer"
+    expires_in: int = Field(..., description="Seconds until the access token expires")
+    refresh_expires_in: int = Field(..., description="Seconds until the refresh token expires")
+    user: UserOut
+
+
+class RevokeIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    refresh_token: str = Field(..., max_length=256)
+
+
+def _token_answer(db: Session, user: User, family: str | None = None) -> dict:
+    access, refresh_token = issue_tokens(db, user, family)
+    return {"access_token": access, "refresh_token": refresh_token, "token_type": "bearer",
+            "expires_in": config.ACCESS_TOKEN_TTL_S, "refresh_expires_in": config.REFRESH_TOKEN_TTL_S,
+            "user": user_out(db, user)}
+
+
+NO_STORE = {"Cache-Control": "no-store", "Pragma": "no-cache"}
+
+
+@router.post("/token", response_model=TokenOut,
+             summary="Token mode: sign in or refresh without cookies (the Android app)",
+             description="For clients that cannot use the SameSite=Strict session cookies (the Capacitor "
+                         "WebView runs on another origin). Returns a 15-minute access JWT, sent as "
+                         "`Authorization: Bearer`, and a single-use refresh token (stored by the app in the "
+                         "Android Keystore), rotated with grant_type=refresh_token exactly like the cookie "
+                         "session (reuse revokes the family). APPLICANTS ONLY: staff stay on the web, so a "
+                         "staff account gets 403. Same rate limits, backoff and ledger as /login.",
+             responses={401: {"description": "Wrong credentials, or the refresh token is expired, used or revoked"},
+                        403: {"description": "Staff accounts cannot use token mode"},
+                        404: {"description": "grant_type=demo while demo sign-in is off"},
+                        422: {"description": "Fields missing for this grant_type"},
+                        429: {"description": "Too many attempts from this client"}})
+def token(req: TokenIn, request: Request, response: Response, db: Session = Depends(get_db)):
+    response.headers.update(NO_STORE)
+    family = None
+    if req.grant_type == "password":
+        if not req.password or req.refresh_token or req.persona:
+            raise HTTPException(422, "grant_type=password takes an email (or mobile) and a password")
+        user = _password_user(LoginIn(email=req.email, mobile=req.mobile, password=req.password), request, db)
+    elif req.grant_type == "demo":
+        if not config.demo_login_enabled():
+            raise HTTPException(404, "Not found")
+        if req.persona is None or req.email or req.mobile or req.password or req.refresh_token:
+            raise HTTPException(422, "grant_type=demo takes only a persona")
+        user = _demo_user(req.persona, request, db)
+    else:
+        if not req.refresh_token or req.email or req.mobile or req.password or req.persona:
+            raise HTTPException(422, "grant_type=refresh_token takes only a refresh_token")
+        user, family = _use_refresh(db, req.refresh_token)
+    if user.role != "applicant":
+        if family:
+            _revoke_family(db, family)
+        raise HTTPException(403, "The app is for applicants; staff sign in on the web")
+    return _token_answer(db, user, family)
+
+
+@router.post("/token/revoke", status_code=204,
+             summary="Token mode: sign out (revokes the refresh token's family)",
+             description="Always 204, whether or not the token was known (RFC 7009), so tokens cannot be probed.")
+def revoke_token(req: RevokeIn, request: Request, db: Session = Depends(get_db)):
+    token = db.query(RefreshToken).filter(RefreshToken.token_hash == security.sha256_hex(req.refresh_token)).first()
+    if token is not None:
+        user = db.get(User, token.user_id)
+        _revoke_family(db, token.family_id)
+        if user is not None:
+            record(db, "logout", user, "token")
+    return Response(status_code=204)
 
 
 @router.get("/me", response_model=UserOut, summary="The signed-in account", responses={401: UNAUTHENTICATED})

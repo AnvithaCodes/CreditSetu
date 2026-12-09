@@ -65,8 +65,11 @@ REFER_THRESHOLD_OVERRIDE   = os.getenv("REFER_THRESHOLD")
 API_HOST:  str  = os.getenv("API_HOST", "0.0.0.0")
 API_PORT:  int  = int(os.getenv("API_PORT", "8000"))
 DEBUG:     bool = os.getenv("DEBUG", "true").lower() == "true"
+# https://localhost is the Android app (Capacitor serves its WebView from that origin; it calls
+# the API with Authorization: Bearer, never cookies). An env CORS_ORIGINS replaces the whole list.
+APP_ORIGIN = "https://localhost"
 CORS_ORIGINS = [o.strip() for o in os.getenv(
-    "CORS_ORIGINS", "http://localhost:5173,http://127.0.0.1:5173").split(",") if o.strip()]
+    "CORS_ORIGINS", f"http://localhost:5173,http://127.0.0.1:5173,{APP_ORIGIN}").split(",") if o.strip()]
 
 # --- Live stream simulator (src/simulator.py) ---
 # LIVE_SIM=1 enables POST /api/sim/start|stop, which feed seeded synthetic applicants through
@@ -200,6 +203,8 @@ READ_ONLY_ALLOWED = ("/api/whatif", "/api/voice/tts", "/api/voice/asr", "/api/pl
                      # possible on the read-only public demo ("Try demo"). Registering, staff
                      # invites and starting an application do not.
                      "/api/auth/login", "/api/auth/demo-login", "/api/auth/demo-staff", "/api/auth/refresh", "/api/auth/logout",
+                     # The same for the Android app's token mode (bearer tokens instead of cookies).
+                     "/api/auth/token", "/api/auth/token/revoke",
                      # Browser CSP violation reports are logged, never stored.
                      "/api/csp-report",
                      # Re-checking a data source reads and writes nothing (src/api/routes/me.py).
