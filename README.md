@@ -5,9 +5,9 @@
 RVCE · V Semester Experiential Learning · SDG 9.3 · Mentor: Prof. Saraswathi Govind Datar
 
 <!-- tests:start -->
-[![CI](https://github.com/AnvithaCodes/CreditSetu/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/AnvithaCodes/CreditSetu/actions/workflows/ci.yml?query=branch%3Amain) [![Tests: 1,267](https://img.shields.io/badge/tests-1267-informational)](TESTS.md)
+[![CI](https://github.com/AnvithaCodes/CreditSetu/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/AnvithaCodes/CreditSetu/actions/workflows/ci.yml?query=branch%3Amain) [![Tests: 1,310](https://img.shields.io/badge/tests-1310-informational)](TESTS.md)
 
-**1,267 automated tests**, all run in CI on every push: 565 backend (pytest), 377 frontend unit (Vitest), 192 end-to-end and 132 visual (Playwright), plus 1 quarantined as flaky (run, but not blocking: [QUARANTINE.md](frontend/tests/e2e/QUARANTINE.md)). Every other test must pass. Generated from the test reports into [TESTS.md](TESTS.md); CI fails if this line is stale.
+**1,310 automated tests**, all run in CI on every push: 608 backend (pytest), 377 frontend unit (Vitest), 192 end-to-end and 132 visual (Playwright), plus 1 quarantined as flaky (run, but not blocking: [QUARANTINE.md](frontend/tests/e2e/QUARANTINE.md)). Every other test must pass. Generated from the test reports into [TESTS.md](TESTS.md); CI fails if this line is stale.
 <!-- tests:end -->
 
 > **Research prototype on synthetic data.** CreditSetu is not a validated credit-scoring system. All results come from a literature-grounded synthetic generator and show how the _pipeline_ behaves under stated assumptions. They say nothing about real borrowers. See [What this does not show](#what-this-does-not-show).

@@ -107,8 +107,8 @@ jobs:
           cache: npm
           cache-dependency-path: frontend/package-lock.json
       - run: npm ci
-      # Shipped (production) dependencies must have no high or critical advisories.
-      - run: npm audit --omit=dev --audit-level=high
+      # Dependency advisories (npm audit --omit=dev, pip-audit) and the secret scan run in
+      # .github/workflows/security.yml, with the reviewed allow-list.
       - run: npm run lint
       - run: npm run check:contrast
       - run: npx tsc -b

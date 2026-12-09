@@ -174,7 +174,9 @@ def test_stream_sends_one_well_formed_summary_on_connect(client):
     with client.stream("GET", "/api/stream/decisions?limit=1") as r:
         assert r.status_code == 200
         assert r.headers["content-type"].startswith("text/event-stream")
-        assert r.headers["cache-control"] == "no-cache"
+        # Signed in, so no-store (src/api/security_headers.py) overrides the route's no-cache;
+        # proxies are kept from buffering the stream by X-Accel-Buffering.
+        assert r.headers["cache-control"] == "no-store"
         assert r.headers["x-accel-buffering"] == "no"
         raw = r.read().decode()
     assert raw.endswith("\n\n")

@@ -212,6 +212,22 @@ def csp_mode() -> str:
     return mode if mode in {"enforce", "report-only", "off"} else "enforce"
 
 
+# --- security.txt (RFC 9116; src/api/security_endpoints.py) ---
+# SECURITY_CONTACT: where to report a vulnerability, as https: or mailto: URIs (comma separated).
+# Unset, /.well-known/security.txt is not served. Expires is renewed here, by hand, before it
+# lapses; RFC 9116 asks for less than a year ahead (tests/test_security_endpoints.py checks both).
+SECURITY_TXT_EXPIRES = "2027-11-30T00:00:00.000Z"
+
+
+def security_contact() -> str:
+    return os.getenv("SECURITY_CONTACT", "").strip()
+
+
+def public_origin() -> str:
+    """CREDITSETU_PUBLIC_ORIGIN: this server's public origin behind a proxy (https://...), or ""."""
+    return os.getenv("CREDITSETU_PUBLIC_ORIGIN", "").strip().rstrip("/")
+
+
 # --- Applicant data sources (GET /api/me/data-sources) ---
 # Where each model input comes from, and how long it is kept. Retention is this demo's
 # stated policy (shown to applicants as such), not a legal statement.

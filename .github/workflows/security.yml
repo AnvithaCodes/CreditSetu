@@ -1,0 +1,75 @@
+name: security
+
+# Dependency advisories and leaked secrets. Fails on any high or critical advisory in the
+# production dependencies, and on any secret in the git history, unless a reviewed entry in
+# .github/security/ allows it (SECURITY.md, "Security checks in CI").
+on:
+  push:
+    branches: [main, ui-v3]
+  pull_request:
+  workflow_dispatch:
+  # New advisories are published without any change here: check the unchanged code weekly.
+  schedule:
+    - cron: "17 4 * * 1"
+
+permissions:
+  contents: read
+
+jobs:
+  dependency-audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version-file: .python-version
+          cache: pip
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: pip install pip-audit==2.10.1
+      # What the image ships (requirements-postgres.txt includes requirements.txt) plus the
+      # optional local translation extra. A scanner that fails writes no report, and the gate
+      # fails on a missing report, so the scanners' own exit codes are left to the gate.
+      - name: pip-audit (production Python dependencies)
+        run: |
+          mkdir -p reports
+          pip-audit -r requirements-postgres.txt -r requirements-translation.txt \
+            --format json --output reports/pip-audit.json --progress-spinner off || true
+      - name: npm audit (production JavaScript dependencies)
+        working-directory: frontend
+        run: npm audit --omit=dev --json > ../reports/npm-audit.json || true
+      - name: Gate on high and critical findings (reviewed allow-list)
+        run: python scripts/security_gate.py --pip reports/pip-audit.json --npm reports/npm-audit.json
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with:
+          name: dependency-audit
+          path: reports/
+          retention-days: 14
+
+  secret-scan:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0              # every commit: a secret removed from the tree is still in history
+      - name: Install gitleaks 8.30.1 (checksum pinned)
+        run: |
+          cd "$RUNNER_TEMP"
+          curl -sSfL -o gitleaks.tar.gz \
+            https://github.com/gitleaks/gitleaks/releases/download/v8.30.1/gitleaks_8.30.1_linux_x64.tar.gz
+          echo "551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb  gitleaks.tar.gz" | sha256sum -c -
+          tar -xzf gitleaks.tar.gz gitleaks
+      # --redact: findings name the file, line and rule, never the secret itself.
+      - name: Scan the git history for secrets
+        run: |
+          "$RUNNER_TEMP/gitleaks" git --redact --no-banner \
+            --gitleaks-ignore-path .github/security/gitleaks-ignore \
+            --report-format json --report-path "$RUNNER_TEMP/gitleaks-report.json" .
+      - uses: actions/upload-artifact@v4
+        if: ${{ failure() }}
+        with:
+          name: gitleaks-report
+          path: ${{ runner.temp }}/gitleaks-report.json
+          retention-days: 14

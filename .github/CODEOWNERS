@@ -32,6 +32,10 @@
 
 # CI, deployment and repository settings.
 /.github/                           @AnvithaCodes
+# Security gates and their reviewed allow-lists (SECURITY.md): a change here waives a finding.
+/.github/security/                  @AnvithaCodes @DIVYA-7481
+/scripts/security_gate.py           @AnvithaCodes @DIVYA-7481
+/SECURITY.md                        @AnvithaCodes @DIVYA-7481
 /Dockerfile                         @AnvithaCodes @DIVYA-7481
 /docker-compose.yml                 @AnvithaCodes @DIVYA-7481
 /deploy/                            @AnvithaCodes @DIVYA-7481

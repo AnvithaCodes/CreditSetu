@@ -1,0 +1,20 @@
+# Reviewed exceptions to the secret scan (gitleaks, .github/workflows/security.yml).
+#
+# One gitleaks fingerprint per line (commit:file:rule:line), with the review note above it.
+# Add one only after confirming the match is not a real credential. A real secret that reached
+# git history must be rotated first: removing it from the tree does not remove it from history.
+# Changes to this file are reviewed by the code owners (.github/CODEOWNERS).
+
+# Reviewed 2026-12-09: fixture password "StrongPassw0rd" for a throwaway first-admin account on
+# the reserved creditsetu.local domain, created only in the test database (tests/test_platform_admin.py).
+a271d9236e08f1370cf82da55580c0ed25f61785:tests/test_platform_admin.py:generic-api-key:234
+a271d9236e08f1370cf82da55580c0ed25f61785:tests/test_platform_admin.py:generic-api-key:267
+a271d9236e08f1370cf82da55580c0ed25f61785:tests/test_platform_admin.py:generic-api-key:285
+fbc39f4a9332a8b7157465e151459992c0ba8581:tests/test_platform_admin.py:generic-api-key:234
+fbc39f4a9332a8b7157465e151459992c0ba8581:tests/test_platform_admin.py:generic-api-key:267
+fbc39f4a9332a8b7157465e151459992c0ba8581:tests/test_platform_admin.py:generic-api-key:285
+
+# Reviewed 2026-12-09: fixture password "NewOfficer-2026" in the request body of a staff-creation
+# test, for an account that exists only in the test database (tests/test_platform_permissions.py).
+a271d9236e08f1370cf82da55580c0ed25f61785:tests/test_platform_permissions.py:generic-api-key:164
+fbc39f4a9332a8b7157465e151459992c0ba8581:tests/test_platform_permissions.py:generic-api-key:164

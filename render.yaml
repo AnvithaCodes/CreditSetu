@@ -34,3 +34,7 @@ services:
         sync: false
       - key: SMTP_FROM
         sync: false
+      # Vulnerability reports, published at /.well-known/security.txt (https: or mailto: URI).
+      # Unset, security.txt is not served. SECURITY.md explains the rest.
+      - key: SECURITY_CONTACT
+        sync: false

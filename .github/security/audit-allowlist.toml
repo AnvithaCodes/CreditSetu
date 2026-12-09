@@ -1,0 +1,30 @@
+# Reviewed exceptions to the dependency audit gate (scripts/security_gate.py, .github/workflows/security.yml).
+#
+# The gate fails on any high, critical or unrated advisory in the production dependencies
+# (pip-audit on requirements-postgres.txt + requirements-translation.txt, npm audit --omit=dev).
+# Add an entry only after reviewing the advisory and finding that it does not affect CreditSetu,
+# or that no fixed version exists yet and the risk is accepted. Changes to this file are
+# reviewed by the code owners (.github/CODEOWNERS).
+#
+# Every field is required:
+#   ecosystem    "pypi" or "npm"
+#   package      the package name the gate prints
+#   advisory     the advisory id the gate prints (GHSA-..., PYSEC-..., CVE-...) or any alias of it
+#   reason       why it does not affect us, or why the risk is accepted, in one or two sentences
+#   reviewed_by  the GitHub handle of the reviewer
+#   reviewed_on  date of the review
+#   expires      at most 90 days after reviewed_on; an expired entry fails the gate until it is
+#                re-reviewed or the dependency is fixed
+#
+# Example (not active):
+#
+# [[allow]]
+# ecosystem = "npm"
+# package = "example-lib"
+# advisory = "GHSA-xxxx-xxxx-xxxx"
+# reason = "ReDoS in the CLI argument parser only; we import the runtime API and never call the CLI."
+# reviewed_by = "github-handle"
+# reviewed_on = 2026-12-09
+# expires = 2027-03-09
+
+allow = []
