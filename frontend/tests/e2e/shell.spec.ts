@@ -113,7 +113,7 @@ test("applicant sees at most seven destinations in the sidebar, and a tab bar on
   await expect(page.locator(".cs-app")).toHaveAttribute("data-density", "comfortable");
 });
 
-test("officer gets a 248px sidebar of at most seven entries that collapses, then becomes a drawer", async ({ page }) => {
+test("officer gets a 248px sidebar of at most seven entries, kept on tablets, then a drawer", async ({ page }) => {
   await asRole(page, "officer");
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/officer/overview");
@@ -138,10 +138,12 @@ test("officer gets a 248px sidebar of at most seven entries that collapses, then
   await expect(tabs.getByRole("link", { name: "Audit" })).toHaveAttribute("aria-current", "page");
   await page.goto("/officer/overview");
 
+  // Tablet widths (981-1180px) keep the full 248px sidebar with its labels, so officers do not
+  // have to guess from icons.
   await page.setViewportSize({ width: 1024, height: 768 });
-  expect(await sidebar.evaluate((element) => Math.round(element.getBoundingClientRect().width))).toBe(72);
+  expect(await sidebar.evaluate((element) => Math.round(element.getBoundingClientRect().width))).toBe(248);
   await expect(sidebar.getByRole("link", { name: "Overview" })).toBeVisible();
-  await expect(sidebar.getByRole("link", { name: "Overview" })).toHaveAttribute("title", "Overview");
+  await expect(sidebar.getByText("Overview", { exact: true })).toBeVisible();
 
   await page.setViewportSize({ width: 390, height: 844 });
   await expect(sidebar).toBeHidden();
