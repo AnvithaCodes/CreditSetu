@@ -10,6 +10,7 @@ from sqlalchemy.orm import Session
 from starlette.middleware.base import BaseHTTPMiddleware
 
 from src import config
+from src import demo_review_requests
 from src.api.service import ScoringService, get_service
 from src.db.session import get_db
 from src.demo_seed import seed
@@ -41,6 +42,7 @@ async def demo_reset(db: Session = Depends(get_db), svc: ScoringService = Depend
         _last_reset["at"] = time.monotonic()
     await simulator.stop()
     summary = await asyncio.to_thread(seed, db, svc, True)
+    demo_review_requests.clear_review_requests()
     try:
         publish_summary(db)
     except Exception:                                   # noqa: BLE001 - never fail the reset
@@ -49,15 +51,39 @@ async def demo_reset(db: Session = Depends(get_db), svc: ScoringService = Depend
 
 
 class ReadOnlyMiddleware(BaseHTTPMiddleware):
-    """READ_ONLY: any write to /api answers 403, except the side-effect-free allow-list."""
+    """Block writes in read-only mode, except explicitly safe demo operations."""
 
     async def dispatch(self, request: Request, call_next):
-        if (config.read_only() and request.method in ("POST", "PUT", "PATCH", "DELETE")
-                and request.url.path.startswith("/api/")
-                and request.url.path not in config.READ_ONLY_ALLOWED):
-            return JSONResponse(status_code=403, content={
-                "detail": "This is a read-only public demo: changes are not saved. "
-                          "Run CreditSetu locally to try overrides, consent and scoring."})
+        temporary_review = (
+            config.demo_mode()
+            and config.read_only()
+            and request.method == "POST"
+            and request.url.path == "/api/me/review-request"
+        )
+
+        temporary_copilot_chat = (
+          config.demo_mode()
+          and config.read_only()
+          and request.method == "POST"
+          and request.url.path == "/api/assistant/chat"
+        )
+
+        if (
+            config.read_only()
+            and request.method in ("POST", "PUT", "PATCH", "DELETE")
+            and request.url.path.startswith("/api/")
+            and request.url.path not in config.READ_ONLY_ALLOWED
+            and not temporary_review
+            and not temporary_copilot_chat
+        ):
+            return JSONResponse(
+                status_code=403,
+                content={
+                    "detail": "This is a read-only public demo: changes are not saved. "
+                              "Run CreditSetu locally to try overrides, consent and scoring."
+                },
+            )
+
         return await call_next(request)
 
 

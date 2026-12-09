@@ -424,6 +424,7 @@ def test_create_staff_script_makes_an_officer(tmp_path):
 
 # --- configuration and the ledger ----------------------------------------------------------------
 def test_production_refuses_to_start_without_a_strong_secret(monkeypatch):
+    monkeypatch.setenv("DEMO_MODE", "0")
     monkeypatch.setattr(config, "APP_ENV", "production")
     monkeypatch.setattr(config, "COOKIE_SECURE", True)
     for key in ("", "too-short"):
@@ -525,6 +526,7 @@ def test_the_read_only_public_demo_still_signs_in_but_not_up(client, monkeypatch
     ensure_demo_users(db)
     db.close()
     monkeypatch.setenv("DEMO_MODE", "1")
+    monkeypatch.setenv("READ_ONLY", "1")
     monkeypatch.setenv("RATE_LIMIT_PER_MIN", "0")
     client.cookies.clear()
     assert client.post("/api/auth/demo-login", json={"persona": "rohan"}).status_code == 200

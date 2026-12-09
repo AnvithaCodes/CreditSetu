@@ -1,5 +1,5 @@
 // Typed client for the CreditSetu FastAPI backend (src/api).
-
+import { apiCredentials, apiUrl } from "./lib/apiUrl";
 export type Decision = "APPROVE" | "REFER" | "REJECT";
 export type RecourseStatus = "not_applicable" | "found" | "infeasible";
 /** Row provenance: "simulation" rows come from the seeded demo simulator (LIVE_SIM=1);
@@ -606,7 +606,10 @@ export function onSessionExpired(fn: () => void): () => void {
 }
 
 export function refreshSession(): Promise<boolean> {
-  refreshing ??= fetch("/api/auth/refresh", { method: "POST", credentials: "same-origin" })
+  refreshing ??= fetch(apiUrl("/api/auth/refresh"), {
+    method: "POST",
+    credentials: apiCredentials(),
+  })
     .then((res) => res.ok, () => false)
     .finally(() => {
       setTimeout(() => (refreshing = null), 0);
@@ -615,10 +618,13 @@ export function refreshSession(): Promise<boolean> {
 }
 
 function send(path: string, init: RequestInit | undefined): Promise<Response> {
-  return fetch(`/api${path}`, {
+  return fetch(apiUrl(`/api${path}`), {
     ...init,
-    credentials: "same-origin",
-    headers: { "Content-Type": "application/json", ...(init?.headers ?? {}) },
+    credentials: apiCredentials(),
+    headers: {
+      "Content-Type": "application/json",
+      ...(init?.headers ?? {}),
+    },
   });
 }
 
@@ -813,7 +819,8 @@ export const api = {
   simStart: () => request<SimStatus>("/sim/start", { method: "POST", body: JSON.stringify({ interval_s: 1.5 }) }),
   simStop: () => request<SimStatus>("/sim/stop", { method: "POST" }),
   ledgerEntries: (q: LedgerQuery) => request<LedgerEntries>(`/ledger/entries?${ledgerQueryString(q)}`),
-  ledgerExportUrl: (table?: LedgerTable | null) => `/api/ledger/export.jsonl${table ? `?table=${table}` : ""}`,
+  ledgerExportUrl: (table?: LedgerTable | null) =>
+  apiUrl(`/api/ledger/export.jsonl${table ? `?table=${table}` : ""}`),
   ledgerVerify: (anchor?: string) =>
     request<LedgerVerify>(`/ledger/verify${anchor ? `?anchor=${encodeURIComponent(anchor)}` : ""}`),
 };

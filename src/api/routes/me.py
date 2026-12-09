@@ -8,6 +8,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 
 from src import config
+from src import demo_review_requests
 from src.api.deps import NOT_FOUND, applicant_for, require
 from src.api.routes.identity import ME_DOC as IDENTITY_DOC, ME_RESPONSES, my_applicant
 from src.api.schemas import (AccessIn, CaseEventOut, DataSourceOut, DataSourceSyncIn, DataSourceSyncOut, ReviewRequestIn,
@@ -31,6 +32,11 @@ def _append(db: Session, ev: CaseEvent) -> CaseEvent:
     db.refresh(ev)
     return ev
 
+def _aware(dt: datetime) -> datetime:
+    """Normalize SQLite and timezone-aware timestamps to UTC."""
+    if dt.tzinfo is None:
+        return dt.replace(tzinfo=timezone.utc)
+    return dt.astimezone(timezone.utc)
 
 @router.post("/me/review-request", response_model=CaseEventOut, status_code=201,
              summary="Ask for a person to review my decision (in the ledger)",
@@ -42,11 +48,41 @@ def _append(db: Session, ev: CaseEvent) -> CaseEvent:
 def request_review(req: ReviewRequestIn, user: User = Depends(require("applicant")), db: Session = Depends(get_db)):
     a = my_applicant(db, user)
     latest = a.consent_events[-1] if a.consent_events else None
+
     if latest is not None and not latest.human_review:
         raise HTTPException(409, "Allow a person to review your reasons first (Consent)")
+
     message = (req.message or "").strip() or None
-    ev = _append(db, CaseEvent(applicant=a, actor=f"applicant:{user.public_id}", kind="review_request",
-                               detail={"message": message} if message else {}))
+
+    # Read-only demo: store temporarily without modifying the database.
+    if config.demo_mode() and config.read_only():
+        ev = demo_review_requests.add_review_request(
+            applicant_id=a.id,
+            public_id=a.public_id,
+            org_id=a.org_id,
+            actor=f"applicant:{user.public_id}",
+            message=message,
+        )
+        return {
+            "id": ev["id"],
+            "applicant_id": ev["public_id"],
+            "created_at": ev["created_at"],
+            "actor": ev["actor"],
+            "kind": "review_request",
+            "detail": ev["detail"],
+            "row_hash": None,
+        }
+
+    # Normal writable mode: retain the permanent hash-chained ledger.
+    ev = _append(
+        db,
+        CaseEvent(
+            applicant=a,
+            actor=f"applicant:{user.public_id}",
+            kind="review_request",
+            detail={"message": message} if message else {},
+        ),
+    )
     return _case_out(ev)
 
 
@@ -86,8 +122,18 @@ def my_timeline(user: User = Depends(require("applicant")), db: Session = Depend
         *((4, {"at": e.created_at, "kind": e.kind, "by": "you" if e.kind == "review_request" else "officer",
                "detail": dict(e.detail or {})})
           for e in a.case_events),
+        *((5, {"at": e["created_at"], "kind": "review_request", "by": "you",
+        "detail": dict(e["detail"])})
+        for e in demo_review_requests.get_applicant_requests(a.id)),
     ]
-    return [item for _, item in sorted(ranked, key=lambda pair: (pair[1]["at"], pair[0]), reverse=True)]
+    return [
+        item
+        for _, item in sorted(
+        ranked,
+        key=lambda pair: (_aware(pair[1]["at"]), pair[0]),
+        reverse=True,
+        )
+    ]
 
 
 @router.get("/me/data-sources", response_model=list[DataSourceOut],

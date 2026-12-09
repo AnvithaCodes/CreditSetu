@@ -718,7 +718,7 @@ export function SetuCopilot({ layout, onCloseDrawer }: SetuCopilotProps) {
               onChange={(e) => setDraft(e.target.value)}
               placeholder={t("copilot.placeholder")}
               aria-label={t("copilot.placeholder")}
-              disabled={sending}
+              disabled={false}
             />
             <Button type="submit" size="sm" disabled={sending || !draft.trim()} aria-label={t("copilot.send")}>
               <Send aria-hidden="true" focusable="false" size={16} />

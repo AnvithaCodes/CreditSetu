@@ -77,6 +77,7 @@ def test_reset_exists_only_in_demo_mode(client, monkeypatch):
 def test_read_only_blocks_writes_but_not_reads_or_what_if(client, bundle, monkeypatch):
     features = dict(bundle.samples[0]["features"])
     monkeypatch.setenv("DEMO_MODE", "1")
+    monkeypatch.setenv("READ_ONLY", "1")
     monkeypatch.setenv("RATE_LIMIT_PER_MIN", "0")
     r = client.post("/api/score", json={"features": features})
     assert r.status_code == 403 and "read-only" in r.json()["detail"]

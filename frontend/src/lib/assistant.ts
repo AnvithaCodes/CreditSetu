@@ -2,6 +2,7 @@ import { api, refreshSession, type Contribution, type CreditPassport, type Decis
 import { parseCommand } from "./voiceCommands";
 import { glossaryFor } from "./glossary";
 import { formatFeature } from "../api";
+import { apiCredentials, apiUrl } from "./apiUrl";
 
 export interface CopilotSourceChip {
   id: string;
@@ -115,11 +116,14 @@ export interface OfficerCaseCopilotBrief {
 
 async function reqJson<T>(path: string, init?: RequestInit): Promise<T> {
   const send = () =>
-    fetch(`/api/assistant${path}`, {
+    fetch(apiUrl(`/api/assistant${path}`), {
       ...init,
-      credentials: "same-origin",
-      headers: { "Content-Type": "application/json", ...(init?.headers ?? {}) },
-    });
+      credentials: apiCredentials(),
+      headers: {
+      "Content-Type": "application/json",
+      ...(init?.headers ?? {}),
+    },
+  });
   let res = await send();
   if (res.status === 401 && (await refreshSession())) res = await send();
   if (!res.ok) {
@@ -296,9 +300,9 @@ export const assistantApi = {
     },
   ): Promise<void> {
     const send = () =>
-      fetch("/api/assistant/chat", {
+      fetch(apiUrl("/api/assistant/chat"), {
         method: "POST",
-        credentials: "same-origin",
+        credentials: apiCredentials(),
         headers: { "Content-Type": "application/json", Accept: "text/event-stream" },
         body: JSON.stringify({
           conversation_id: params.conversation_id ?? null,

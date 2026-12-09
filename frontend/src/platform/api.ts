@@ -1,3 +1,4 @@
+import { apiCredentials, apiUrl } from "../lib/apiUrl";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { refreshSession } from "../api";
 
@@ -15,9 +16,12 @@ const registryChange = "creditsetu-registry-change";
 const registryPath = /^\/enterprises(?:\/\d+)?$/;
 
 export async function call<T>(path: string, method = "GET", body?: unknown, base = API): Promise<T> {
-  const send = () => fetch(base + path, { method, credentials: "same-origin",
+  const send = () => fetch(apiUrl(base + path), {
+    method,
+    credentials: apiCredentials(),
     headers: body === undefined ? {} : { "Content-Type": "application/json" },
-    body: body === undefined ? undefined : JSON.stringify(body) });
+    body: body === undefined ? undefined : JSON.stringify(body),
+  });
   let response = await send();
   if (response.status === 401 && base === API && await refreshSession()) response = await send();
   if (!response.ok) {

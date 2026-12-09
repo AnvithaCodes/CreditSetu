@@ -10,6 +10,7 @@
  *     "Demo data" badge. Nothing is invented: a request with no recording gets a 503.
  * ---------------------------------------------------------------------------------------- */
 
+import { apiCredentials, apiUrl } from "../lib/apiUrl";
 export interface FixtureDoc {
   recorded_at: string;
   model_version: string;
@@ -82,7 +83,11 @@ type Outcome = "online" | "no-api" | "retry";
 async function askHealth(controller: AbortController, timeoutMs: number): Promise<Outcome> {
   const timer = setTimeout(() => controller.abort(), timeoutMs);
   try {
-    const res = await fetch("/api/health", { signal: controller.signal, cache: "no-store" });
+    const res = await fetch(apiUrl("/api/health"), {
+      signal: controller.signal,
+      cache: "no-store",
+      credentials: apiCredentials(),
+    });
     if (res.status === 404) return "no-api";
     if (!res.ok) return "retry"; // 502/503 while a platform proxy waits for the instance
     let body: { status?: string; demo?: { mode?: boolean; read_only?: boolean } };

@@ -13,6 +13,12 @@ services:
     runtime: docker
     dockerfilePath: ./Dockerfile
     plan: free
+    # Auto-deploy: every push to main builds and deploys (merged pull requests included). Render
+    # switches traffic only once /api/health answers, and deploy-smoke.yml then checks the live URL.
+    # Use "checksPass" instead of "commit" to wait for the GitHub checks to pass first.
+    repo: https://github.com/AnvithaCodes/CreditSetu
+    branch: main
+    autoDeployTrigger: commit
     healthCheckPath: /api/health   # Render routes traffic to a new deploy only once this answers 200
     envVars:
       - key: APP_ENV            # demo: strong SECRET_KEY and Secure cookies enforced, DEMO_MODE allowed

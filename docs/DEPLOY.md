@@ -27,6 +27,14 @@ reseeds the demo. The dashboard says which mode it is in a banner (README, "Host
 - `APP_ENV=demo`, a generated `SECRET_KEY`;
 - `DEMO_MODE=1`, `RATE_LIMIT_PER_MIN=120`, `LIVE_SIM=0`.
 
+**Automatic deploys.** The blueprint pins `branch: main` and `autoDeployTrigger: commit`: every
+push to `main`, including a merged pull request, builds and deploys a new version. Pushes to other
+branches do not deploy. Render applies these two settings when the blueprint syncs (Blueprints →
+the blueprint → **Manual Sync**, or automatically after a push that changes `render.yaml`). If the
+service was created by hand rather than from the blueprint, set the same thing in the service's
+**Settings → Build & Deploy**: Branch `main`, Auto-Deploy **On Commit**. After each deploy,
+`deploy-smoke.yml` checks the live URL (it needs the repository variable `DEMO_URL`).
+
 The checklist below walks through the first deploy.
 
 **The free plan sleeps** after 15 minutes without traffic. The next visitor then waits up to a

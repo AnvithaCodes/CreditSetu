@@ -94,6 +94,8 @@ def client(bundle, tmp_path, monkeypatch):
     monkeypatch.setattr(config, "ARGON2_TIME_COST", 1)
     monkeypatch.setattr(config, "ARGON2_MEMORY_KIB", 1024)
     monkeypatch.setattr(config, "ARGON2_PARALLELISM", 1)
+    monkeypatch.setenv("DEMO_MODE", "0")
+    monkeypatch.setenv("READ_ONLY", "0")
     security.login_limiter.clear()
     security.login_backoff.clear()
     from src.otp import providers as otp_providers

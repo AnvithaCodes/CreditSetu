@@ -6,6 +6,7 @@ import { Button, EmptyState, FilterChips, Skeleton } from "../../components/ui";
 import { shortHash } from "../../lib/officer";
 import { Crossfade } from "../../motion";
 import { caseLabel } from "../../lib/ids";
+import { apiCredentials } from "../../lib/apiUrl";
 
 const CHAINS: Array<{ table: LedgerTable; label: string; kinds: Array<{ value: LedgerKind; label: string }> }> = [
   { table: "score_logs", label: "Decisions", kinds: [] },
@@ -133,7 +134,9 @@ export function AuditPage({ audience = "officer" }: { audience?: "officer" | "re
   async function exportJsonl(which: LedgerTable | null) {
     setExporting("");
     try {
-      const res = await fetch(api.ledgerExportUrl(which));
+      const res = await fetch(api.ledgerExportUrl(which), {
+        credentials: apiCredentials(),
+      });
       if (!res.ok) throw new Error(`${res.status} ${res.statusText}`);
       const blob = new Blob([await res.text()], { type: "application/x-ndjson" });
       const url = URL.createObjectURL(blob);

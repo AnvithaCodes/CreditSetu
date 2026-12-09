@@ -116,7 +116,7 @@ export function VoiceCommands({ onCommand, className }: VoiceCommandsProps) {
   /** Browser recognition. Resolves false when it could not even start. */
   function listenInBrowser(Ctor: RecognitionCtor): boolean {
     const recognizer = new Ctor();
-    recognizer.lang = SPEECH_LANG[lang] ?? "en-IN";
+    recognizer.lang = lang === "en" ? "en-US" : (SPEECH_LANG[lang] ?? "en-IN");
     recognizer.interimResults = false;
     recognizer.maxAlternatives = 1;
     recognizer.continuous = false;

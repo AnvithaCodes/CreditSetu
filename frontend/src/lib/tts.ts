@@ -9,6 +9,8 @@
  */
 import { VOICE_PREFIX, type LangCode } from "../i18n";
 import { MAX_TTS_CHARS, serverCanSpeak, synthesize } from "./voiceServer";
+import { Capacitor } from "@capacitor/core";
+import { TextToSpeech, QueueStrategy } from "@capacitor-community/text-to-speech";
 
 /** How a locale is spoken: an installed device voice, or audio from the CreditSetu server. */
 export type SpeechRoute = "device" | "server";
@@ -136,6 +138,58 @@ export class WebSpeechTTS implements DeviceSpeech {
   }
 }
 
+/** Native Android TTS using the device's installed speech engine. */
+export class NativeSpeechTTS implements DeviceSpeech {
+  readonly name = "native-android-tts";
+
+  private languages: string[] = [];
+
+  supported(): boolean {
+    return Capacitor.isNativePlatform();
+  }
+
+  async voicesReady(): Promise<void> {
+    const result = await TextToSpeech.getSupportedLanguages();
+    this.languages = result.languages.map((lang) => lang.toLowerCase());
+  }
+
+  hasVoiceFor(langPrefix: string): boolean {
+    const prefix = langPrefix.toLowerCase();
+
+    return this.languages.some(
+      (lang) => lang.split("-")[0] === prefix
+    );
+  }
+
+  async speak(text: string, lang: string): Promise<void> {
+    await TextToSpeech.speak({
+      text,
+      lang,
+      rate: 1.0,
+      pitch: 1.0,
+      volume: 1.0,
+      queueStrategy: QueueStrategy.Flush,
+    });
+  }
+
+  async speakSentences(
+    sentences: string[],
+    lang: string,
+    onSentence?: (index: number) => void,
+  ): Promise<void> {
+    for (let index = 0; index < sentences.length; index += 1) {
+      onSentence?.(index);
+      await this.speak(sentences[index], lang);
+    }
+
+    onSentence?.(-1);
+  }
+
+  cancel(): void {
+    void TextToSpeech.stop();
+  }
+}
+
 /** Split anything longer than the server's per-request limit at word boundaries. */
 export function chunkForServer(sentences: string[], limit = MAX_TTS_CHARS): string[] {
   return sentences.flatMap((sentence) => {
@@ -163,7 +217,12 @@ export class HybridTTS implements TTSAdapter {
   private audio: HTMLAudioElement | null = null;
   private stopAudio: (() => void) | null = null;
 
-  constructor(private readonly device: DeviceSpeech = new WebSpeechTTS()) {}
+  constructor(
+    private readonly device: DeviceSpeech =
+      Capacitor.isNativePlatform()
+        ? new NativeSpeechTTS()
+        : new WebSpeechTTS()
+  ) {}
 
   private async deviceCan(locale: LangCode): Promise<boolean> {
     if (!this.device.supported()) return false;
