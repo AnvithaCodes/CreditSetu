@@ -7,9 +7,9 @@ RVCE · V Semester Experiential Learning · SDG 9.3 · Mentor: Prof. Saraswathi 
 [![Live demo smoke check](https://github.com/AnvithaCodes/CreditSetu/actions/workflows/deploy-smoke.yml/badge.svg?branch=main)](https://github.com/AnvithaCodes/CreditSetu/actions/workflows/deploy-smoke.yml) [![Security checks](https://github.com/AnvithaCodes/CreditSetu/actions/workflows/security.yml/badge.svg?branch=main)](https://github.com/AnvithaCodes/CreditSetu/actions/workflows/security.yml)
 
 <!-- tests:start -->
-[![CI](https://github.com/AnvithaCodes/CreditSetu/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/AnvithaCodes/CreditSetu/actions/workflows/ci.yml?query=branch%3Amain) [![Tests: 1,333](https://img.shields.io/badge/tests-1333-informational)](TESTS.md)
+[![CI](https://github.com/AnvithaCodes/CreditSetu/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/AnvithaCodes/CreditSetu/actions/workflows/ci.yml?query=branch%3Amain) [![Tests: 1,334](https://img.shields.io/badge/tests-1334-informational)](TESTS.md)
 
-**1,333 automated tests**, all run in CI on every push: 619 backend (pytest), 385 frontend unit (Vitest), 196 end-to-end and 132 visual (Playwright), plus 1 quarantined as flaky (run, but not blocking: [QUARANTINE.md](frontend/tests/e2e/QUARANTINE.md)). Every other test must pass. Generated from the test reports into [TESTS.md](TESTS.md); CI fails if this line is stale.
+**1,334 automated tests**, all run in CI on every push: 620 backend (pytest), 385 frontend unit (Vitest), 196 end-to-end and 132 visual (Playwright), plus 1 quarantined as flaky (run, but not blocking: [QUARANTINE.md](frontend/tests/e2e/QUARANTINE.md)). Every other test must pass. Generated from the test reports into [TESTS.md](TESTS.md); CI fails if this line is stale.
 <!-- tests:end -->
 
 > **Research prototype on synthetic data.** CreditSetu is not a validated credit-scoring system. All results come from a literature-grounded synthetic generator and show how the _pipeline_ behaves under stated assumptions. They say nothing about real borrowers. See [What this does not show](#what-this-does-not-show).
