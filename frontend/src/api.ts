@@ -653,6 +653,10 @@ export async function ensureFreshSession(): Promise<void> {
 }
 
 async function send(path: string, init: RequestInit | undefined): Promise<Response> {
+  const forcedOffline = typeof window !== "undefined" && new URLSearchParams(window.location.search).get("offline") === "1";
+  if (forcedOffline) {
+    await (await import("./demo/offline")).probeApi();
+  }
   if (tokenMode() && !path.startsWith("/auth/token")) {
     await loadTokens();
     // An offline demo session's placeholder token is only answered by the bundled fixtures:
@@ -682,7 +686,8 @@ async function request<T>(path: string, init?: RequestInit, opts?: { silent?: bo
       if (res.status === 401) expiredListeners.forEach((fn) => fn());
     }
   } catch (cause) {
-    if (!opts?.silent && shouldToast(method, null)) {
+    const { getDemoStatus } = await import("./demo/offline");
+    if (!getDemoStatus().fixtures && !opts?.silent && shouldToast(method, null)) {
       reportApiFailure({ method, path: `/api${path}`, status: null, message: "No answer from the server" });
     }
     throw cause;

@@ -470,6 +470,7 @@ test("compare: feature diff, overlaid waterfalls and one sentence on why", async
 
   await page.getByRole("button", { name: "Swap A and B" }).click();
   await expect(page).toHaveURL(new RegExp(`a=${e2eId(5)}&b=${e2eId(9)}`));
+  await expect(page.locator(`[data-view="ready-${e2eId(5)}-${e2eId(9)}"]`)).toBeVisible();
   await expect(page.locator('[data-leaving="true"]')).toHaveCount(0);
   await expect(why).toHaveText(/^DEMO-B was approved and DEMO-DASH referred/);
 });
