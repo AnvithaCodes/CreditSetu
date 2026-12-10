@@ -3260,9 +3260,14 @@ button.cs-badge {
   }
 
   .cs-login__panel {
-    order: -1;
-    border-bottom: 1px solid var(--border);
+    border-top: 1px solid var(--border);
     border-left: 0;
+  }
+
+  .cs-login--native .cs-login__panel {
+    order: -1;
+    border-top: 0;
+    border-bottom: 1px solid var(--border);
   }
 }
 

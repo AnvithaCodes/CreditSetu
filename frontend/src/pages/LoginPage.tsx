@@ -6,6 +6,7 @@ import { useAuth } from "../auth";
 import { Button, Switch } from "../components/ui";
 import { greetingVoiceOn, requestGreeting, setGreetingVoice } from "../brand/greetingState";
 import { languageTag, LANGUAGES, type LangCode } from "../i18n";
+import { NATIVE_BUILD } from "../lib/platform";
 import { AuthLayout, destinationFor, errorText, FormError } from "./auth/AuthLayout";
 
 export function rememberLanguage(code: string): void {
@@ -67,10 +68,12 @@ export function LoginPage() {
         <p className="cs-login__lede">{t("auth.signInLede")}</p>
       </div>
 
-      <Link className="cs-btn cs-btn--secondary cs-auth__demo" to="/staff?demo=1">
-        {t("auth.tryDemo")}
-        <ArrowRight aria-hidden="true" focusable="false" size={16} />
-      </Link>
+      {NATIVE_BUILD ? (
+        <Link className="cs-btn cs-btn--secondary cs-auth__demo" to="/staff?demo=1">
+          {t("auth.tryDemo")}
+          <ArrowRight aria-hidden="true" focusable="false" size={16} />
+        </Link>
+      ) : null}
 
       <div className="cs-login__langs" role="group" aria-label={t("login.language")}>
         {LANGUAGES.map((entry) => (
@@ -153,6 +156,11 @@ export function LoginPage() {
         <li>
           <Link className="cs-link" to="/staff">{t("auth.staff")}</Link>
         </li>
+        {!NATIVE_BUILD ? (
+          <li>
+            <Link className="cs-link cs-auth__demo" to="/staff?demo=1">{t("auth.tryDemo")}</Link>
+          </li>
+        ) : null}
       </ul>
     </AuthLayout>
   );

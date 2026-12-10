@@ -34,7 +34,7 @@ export function AuthLayout({ titleId, children, strip }: { titleId: string; chil
   const { theme } = useTheme();
   const data = useLandingData();
   return (
-    <div className="cs-login cs-login--fintech">
+    <div className={`cs-login cs-login--fintech${NATIVE_BUILD ? " cs-login--native" : ""}`}>
       <AuroraBackdrop />
 
       <section className="cs-login__brand-panel" aria-labelledby="login-headline">
