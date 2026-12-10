@@ -1,32 +1,52 @@
 apply plugin: 'com.android.application'
 
-def androidxAppCompatVersion = rootProject.ext.androidxAppCompatVersion
-def androidxCoordinatorLayoutVersion = rootProject.ext.androidxCoordinatorLayoutVersion
-def coreSplashScreenVersion = rootProject.ext.coreSplashScreenVersion
-def junitVersion = rootProject.ext.junitVersion
-def androidxJunitVersion = rootProject.ext.androidxJunitVersion
-def androidxEspressoCoreVersion = rootProject.ext.androidxEspressoCoreVersion
-
 android {
-    namespace = "com.creditsetu.app"
-    compileSdk = rootProject.ext.compileSdkVersion
+    namespace "in.creditsetu.app"
+    compileSdk rootProject.ext.compileSdkVersion
     defaultConfig {
-        applicationId "com.creditsetu.app"
+        applicationId "in.creditsetu.app"
         minSdkVersion rootProject.ext.minSdkVersion
-        versionCode 1
-        versionName "1.0"
+        targetSdkVersion rootProject.ext.targetSdkVersion
+        // CI sets these from the run number and the tag (see .github/workflows/ci.yml).
+        versionCode Integer.parseInt(System.getenv("CREDITSETU_VERSION_CODE") ?: "1")
+        versionName System.getenv("CREDITSETU_VERSION_NAME") ?: "1.0.0"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
              // Default: https://android.googlesource.com/platform/frameworks/base/+/282e181b58cf72b6ca770dc7ca5f91f135444502/tools/aapt/AaptAssets.cpp#61
-            ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
+            ignoreAssetsPattern '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
+        }
+    }
+    // Release signing comes only from the environment (CI decodes the keystore from a base64
+    // GitHub secret into a temporary file). No keystore or password is ever committed.
+    def releaseKeystore = System.getenv("CREDITSETU_KEYSTORE_PATH")
+    signingConfigs {
+        if (releaseKeystore) {
+            release {
+                storeFile file(releaseKeystore)
+                storePassword System.getenv("CREDITSETU_KEYSTORE_PASSWORD")
+                keyAlias System.getenv("CREDITSETU_KEY_ALIAS")
+                keyPassword System.getenv("CREDITSETU_KEY_PASSWORD")
+            }
         }
     }
     buildTypes {
         release {
-            minifyEnabled true
-            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+            minifyEnabled false
+            proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
+            if (releaseKeystore) signingConfig signingConfigs.release
         }
+    }
+    packagingOptions {
+        resources {
+            excludes += ['META-INF/*.kotlin_module', 'META-INF/AL2.0', 'META-INF/LGPL2.1', 'DebugProbesKt.bin']
+        }
+    }
+}
+
+repositories {
+    flatDir{
+        dirs '../capacitor-cordova-android-plugins/src/main/libs', 'libs'
     }
 }
 
@@ -39,6 +59,7 @@ dependencies {
     testImplementation "junit:junit:$junitVersion"
     androidTestImplementation "androidx.test.ext:junit:$androidxJunitVersion"
     androidTestImplementation "androidx.test.espresso:espresso-core:$androidxEspressoCoreVersion"
+    implementation project(':capacitor-cordova-android-plugins')
 }
 
 apply from: 'capacitor.build.gradle'

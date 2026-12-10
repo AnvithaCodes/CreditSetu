@@ -98,6 +98,8 @@ function violations(file) {
     while ((match = pattern.re.exec(source))) {
       const before = source.slice(0, match.index);
       const line = before.split(/\r?\n/).length;
+      // HTML <meta name="theme-color"> cannot consume CSS custom properties; allow that tag in index.html.
+      if (resolve(file) === EXTRA_FILES[0] && /<meta\s+name=["']theme-color["']/i.test(lines[line - 1])) continue;
       const column = match.index - before.lastIndexOf("\n");
       found.push({
         line,

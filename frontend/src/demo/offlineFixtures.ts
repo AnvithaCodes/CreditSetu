@@ -97,6 +97,31 @@ function offlineAuth(doc: FixtureDoc, path: string, body: string | null): Respon
       }
       return json(account, 200);
     }
+    case "/api/auth/token": {
+      // The app's token mode, offline: "Try demo" (grant_type demo) and refreshing that
+      // offline session work; the tokens are placeholders no server would accept.
+      let grant: { grant_type?: string; persona?: string; refresh_token?: string } = {};
+      try {
+        grant = JSON.parse(body ?? "{}");
+      } catch {
+        grant = {};
+      }
+      let persona: string | null = null;
+      if (grant.grant_type === "demo") persona = grant.persona ?? null;
+      else if (grant.grant_type === "refresh_token" && grant.refresh_token?.startsWith("offline:"))
+        persona = grant.refresh_token.slice("offline:".length);
+      else return json({ detail: "Demo data (the server is not reachable): sign-in needs the server. Use Try demo." }, 503);
+      const account = me(persona);
+      if (!account || !persona) return json({ detail: "Sign in to continue" }, 401);
+      try {
+        sessionStorage.setItem(OFFLINE_PERSONA, persona);
+      } catch {
+        /* storage blocked */
+      }
+      return json({ access_token: `offline:${persona}`, refresh_token: `offline:${persona}`, token_type: "bearer",
+                    expires_in: 900, refresh_expires_in: 604800, user: account }, 200);
+    }
+    case "/api/auth/token/revoke":
     case "/api/auth/logout":
       try {
         sessionStorage.removeItem(OFFLINE_PERSONA);

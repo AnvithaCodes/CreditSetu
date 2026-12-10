@@ -100,4 +100,8 @@ app/src/main/assets/capacitor.config.json
 app/src/main/assets/capacitor.plugins.json
 app/src/main/res/xml/config.xml
 
-launcher-png-backup/
+# Signing material is never committed (CI builds it from GitHub secrets; see docs/ANDROID.md).
+*.jks
+*.keystore
+*.p12
+keystore.properties

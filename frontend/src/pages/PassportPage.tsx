@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { publicWebOrigin } from "../lib/apiUrl";
 import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { ArrowLeft, ExternalLink, Printer } from "lucide-react";
@@ -73,9 +74,7 @@ function fmtDateTime(value: string | null | undefined): string {
 }
 
 function verifyUrlFor(code: string): string {
-  const origin =
-    typeof window !== "undefined" && window.location?.origin ? window.location.origin : "http://127.0.0.1:8029";
-  return `${origin}/verify/${code}`;
+  return `${publicWebOrigin() || "http://127.0.0.1:8029"}/verify/${code}`;
 }
 
 /**

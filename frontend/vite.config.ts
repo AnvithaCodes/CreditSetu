@@ -9,6 +9,11 @@ import { visualizer } from "rollup-plugin-visualizer";
 // API_PROXY overrides the target when :8000 is taken (e.g. API_PROXY=http://127.0.0.1:8010).
 const apiTarget = process.env.API_PROXY ?? "http://127.0.0.1:8000";
 
+// `npm run build:native` (vite --mode native, which loads .env.native: VITE_NATIVE=1) or
+// VITE_NATIVE=1 in the environment: the Android app. ./AppRoot becomes the applicant-only
+// AppNative.tsx, so the web routes (landing, staff, platform, Plotly) are not in the bundle.
+const isNative = (mode: string) => mode === "native" || process.env.VITE_NATIVE === "1";
+
 /**
  * `virtual:locale-meta`: each locale file's `meta` block only ({ en: {...}, ta: {...} }), read
  * at build time. The locale files stay the single source of truth for the translation-review
@@ -54,7 +59,11 @@ function preloadFonts(): Plugin {
   };
 }
 
-export default defineConfig({
+export default defineConfig(({ mode }) => {
+  const native = isNative(mode);
+  return {
+  resolve: native ? { alias: [{ find: /^\.\/AppRoot$/, replacement: resolve(__dirname, "src/AppNative.tsx") }] } : {},
+  build: native ? { outDir: "dist-native", emptyOutDir: true, sourcemap: false } : {},
   plugins: [
     react(),
     localeMeta(),
@@ -83,4 +92,5 @@ export default defineConfig({
     include: ["src/**/*.test.{ts,tsx}"],
     exclude: ["tests/**", "node_modules/**"],
   },
+};
 });

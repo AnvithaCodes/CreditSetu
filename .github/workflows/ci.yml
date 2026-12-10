@@ -37,6 +37,51 @@ jobs:
           path: reports/pytest.xml
           retention-days: 7
 
+  android:
+    # The applicant app (docs/ANDROID.md): the VITE_NATIVE=1 bundle wrapped by Capacitor, built
+    # into a debug APK and uploaded as an artifact. Signed releases: android-release.yml.
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - uses: gradle/actions/setup-gradle@v4
+      - run: npm ci
+      # build:native = tsc + vite build --mode native (.env.native sets VITE_NATIVE=1).
+      - run: npm run build:native
+        env:
+          VITE_NATIVE: "1"
+      - name: No desktop-only chunks in the app bundle
+        run: |
+          if ls dist-native/assets | grep -Ei 'plotly|observatory|Workspace|Officer'; then
+            echo "desktop-only chunk in the native bundle"; exit 1
+          fi
+      - run: npx cap sync android
+      - run: chmod +x gradlew && ./gradlew assembleDebug --no-daemon --console=plain
+        working-directory: frontend/android
+      - name: APK under 15 MB
+        run: |
+          size=$(stat -c %s app/build/outputs/apk/debug/app-debug.apk)
+          echo "app-debug.apk: $size bytes" | tee -a "$GITHUB_STEP_SUMMARY"
+          test "$size" -lt 15728640
+        working-directory: frontend/android
+      - uses: actions/upload-artifact@v4
+        with:
+          name: creditsetu-debug-apk
+          path: frontend/android/app/build/outputs/apk/debug/app-debug.apk
+          retention-days: 14
+
   docker:
     # Build the real image, start the public demo and assert the frozen Platform release is
     # actually served: the bundled legal corpus, the newsroom feed and the model lab.

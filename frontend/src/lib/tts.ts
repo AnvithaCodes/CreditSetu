@@ -9,8 +9,7 @@
  */
 import { VOICE_PREFIX, type LangCode } from "../i18n";
 import { MAX_TTS_CHARS, serverCanSpeak, synthesize } from "./voiceServer";
-import { Capacitor } from "@capacitor/core";
-import { TextToSpeech, QueueStrategy } from "@capacitor-community/text-to-speech";
+import { isNativeApp } from "./platform";
 
 /** How a locale is spoken: an installed device voice, or audio from the CreditSetu server. */
 export type SpeechRoute = "device" | "server";
@@ -138,55 +137,57 @@ export class WebSpeechTTS implements DeviceSpeech {
   }
 }
 
-/** Native Android TTS using the device's installed speech engine. */
+/**
+ * Native Android TTS (@capacitor-community/text-to-speech). The Android WebView has no
+ * speechSynthesis, so the APK speaks through the phone's installed TTS engine instead.
+ */
 export class NativeSpeechTTS implements DeviceSpeech {
   readonly name = "native-android-tts";
 
-  private languages: string[] = [];
+  private languages: string[] | null = null;
+  private generation = 0;
 
   supported(): boolean {
-    return Capacitor.isNativePlatform();
+    return isNativeApp();
+  }
+
+  /** The plugin module (a Capacitor plugin proxy must never resolve a promise: it throws on .then). */
+  private plugin() {
+    return import("@capacitor-community/text-to-speech");
   }
 
   async voicesReady(): Promise<void> {
-    const result = await TextToSpeech.getSupportedLanguages();
-    this.languages = result.languages.map((lang) => lang.toLowerCase());
+    if (this.languages) return;
+    try {
+      const result = await (await this.plugin()).TextToSpeech.getSupportedLanguages();
+      this.languages = result.languages.map((lang) => lang.toLowerCase().replace("_", "-"));
+    } catch {
+      this.languages = [];
+    }
   }
 
   hasVoiceFor(langPrefix: string): boolean {
     const prefix = langPrefix.toLowerCase();
-
-    return this.languages.some(
-      (lang) => lang.split("-")[0] === prefix
-    );
+    return (this.languages ?? []).some((lang) => lang.split("-")[0] === prefix);
   }
 
   async speak(text: string, lang: string): Promise<void> {
-    await TextToSpeech.speak({
-      text,
-      lang,
-      rate: 1.0,
-      pitch: 1.0,
-      volume: 1.0,
-      queueStrategy: QueueStrategy.Flush,
-    });
+    await (await this.plugin()).TextToSpeech.speak({ text, lang, rate: 1.0, pitch: 1.0, volume: 1.0, category: "playback" });
   }
 
-  async speakSentences(
-    sentences: string[],
-    lang: string,
-    onSentence?: (index: number) => void,
-  ): Promise<void> {
+  async speakSentences(sentences: string[], lang: string, onSentence?: (index: number) => void): Promise<void> {
+    const generation = ++this.generation;
     for (let index = 0; index < sentences.length; index += 1) {
+      if (generation !== this.generation) return;
       onSentence?.(index);
       await this.speak(sentences[index], lang);
     }
-
-    onSentence?.(-1);
+    if (generation === this.generation) onSentence?.(-1);
   }
 
   cancel(): void {
-    void TextToSpeech.stop();
+    this.generation += 1;
+    void this.plugin().then((mod) => mod.TextToSpeech.stop()).catch(() => undefined);
   }
 }
 
@@ -219,7 +220,7 @@ export class HybridTTS implements TTSAdapter {
 
   constructor(
     private readonly device: DeviceSpeech =
-      Capacitor.isNativePlatform()
+      isNativeApp()
         ? new NativeSpeechTTS()
         : new WebSpeechTTS()
   ) {}

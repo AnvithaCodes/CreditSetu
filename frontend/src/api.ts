@@ -1,5 +1,7 @@
 // Typed client for the CreditSetu FastAPI backend (src/api).
-import { apiCredentials, apiUrl } from "./lib/apiUrl";
+import { apiCredentials, apiUrl, authHeaders } from "./lib/apiUrl";
+import { tokenMode } from "./lib/platform";
+import { accessExpired, accessToken, clearTokens, loadTokens, refreshToken, saveTokens, type TokenPair } from "./lib/tokenStore";
 export type Decision = "APPROVE" | "REFER" | "REJECT";
 export type RecourseStatus = "not_applicable" | "found" | "infeasible";
 /** Row provenance: "simulation" rows come from the seeded demo simulator (LIVE_SIM=1);
@@ -593,8 +595,10 @@ export class ApiError extends Error {
 }
 
 /* --- Session (slice 23) ------------------------------------------------------------------
- * The session is two httpOnly cookies the server sets (a 15-minute access token, a 7-day
- * refresh token); this code never sees them. A 401 on any call outside /auth refreshes the
+ * Web: the session is two httpOnly cookies the server sets (a 15-minute access token, a 7-day
+ * refresh token); this code never sees them. Android app (token mode, src/lib/platform.ts): the
+ * same pair comes from POST /api/auth/token, is kept in Keystore-backed storage
+ * (src/lib/tokenStore.ts) and goes out as Authorization: Bearer. A 401 on any call outside /auth refreshes the
  * session once (one refresh in flight, shared by every caller) and retries; when that fails
  * too, the session has ended and listeners (the AuthProvider) are told. */
 let refreshing: Promise<boolean> | null = null;
@@ -606,23 +610,63 @@ export function onSessionExpired(fn: () => void): () => void {
 }
 
 export function refreshSession(): Promise<boolean> {
-  refreshing ??= fetch(apiUrl("/api/auth/refresh"), {
+  refreshing ??= (tokenMode() ? refreshTokens() : fetch(apiUrl("/api/auth/refresh"), {
     method: "POST",
     credentials: apiCredentials(),
-  })
-    .then((res) => res.ok, () => false)
+  }).then((res) => res.ok, () => false))
     .finally(() => {
       setTimeout(() => (refreshing = null), 0);
     });
   return refreshing;
 }
 
-function send(path: string, init: RequestInit | undefined): Promise<Response> {
+/** Token mode: spend the refresh token for a new pair (single use; reuse ends the session). */
+async function refreshTokens(): Promise<boolean> {
+  await loadTokens();
+  const token = refreshToken();
+  if (!token) return false;
+  let res: Response;
+  try {
+    res = await fetch(apiUrl("/api/auth/token"), {
+      method: "POST",
+      credentials: "omit",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ grant_type: "refresh_token", refresh_token: token }),
+    });
+  } catch {
+    return false; // offline: keep the tokens for when the network is back
+  }
+  if (!res.ok) {
+    if (res.status === 401 || res.status === 403) await clearTokens();
+    return false;
+  }
+  await saveTokens((await res.json()) as TokenPair);
+  return true;
+}
+
+/** Token mode: make sure the in-memory access token is loaded and current before a raw
+ *  fetch() (voice, Copilot stream, live polling) adds it with authHeaders(). No-op on the web. */
+export async function ensureFreshSession(): Promise<void> {
+  if (!tokenMode()) return;
+  await loadTokens();
+  if (accessExpired() && refreshToken()) await refreshSession();
+}
+
+async function send(path: string, init: RequestInit | undefined): Promise<Response> {
+  if (tokenMode() && !path.startsWith("/auth/token")) {
+    await loadTokens();
+    // An offline demo session's placeholder token is only answered by the bundled fixtures:
+    // wait for the start-up check to install them rather than sending it to the server.
+    if (accessToken()?.startsWith("offline:")) await (await import("./demo/offline")).probeApi();
+    // Refresh before a request rather than after its 401 when the access token has run out.
+    if (accessExpired() && refreshToken()) await refreshSession();
+  }
   return fetch(apiUrl(`/api${path}`), {
     ...init,
     credentials: apiCredentials(),
     headers: {
       "Content-Type": "application/json",
+      ...authHeaders(),
       ...(init?.headers ?? {}),
     },
   });
@@ -633,7 +677,7 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
   let res: Response;
   try {
     res = await send(path, init);
-    if (res.status === 401 && !path.startsWith("/auth/")) {
+    if (res.status === 401 && (!path.startsWith("/auth/") || (tokenMode() && path === "/auth/me"))) {
       if (await refreshSession()) res = await send(path, init);
       if (res.status === 401) expiredListeners.forEach((fn) => fn());
     }
@@ -752,7 +796,39 @@ export interface PublicLanding {
 
 const post = (body?: unknown): RequestInit => ({ method: "POST", body: body === undefined ? undefined : JSON.stringify(body) });
 
-export const authApi = {
+/* Token mode (the app): the same sign-in, but the answer is a token pair, not cookies. */
+interface TokenOut extends TokenPair {
+  user: AccountOut;
+}
+
+async function tokenGrant(body: Record<string, unknown>): Promise<AccountOut> {
+  const out = await request<TokenOut>("/auth/token", post(body));
+  await saveTokens(out);
+  return out.user;
+}
+
+function passwordGrant(identifier: string, password: string): Promise<AccountOut> {
+  return tokenGrant(
+    identifier.includes("@")
+      ? { grant_type: "password", email: identifier.trim(), password }
+      : { grant_type: "password", mobile: identifier, password },
+  );
+}
+
+async function tokenMe(): Promise<AccountOut> {
+  await loadTokens();
+  if (!accessToken() && !refreshToken()) throw new ApiError("Sign in to continue", 401);
+  return request<AccountOut>("/auth/me");
+}
+
+async function tokenLogout(): Promise<void> {
+  await loadTokens();
+  const token = refreshToken();
+  await clearTokens();
+  if (token) await request<void>("/auth/token/revoke", post({ refresh_token: token })).catch(() => undefined);
+}
+
+const webAuth = {
   me: () => request<AccountOut>("/auth/me"),
   otpStatus: () => request<OtpStatus>("/auth/otp/status"),
   otp: (email: string, purpose: OtpPurpose, language?: string | null) =>
@@ -770,6 +846,34 @@ export const authApi = {
   demoLogin: (persona: DemoPersona) => request<AccountOut>("/auth/demo-login", post({ persona })),
   refresh: () => request<AccountOut>("/auth/refresh", post()),
   logout: () => request<void>("/auth/logout", post()),
+};
+
+export const authApi: typeof webAuth = {
+  ...webAuth,
+  me: () => (tokenMode() ? tokenMe() : webAuth.me()),
+  // Sign-up and password reset answer with the account (and, on the web, cookies); the app then
+  // signs in with the same email and password to get its token pair.
+  register: async (input) => {
+    const account = await webAuth.register(input);
+    return tokenMode() ? passwordGrant(input.email, input.password) : account;
+  },
+  resetPassword: async (email, otp, password) => {
+    const account = await webAuth.resetPassword(email, otp, password);
+    return tokenMode() ? passwordGrant(email, password) : account;
+  },
+  loginApplicant: (identifier, password) =>
+    tokenMode() ? passwordGrant(identifier, password) : webAuth.loginApplicant(identifier, password),
+  loginStaff: (employeeId, password) =>
+    tokenMode()
+      ? Promise.reject(new ApiError("The app is for applicants; staff sign in on the web", 403))
+      : webAuth.loginStaff(employeeId, password),
+  demoLogin: (persona) => (tokenMode() ? tokenGrant({ grant_type: "demo", persona }) : webAuth.demoLogin(persona)),
+  refresh: async () => {
+    if (!tokenMode()) return webAuth.refresh();
+    if (!(await refreshSession())) throw new ApiError("Sign in to continue", 401);
+    return tokenMe();
+  },
+  logout: () => (tokenMode() ? tokenLogout() : webAuth.logout()),
 };
 
 export const api = {

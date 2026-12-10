@@ -4,6 +4,8 @@ import { useTranslation } from "react-i18next";
 import { Button } from "../ui";
 import { SPEECH_LANG, type LangCode } from "../../i18n";
 import type { VoiceCommand } from "../../lib/voiceCommands";
+import { isNativeApp } from "../../lib/platform";
+import { NativeRecognition } from "../../lib/nativeSpeech";
 
 // The parser and the server-voice helpers load on first use (a typed or spoken command),
 // not with the page.
@@ -41,9 +43,11 @@ interface SpeechRecognitionLike {
 
 type RecognitionCtor = new () => SpeechRecognitionLike;
 
-/** Browser SpeechRecognition, or null when the API is unavailable. */
+/** Browser SpeechRecognition (in the Android app, the native recogniser), or null when the API
+ *  is unavailable. */
 export function getRecognitionCtor(): RecognitionCtor | null {
   if (typeof window === "undefined") return null;
+  if (isNativeApp()) return NativeRecognition as unknown as RecognitionCtor;
   const candidate = window as unknown as {
     SpeechRecognition?: RecognitionCtor;
     webkitSpeechRecognition?: RecognitionCtor;
@@ -127,7 +131,9 @@ export function VoiceCommands({ onCommand, className }: VoiceCommandsProps) {
     recognizer.onerror = (event) => {
       setListening(false);
       const error = event.error ?? "";
-      if (error === "not-allowed" || error === "service-not-allowed") {
+      if (isNativeApp() && (error === "not-allowed" || error === "no-speech")) {
+        setFeedback(error === "not-allowed" ? t("voice.micBlocked") : t("voice.micFailed"));
+      } else if (error === "not-allowed" || error === "service-not-allowed") {
         // Speech service blocked (often a privacy setting): the server path may still work.
         void listenOnServer(t("voice.micBlocked"));
       } else if (error === "language-not-supported" || error === "network") {

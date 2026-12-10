@@ -115,6 +115,9 @@ def main() -> int:
         get(f"/api/verify/{passport['verification_code']}")
         get("/api/me/timeline")
         get("/api/me/data-sources")
+        # The passport page lists the applicant's businesses (none in the core seed): offline it gets [].
+        if get("/api/platform/enterprises").status_code != 200:
+            responses[key("GET", "/api/platform/enterprises")] = []
         get(f"/api/applicants/{me['applicant_id']}/passport")
 
         # What-if: every applicant's own inputs (base position + neighbours), and the tour's move.

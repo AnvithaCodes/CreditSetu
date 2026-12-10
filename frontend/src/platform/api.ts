@@ -1,4 +1,4 @@
-import { apiCredentials, apiUrl } from "../lib/apiUrl";
+import { apiCredentials, apiUrl, authHeaders } from "../lib/apiUrl";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { refreshSession } from "../api";
 
@@ -19,7 +19,7 @@ export async function call<T>(path: string, method = "GET", body?: unknown, base
   const send = () => fetch(apiUrl(base + path), {
     method,
     credentials: apiCredentials(),
-    headers: body === undefined ? {} : { "Content-Type": "application/json" },
+    headers: { ...authHeaders(), ...(body === undefined ? {} : { "Content-Type": "application/json" }) },
     body: body === undefined ? undefined : JSON.stringify(body),
   });
   let response = await send();

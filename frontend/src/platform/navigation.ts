@@ -15,6 +15,7 @@ import {
   Wallet,
 } from "lucide-react";
 import type { Role } from "../auth";
+import { NATIVE_BUILD } from "../lib/platform";
 import type { NavGroup, NavItem } from "../navigation";
 import { hubLabel, navSimplified } from "../navModel";
 
@@ -92,6 +93,8 @@ export function canOpenPlatform(path: string, role: Role, platformRole?: string)
 const officerLabels: Record<string,string> = {"/assessment":"Officer workspace", "/planning":"Planning lab", "/portfolio":"Portfolio and repayments", "/map":"Financial access map"};
 
 export function platformNav(role: Role, platformRole?: string): NavGroup[] {
+  // The Android app ships without the Platform pages (applicant-only APK).
+  if (NATIVE_BUILD) return [];
   const show = (path: string) => {
     if (role === "applicant") return ["/registry", "/portfolio", "/economy", "/regulatory"].includes(path);
     return (role !== "officer" || path !== "/governance") && canOpenPlatform(path, role, platformRole);

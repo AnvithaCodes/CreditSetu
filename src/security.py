@@ -187,6 +187,20 @@ def subject_hash(identifier: str) -> str:
 
 
 # --- cookies -------------------------------------------------------------------------------
+def bearer_token(connection) -> str | None:
+    """The token in an `Authorization: Bearer <token>` header, or None."""
+    scheme, _, value = (connection.headers.get("authorization") or "").partition(" ")
+    value = value.strip()
+    return value if scheme.lower() == "bearer" and value else None
+
+
+def request_access_token(connection) -> str | None:
+    """The access JWT a request (or WebSocket) carries: an `Authorization: Bearer` header (the
+    Android app, token mode) or else the httpOnly access cookie (the web app). Both are the same
+    signed, 15-minute JWT, checked the same way."""
+    return bearer_token(connection) or connection.cookies.get(ACCESS_COOKIE) or None
+
+
 def set_session_cookies(response, access: str, refresh: str) -> None:
     response.set_cookie(ACCESS_COOKIE, access, max_age=config.ACCESS_TOKEN_TTL_S, path=ACCESS_PATH,
                         httponly=True, secure=config.COOKIE_SECURE, samesite="strict")

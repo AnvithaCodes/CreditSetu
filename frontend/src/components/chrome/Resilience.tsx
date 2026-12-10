@@ -5,6 +5,8 @@ import { useAuth } from "../../auth";
 import { roleHome } from "../../navigation";
 import { dismissApiFailure, getApiFailure, getRetryEpoch, retryAll, subscribeApiFailures } from "../../lib/apiErrors";
 import { AnimatePresence } from "../../motion";
+import { isNativeApp } from "../../lib/platform";
+import { getDemoStatus, subscribeDemoStatus } from "../../demo/offline";
 import { Button, EmptyState, Toast } from "../ui";
 
 /* ------------------------------------------------------------------------------------------
@@ -89,6 +91,24 @@ export function NotFoundPage() {
 function useOnline(): boolean {
   const [online, setOnline] = useState(() => (typeof navigator === "undefined" ? true : navigator.onLine));
   useEffect(() => {
+    // The Android app asks the OS (@capacitor/network): the WebView's navigator.onLine can lag.
+    if (isNativeApp()) {
+      let stop: (() => void) | null = null;
+      let live = true;
+      void import("@capacitor/network")
+        .then(async ({ Network }) => {
+          const first = await Network.getStatus();
+          if (live) setOnline(first.connected);
+          const handle = await Network.addListener("networkStatusChange", (s) => setOnline(s.connected));
+          if (live) stop = () => void handle.remove();
+          else void handle.remove();
+        })
+        .catch(() => undefined);
+      return () => {
+        live = false;
+        stop?.();
+      };
+    }
     const on = () => setOnline(true);
     const off = () => setOnline(false);
     window.addEventListener("online", on);
@@ -101,14 +121,17 @@ function useOnline(): boolean {
   return online;
 }
 
-/** Shown while the browser has no network. */
+/** Shown while the device has no network. With the bundled demo data in use it says so. */
 export function OfflineBanner() {
   const online = useOnline();
+  const demo = useSyncExternalStore(subscribeDemoStatus, getDemoStatus, getDemoStatus);
   if (online) return null;
   return (
     <p className="cs-netbanner" role="status" data-network="offline">
       <WifiOff aria-hidden="true" focusable="false" size={16} />
-      You are offline. What is on screen stays; nothing new loads or is sent until you are back.
+      {demo.fixtures
+        ? "You are offline. Showing the bundled demo data; changes are not saved."
+        : "You are offline. What is on screen stays; nothing new loads or is sent until you are back."}
     </p>
   );
 }

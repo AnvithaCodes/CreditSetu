@@ -2,7 +2,8 @@ import { api, refreshSession, type Contribution, type CreditPassport, type Decis
 import { parseCommand } from "./voiceCommands";
 import { glossaryFor } from "./glossary";
 import { formatFeature } from "../api";
-import { apiCredentials, apiUrl } from "./apiUrl";
+import { apiCredentials, apiUrl, authHeaders } from "./apiUrl";
+import { ensureFreshSession } from "../api";
 
 export interface CopilotSourceChip {
   id: string;
@@ -115,15 +116,18 @@ export interface OfficerCaseCopilotBrief {
 }
 
 async function reqJson<T>(path: string, init?: RequestInit): Promise<T> {
-  const send = () =>
-    fetch(apiUrl(`/api/assistant${path}`), {
+  const send = async () => {
+    await ensureFreshSession();
+    return fetch(apiUrl(`/api/assistant${path}`), {
       ...init,
       credentials: apiCredentials(),
       headers: {
-      "Content-Type": "application/json",
-      ...(init?.headers ?? {}),
-    },
-  });
+        "Content-Type": "application/json",
+        ...authHeaders(),
+        ...(init?.headers ?? {}),
+      },
+    });
+  };
   let res = await send();
   if (res.status === 401 && (await refreshSession())) res = await send();
   if (!res.ok) {
@@ -299,17 +303,19 @@ export const assistantApi = {
       }) => void;
     },
   ): Promise<void> {
-    const send = () =>
-      fetch(apiUrl("/api/assistant/chat"), {
+    const send = async () => {
+      await ensureFreshSession();
+      return fetch(apiUrl("/api/assistant/chat"), {
         method: "POST",
         credentials: apiCredentials(),
-        headers: { "Content-Type": "application/json", Accept: "text/event-stream" },
+        headers: { "Content-Type": "application/json", Accept: "text/event-stream", ...authHeaders() },
         body: JSON.stringify({
           conversation_id: params.conversation_id ?? null,
           message: params.message,
           language: params.language,
         }),
       });
+    };
 
     let res: Response;
     try {
