@@ -16,7 +16,8 @@ const ACCOUNTS: Array<[Role, string | undefined]> = [
   ["researcher", undefined],
 ];
 
-const app = readFileSync(resolve(__dirname, "App.tsx"), "utf8");
+// The routes are shared by the web app (App.tsx) and the Android app (AppNative.tsx) in appRoutes.tsx.
+const app = ["App.tsx", "appRoutes.tsx"].map((file) => readFileSync(resolve(__dirname, file), "utf8")).join("\n");
 const platformRoutes = readFileSync(resolve(__dirname, "platform/navigation.ts"), "utf8");
 const classicNav = readFileSync(resolve(__dirname, "navigation.ts"), "utf8");
 /** Every path the router knows: literal routes, Platform routes and classic nav items. */

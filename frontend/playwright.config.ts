@@ -22,6 +22,17 @@ const previewServer = {
   reuseExistingServer: !process.env.CI,
   timeout: 180_000,
 };
+// The Android app's web bundle (VITE_NATIVE=1) for the "native-mobile" project. Its API is an
+// HTTPS origin that does not exist; tests/e2e/native-mobile.spec.ts answers it with page.route.
+const nativeServer = {
+  command:
+    (process.env.E2E_SKIP_BUILD === "1" && existsSync("dist-native-e2e/index.html") ? "" : "npx vite build --mode native --outDir dist-native-e2e --emptyOutDir && ") +
+    "npx vite preview --outDir dist-native-e2e --port 4175 --strictPort",
+  env: { E2E_NO_PROXY: "1", VITE_API_BASE_URL: "https://api.e2e.invalid" },
+  url: "http://localhost:4175",
+  reuseExistingServer: !process.env.CI,
+  timeout: 180_000,
+};
 const apiServer = {
   // Waits for the preview server (the build) before serving frontend/dist itself.
   command: `"${PYTHON}" ../scripts/e2e_server.py --port 8019 --wait-for http://localhost:4173`,
@@ -62,10 +73,15 @@ export default defineConfig({
     contextOptions: { reducedMotion: "reduce" },
   },
   projects: [
-    { name: "chromium", testIgnore: /integration.spec.ts/, use: { ...devices["Desktop Chrome"] } },
+    { name: "chromium", testIgnore: /integration.spec.ts|native-mobile.spec.ts/, use: { ...devices["Desktop Chrome"] } },
+    {
+      name: "native-mobile",
+      testMatch: /native-mobile.spec.ts/,
+      use: { ...devices["Pixel 7"], viewport: { width: 390, height: 844 }, baseURL: "http://localhost:4175" },
+    },
     ...(INTEGRATION
       ? [{ name: "integration", testMatch: /integration.spec.ts/, use: { ...devices["Desktop Chrome"], baseURL: "http://127.0.0.1:8019" } }]
       : []),
   ],
-  webServer: process.env.E2E_BASE_URL ? undefined : INTEGRATION ? [previewServer, apiServer] : previewServer,
+  webServer: process.env.E2E_BASE_URL ? undefined : INTEGRATION ? [previewServer, nativeServer, apiServer] : [previewServer, nativeServer],
 });

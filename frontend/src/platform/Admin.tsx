@@ -8,6 +8,7 @@ import { call, Page, Panel, pretty, Status, useResource } from "./client";
 import { Button, Checkbox, DataTable, Input, Select, Textarea, type Column } from "../components/ui";
 import "./admin.css";
 import { useThemePalette } from "./themePalette";
+import { downloadTextFile } from "../lib/nativeDownloads";
 
 type Table = {
   id: string;
@@ -43,13 +44,8 @@ function downloadCsv(table: Table, rows: RecordData[]) {
   const esc = (v: unknown) => `"${String(v ?? "").split('"').join('""')}"`;
   const header = table.columns.map(esc).join(",");
   const body = rows.map(r => table.columns.map(c => esc(typeof r[c] === "object" ? JSON.stringify(r[c]) : r[c])).join(",")).join("\n");
-  const blob = new Blob([header + "\n" + body], { type: "text/csv;charset=utf-8" });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement("a");
-  a.href = url;
-  a.download = `creditsetu_${table.id}.csv`;
-  a.click();
-  URL.revokeObjectURL(url);
+  // A download on the web, the share sheet in the Android app (src/lib/nativeDownloads.ts).
+  void downloadTextFile(`creditsetu_${table.id}.csv`, header + "\n" + body, "text/csv;charset=utf-8");
 }
 
 function TableAnalytics({ table, rows, total, onPickFilter }: {

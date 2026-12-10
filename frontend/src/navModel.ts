@@ -1,4 +1,3 @@
-import { NATIVE_BUILD } from "./lib/platform";
 import {
   BookUser,
   BrainCircuit,
@@ -162,9 +161,7 @@ const ROLE_ENTRIES: Record<Role, NavEntry[]> = {
 /** The entries a role sees. Admin-only tabs are dropped for everyone but Platform admins. */
 export function navEntries(role: Role, platformRole?: string): NavEntry[] {
   const admin = platformRole === "admin";
-  // The Android app is the applicant's own pages only: no Platform hub ("My business").
-  const entries = NATIVE_BUILD ? ROLE_ENTRIES[role].filter((entry) => !entry.menu) : ROLE_ENTRIES[role];
-  return entries.map((entry) => {
+  return ROLE_ENTRIES[role].map((entry) => {
     const tabs = entry.tabs.filter((item) => !item.adminOnly || admin);
     return { ...entry, tabs, to: tabs[0]?.to ?? entry.to };
   });

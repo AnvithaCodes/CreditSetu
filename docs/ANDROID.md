@@ -1,7 +1,8 @@
 # CreditSetu for Android
 
-CreditSetu ships an installable Android app for the **Applicant** role, built for demos on a phone.
-Loan officers, researchers and the platform workspace stay on the web.
+CreditSetu ships an installable Android app with **every role**: the applicant, the loan officer,
+the researcher and the Platform / Enterprise workspace (governance admin included). It is built
+for demos on a phone (360–412 px wide) and works with or without the server.
 
 > **Research prototype.** The app is not published to Google Play and never will be. CreditSetu is
 > not a lender, and all applicant data in the demo is synthetic. Install the app by sideloading it
@@ -10,36 +11,46 @@ Loan officers, researchers and the platform workspace stay on the web.
 | | |
 |---|---|
 | App id | `in.creditsetu.app` |
-| Wrapper | Capacitor 6 (`frontend/capacitor.config.ts`, `frontend/android/`) |
-| Web bundle | `npm run build:native` → `frontend/dist-native/` (about 5 MB) |
-| APK size | debug ≈ 10 MB, release ≈ 8 MB (CI fails above 15 MB) |
+| Wrapper | Capacitor 6.2.4 (`frontend/capacitor.config.ts`, `frontend/android/`) |
+| Web bundle | `npm run build:native` → `frontend/dist-native/` (every page a lazy chunk) |
+| APK size | see `docs/ANDROID_BUILD_REPORT.md` (CI fails above 15 MB) |
 | Android | 5.1+ (minSdk 22), targetSdk 34 |
 | Backend | `VITE_API_BASE_URL` in `frontend/.env.native` (default `https://creditsetu-demo.onrender.com`) |
 
 ## What is in the app
 
 The native build is selected with `VITE_NATIVE=1` (`vite build --mode native` loads `.env.native`).
-It swaps `src/App.tsx` for `src/AppNative.tsx`, which contains only the applicant routes:
+It swaps `src/App.tsx` for `src/AppNative.tsx`. Both render the same route table,
+`src/appRoutes.tsx`, so every page of the website is in the app, each one loaded on demand:
 
-`/login`, `/register`, `/home`, `/result`, `/improve`, `/consent`, `/help`, `/tracking`,
-`/copilot`, `/passport`, `/verify`.
+| Role | Sign in (demo) | Pages |
+|---|---|---|
+| Applicant | **Try demo** → Asha | Home, My result, Improve, Credit Passport, Consent, Help, Tracking, Copilot; *My business*: registry, loans and repayments, newsroom |
+| Loan officer | **Try demo** → Rohan Iyer | Overview, Queue, Lending (command centre, registry, workflow), Analyse (cohorts, planning, portfolio), Model lab (observatory, model lab), Governance (audit, memos, grievances), Regulatory and news |
+| Researcher | **Try demo** → Dr. Meera Nair | Model, Observatory, Fairness, Claims, Audit, data explorer (`/admin`), model lab |
+| Platform admin | **Try demo** → Admin (AD-100) | The officer's workspace plus the admin tables |
 
-Desktop-only chunks are not in the APK at all. That includes Plotly, the observatory, the officer
-and research pages, and the platform workspace. `/staff` shows a note that staff sign in on the
-website. CI fails if any of these chunks appear in the native bundle.
+The app opens on sign-in. **Try demo** (`/staff?demo=1`) lists the demo users; each role sees only
+its own pages. Staff can also sign in with an employee id and password.
+
+The heavy pages (the observatory, the workflow canvas, charts) are separate chunks, fetched only
+when a staff member opens them, so the applicant's start-up stays small. Plotly is not used
+anywhere; CI fails if it comes back.
 
 Native pieces:
 
 | Feature | How |
 |---|---|
 | Sign-in | Token mode (see below); tokens are kept in the Android Keystore through `@aparajita/capacitor-secure-storage` |
-| "Try the demo (Asha)" | One tap on the sign-in screen signs in the demo applicant |
+| Live updates | Server-sent events can't carry a bearer token, so the app polls those feeds instead. The Platform workflow socket sends the token as a WebSocket subprotocol (`["bearer", <access>]`) |
+| Exports and attachments | CSV / JSONL / JSON exports and evidence files are written to the app cache (`@capacitor/filesystem`) and handed to the share sheet (Save to Files, Drive, mail…); see `src/lib/nativeDownloads.ts` |
 | Voice commands, Copilot hold-to-talk | `@capacitor-community/speech-recognition` (the WebView has no Web Speech recognition); see `src/lib/nativeSpeech.ts` |
 | Read aloud | `@capacitor-community/text-to-speech` |
 | Share the Credit Passport | Android share sheet (`@capacitor/share`) |
-| Hardware Back | Closes an open dialog first, then goes back; on Home or Sign-in it exits the app (`src/native/NativeBridge.tsx`) |
-| Notches / gesture bar | Safe-area insets (`src/native/native.css`, `viewport-fit=cover`) |
-| Offline | `@capacitor/network` drives the offline banner. When the server can't be reached, the app answers from the bundled demo fixtures (`public/demo/fixtures.json`), read-only. |
+| Hardware Back | Closes the top dialog, menu drawer or popover first, then goes back; on Home or Sign-in it exits the app (`src/native/NativeBridge.tsx`) |
+| Phone layout | The menu drawer runs edge to edge under the status and gesture bars; the top bar fits 360 px; wide tables scroll sideways inside their own box. Day / night is under **Accessibility** on phones |
+| Notches / gesture bar | Safe-area insets (`src/native/native.css`, `viewport-fit=cover`), including the sign-in pages |
+| Offline | `@capacitor/network` drives the offline banner. When the server can't be reached, the app answers from the bundled demo fixtures, read-only (see below) |
 | Splash / icon | Generated from the arch logo (`frontend/assets/`, `npx capacitor-assets generate --android`) |
 
 ### Permissions
@@ -49,6 +60,8 @@ Only these permissions are requested:
 - `INTERNET`
 - `RECORD_AUDIO`: asked for the first time someone taps a microphone button, not at install.
 - `ACCESS_NETWORK_STATE`: a normal install-time permission, used by `@capacitor/network` for the offline banner.
+
+Exports are written to the app's own cache directory, which needs no storage permission.
 
 Cleartext HTTP is blocked in three places:
 
@@ -65,14 +78,17 @@ cookies, so the app uses bearer tokens instead:
 
 1. `POST /api/auth/token` returns a pair of tokens:
    - `{"grant_type":"password",...}` signs in with a password.
-   - `{"grant_type":"demo","persona":"asha"}` signs in to the demo (demo mode only).
+   - `{"grant_type":"demo","persona":"asha"}` (or `rohan`, `meera`) signs in a demo user (demo mode only).
+   - `{"grant_type":"demo_staff","employee_id":"AD-100"}` signs in a demo Platform staff account.
    - `{"grant_type":"refresh_token",...}` renews a session.
 2. The access token is short-lived (15 min, `ACCESS_TOKEN_TTL_S`) and the refresh token lasts
    7 days (`REFRESH_TOKEN_TTL_S`). Both are stored in the Android Keystore.
 3. Each request sends `Authorization: Bearer <access>`. The token is refreshed before it expires,
    and once more after a 401. `POST /api/auth/token/revoke` signs out.
 
-The backend accepts **either** the cookie **or** the bearer token on every route. The
+The backend accepts **either** the cookie **or** the bearer token on every route, the
+`/api/platform` workspace and its workflow WebSocket included (the socket takes the token as the
+`bearer` subprotocol, never in the URL). The
 `tests/test_token_auth.py` tests cover both methods, token rotation and revocation, and IDOR
 checks: a bearer token for one applicant can't read another applicant's data.
 
@@ -128,7 +144,7 @@ $ANDROID_HOME/build-tools/<ver>/aapt2 dump permissions app-debug.apk
 2. Open it. Android asks to allow installs from that source (Files, Chrome, …). Allow it once:
    **Settings → Apps → Special app access → Install unknown apps**.
 3. Or, with USB debugging on, run `adb install -r app-debug.apk`.
-4. Open **CreditSetu**, then tap **Try the demo (Asha)**.
+4. Open **CreditSetu**, tap **Try demo** and pick a role: Asha, Rohan Iyer, Dr. Meera Nair or Admin (AD-100).
 
 Play Protect may warn that the app is from an unknown developer. That is expected for a sideloaded
 research build: choose **Install anyway**.
@@ -143,8 +159,12 @@ The app needs no network to demo. At start-up it checks `GET /api/health`:
   itself after 60 s.
 - **Phone is offline:** the bundled fixtures are used at once.
 
-On demo data, a **Demo data · recorded <date>** badge shows on every screen and changes are not
-saved. Only **Try the demo** sign-in works offline. To refresh the fixtures, run
+On demo data, a **Demo data** badge shows on every screen and changes are not saved. In the
+workspace it sits in the top strip, so it never covers a page, and the open menu drawer hides it.
+Only **Try demo** sign-in works offline, for every demo user: the fixtures hold each user's own
+answers (`"GET /api/... #rohan"`), so an officer sees the officer's queue and a researcher the
+research pages. The workflow page says **Demo data · no live updates** instead of trying to
+connect. Add `?offline=1` to any URL to force the fixtures (handy in a desktop browser). To refresh the fixtures, run
 `python scripts/record_demo_fixtures.py`.
 
 ## CI
@@ -154,11 +174,19 @@ Java 17 and Node 22, and runs these steps in order:
 
 1. `npm ci`
 2. `npm run build:native`, with `VITE_NATIVE=1`
-3. A check that the native bundle contains no desktop-only chunks
+3. A check that the staff pages stay lazy chunks, the entry chunk stays under 600 KB and Plotly
+   is not in the bundle
 4. `npx cap sync android`
 5. `./gradlew assembleDebug`
 6. A check that the APK is under 15 MB
 7. Upload the APK as the `creditsetu-debug-apk` artifact
+
+The `frontend` job's Playwright run includes the **native-mobile** project
+(`frontend/tests/e2e/native-mobile.spec.ts`). It builds the native bundle, serves it on a Pixel 7
+screen (390 × 844) and answers its API from the fixtures, then checks that the officer and the
+researcher sign in with tokens, every request carries `Authorization: Bearer` and no cookie, the
+workflow socket offers the bearer subprotocol, no page scrolls sideways, the top bar fits 360 px,
+the theme switch works, and the offline badge docks and hides behind the drawer.
 
 ### Signed releases
 

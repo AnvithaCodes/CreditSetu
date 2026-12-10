@@ -424,3 +424,30 @@ def test_workflow_template_versions(platform_client):
     )
     assert listed.status_code == 200
     assert {row["version"] for row in listed.json()} == {1, 2}
+
+
+def test_workflow_live_socket_accepts_the_bearer_subprotocol(platform_client, monkeypatch):
+    """The Android app (token mode) can't send an Authorization header on a WebSocket: it offers
+    `bearer, <access token>` as subprotocols. The server authenticates with it and echoes "bearer";
+    without it (and with no cookie) the socket is refused."""
+    from starlette.websockets import WebSocketDisconnect
+
+    from src import security
+    from src.platform_app import core, workflow as workflow_module
+
+    # The socket opens its own session through the name workflow.py imported.
+    monkeypatch.setattr(workflow_module, "SessionLocal", core.SessionLocal)
+    c = platform_client
+    workflow = create_workflow(c)
+    token = security.access_token(c.users["supervisor"])
+    c.cookies.clear()
+    url = f"/api/platform/workflows/{workflow['id']}/live"
+    with c.websocket_connect(url, subprotocols=["bearer", token]) as socket:
+        assert socket.accepted_subprotocol == "bearer"
+        assert socket.receive_json()["id"] == workflow["id"]
+    with pytest.raises(WebSocketDisconnect):
+        with c.websocket_connect(url) as socket:
+            socket.receive_json()
+    with pytest.raises(WebSocketDisconnect):
+        with c.websocket_connect(url, subprotocols=["bearer", "not-a-token"]) as socket:
+            socket.receive_json()

@@ -10,8 +10,9 @@ import { visualizer } from "rollup-plugin-visualizer";
 const apiTarget = process.env.API_PROXY ?? "http://127.0.0.1:8000";
 
 // `npm run build:native` (vite --mode native, which loads .env.native: VITE_NATIVE=1) or
-// VITE_NATIVE=1 in the environment: the Android app. ./AppRoot becomes the applicant-only
-// AppNative.tsx, so the web routes (landing, staff, platform, Plotly) are not in the bundle.
+// VITE_NATIVE=1 in the environment: the Android app. ./AppRoot becomes AppNative.tsx: every
+// role's routes (src/appRoutes.tsx, lazy per page), opening on sign-in instead of the landing
+// page, with bearer-token auth and the Android glue (src/native/NativeBridge.tsx).
 const isNative = (mode: string) => mode === "native" || process.env.VITE_NATIVE === "1";
 
 /**

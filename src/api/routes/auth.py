@@ -453,14 +453,19 @@ def demo_staff_login(req: DemoStaffIn, request: Request, response: Response, db:
     if not config.demo_login_enabled():
         raise HTTPException(404, "Not found")
     _limit_logins(request, "demo")
-    user = db.query(User).filter(User.role == "officer", User.employee_id == req.employee_id).first()
+    user = _demo_staff_user(req.employee_id, db)
+    start_session(db, user, response)
+    return user_out(db, user)
+
+
+def _demo_staff_user(employee_id: str, db: Session) -> User:
+    user = db.query(User).filter(User.role == "officer", User.employee_id == employee_id).first()
     if user is None:
         raise HTTPException(404, "Unified governance demo account is not seeded in this database")
     user.last_login = _now()
     db.commit()
     record(db, "login", user, "demo")
-    start_session(db, user, response)
-    return user_out(db, user)
+    return user
 
 
 @router.post("/refresh", response_model=UserOut,
@@ -525,12 +530,15 @@ def logout(request: Request, response: Response, db: Session = Depends(get_db)):
 # --- token mode (the Android app) ------------------------------------------------------------
 class TokenIn(BaseModel):
     model_config = ConfigDict(extra="forbid")
-    grant_type: Literal["password", "refresh_token", "demo"]
+    grant_type: Literal["password", "refresh_token", "demo", "demo_staff"]
     email: Optional[str] = Field(None, max_length=254)
     mobile: Optional[str] = Field(None, max_length=20)
+    employee_id: Optional[str] = Field(None, max_length=32,
+                                       description="grant_type=password for staff; grant_type=demo_staff: "
+                                                   "AD-100, SP-101 or CM-102")
     password: Optional[str] = Field(None, max_length=128)
     refresh_token: Optional[str] = Field(None, max_length=256)
-    persona: Optional[Literal["asha", "rohan", "meera"]] = Field(None, description="grant_type=demo (only the applicant, asha, is admitted)")
+    persona: Optional[Literal["asha", "rohan", "meera"]] = Field(None, description="grant_type=demo")
 
 
 class TokenOut(BaseModel):
@@ -563,11 +571,12 @@ NO_STORE = {"Cache-Control": "no-store", "Pragma": "no-cache"}
                          "WebView runs on another origin). Returns a 15-minute access JWT, sent as "
                          "`Authorization: Bearer`, and a single-use refresh token (stored by the app in the "
                          "Android Keystore), rotated with grant_type=refresh_token exactly like the cookie "
-                         "session (reuse revokes the family). APPLICANTS ONLY: staff stay on the web, so a "
-                         "staff account gets 403. Same rate limits, backoff and ledger as /login.",
+                         "session (reuse revokes the family). Every role can use it: applicants (email or "
+                         "mobile), staff (employee_id), the demo personas (grant_type=demo) and the "
+                         "governance demo accounts (grant_type=demo_staff). Same rate limits, backoff and "
+                         "ledger as /login, and the same role and IDOR checks on every route afterwards.",
              responses={401: {"description": "Wrong credentials, or the refresh token is expired, used or revoked"},
-                        403: {"description": "Staff accounts cannot use token mode"},
-                        404: {"description": "grant_type=demo while demo sign-in is off"},
+                        404: {"description": "grant_type=demo or demo_staff while demo sign-in is off"},
                         422: {"description": "Fields missing for this grant_type"},
                         429: {"description": "Too many attempts from this client"}})
 def token(req: TokenIn, request: Request, response: Response, db: Session = Depends(get_db)):
@@ -575,22 +584,28 @@ def token(req: TokenIn, request: Request, response: Response, db: Session = Depe
     family = None
     if req.grant_type == "password":
         if not req.password or req.refresh_token or req.persona:
-            raise HTTPException(422, "grant_type=password takes an email (or mobile) and a password")
-        user = _password_user(LoginIn(email=req.email, mobile=req.mobile, password=req.password), request, db)
-    elif req.grant_type == "demo":
+            raise HTTPException(422, "grant_type=password takes an email, mobile or employee id and a password")
+        user = _password_user(LoginIn(email=req.email, mobile=req.mobile, employee_id=req.employee_id,
+                                      password=req.password), request, db)
+    elif req.grant_type in ("demo", "demo_staff"):
         if not config.demo_login_enabled():
             raise HTTPException(404, "Not found")
-        if req.persona is None or req.email or req.mobile or req.password or req.refresh_token:
-            raise HTTPException(422, "grant_type=demo takes only a persona")
-        user = _demo_user(req.persona, request, db)
+        if req.email or req.mobile or req.password or req.refresh_token:
+            raise HTTPException(422, f"grant_type={req.grant_type} takes only a "
+                                     f"{'persona' if req.grant_type == 'demo' else 'employee_id'}")
+        if req.grant_type == "demo":
+            if req.persona is None or req.employee_id:
+                raise HTTPException(422, "grant_type=demo takes only a persona")
+            user = _demo_user(req.persona, request, db)
+        else:
+            if req.persona or req.employee_id not in ("AD-100", "SP-101", "CM-102"):
+                raise HTTPException(422, "grant_type=demo_staff takes an employee_id: AD-100, SP-101 or CM-102")
+            _limit_logins(request, "demo")
+            user = _demo_staff_user(req.employee_id, db)
     else:
-        if not req.refresh_token or req.email or req.mobile or req.password or req.persona:
+        if not req.refresh_token or req.email or req.mobile or req.password or req.persona or req.employee_id:
             raise HTTPException(422, "grant_type=refresh_token takes only a refresh_token")
         user, family = _use_refresh(db, req.refresh_token)
-    if user.role != "applicant":
-        if family:
-            _revoke_family(db, family)
-        raise HTTPException(403, "The app is for applicants; staff sign in on the web")
     return _token_answer(db, user, family)
 
 

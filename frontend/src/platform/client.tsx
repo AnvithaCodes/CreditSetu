@@ -4,6 +4,7 @@ import type { FormEvent, ReactNode } from "react";
 import { useLocation } from "react-router-dom";
 import { Button, Checkbox, DataTable, Input, PageHeader, Select, type Column, type TableSort } from "../components/ui";
 import { platformEyebrow } from "./navigation";
+import { downloadTextFile } from "../lib/nativeDownloads";
 
 // The fetch layer lives in ./api (no UI), so the app shell can use it without this module.
 export { API, call, useResource, type Enterprise, type Row, type User } from "./api";
@@ -187,10 +188,8 @@ export function exportRows(name:string,rows:Record<string,unknown>[],columns:str
     return '"' + cell.split('"').join('""') + '"';
   };
   const csv = [columns,...rows.map(row => columns.map(key=>row[key]))].map(row=>row.map(encode).join(",")).join("\r\n");
-  const url=URL.createObjectURL(new Blob(["\uFEFF",csv],{type:"text/csv;charset=utf-8"}));
-  const link=document.createElement("a");
-  link.href=url;link.download=name+".csv";link.click();
-  setTimeout(()=>URL.revokeObjectURL(url),1000);
+  // The BOM keeps Excel on UTF-8. Share sheet in the Android app (src/lib/nativeDownloads.ts).
+  void downloadTextFile(name+".csv","\uFEFF"+csv,"text/csv;charset=utf-8");
 }
 
 const literalColumns = new Set(["id", "name", "applicant_name", "reference", "fingerprint", "sha256", "model_version"]);

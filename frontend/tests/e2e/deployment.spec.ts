@@ -37,7 +37,7 @@ async function serve(page: Page, health: () => Health) {
 }
 
 const waking = (page: Page) => page.getByRole("dialog", { name: "Waking the server (up to a minute)" });
-const badge = (page: Page) => page.locator('[data-offline="true"]');
+const badge = (page: Page) => page.locator('[data-offline="true"]:visible');
 const banner = (page: Page) => page.locator("[data-demo-banner]");
 
 test("a slow server gets the waking screen; once it answers, the app carries on", async ({ page }) => {

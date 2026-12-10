@@ -68,14 +68,10 @@ creditsetu-slim-*.zip
 # Test reports (CI writes them for scripts/gen_tests_md.py --from-reports)
 reports/
 
-# Android signing material & build outputs: never committed (docs/ANDROID.md).
+# Android signing material: never committed (docs/ANDROID.md).
 *.jks
 *.keystore
 *.p12
 keystore.properties
-*.apk
-*.aab
 frontend/dist-native/
-
-# Stray screenshot dump folder (when screenshot output dir env is unset)
-frontend/undefined/
+frontend/dist-native-e2e/

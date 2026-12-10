@@ -37,6 +37,17 @@ export function ThemeProvider({ role, children }: { role: Role | undefined; chil
 
   useEffect(() => {
     document.documentElement.dataset.theme = theme;
+    // The browser / WebView chrome colour follows the theme's --bg token (no raw colour here).
+    const bg = getComputedStyle(document.documentElement).getPropertyValue("--bg").trim();
+    if (bg) {
+      let meta = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
+      if (!meta) {
+        meta = document.createElement("meta");
+        meta.name = "theme-color";
+        document.head.appendChild(meta);
+      }
+      meta.content = bg;
+    }
   }, [theme]);
 
   // A role default only applies while the visitor has not overridden the theme.

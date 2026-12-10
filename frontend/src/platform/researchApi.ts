@@ -1,6 +1,7 @@
 // Typed client for the CreditSetu FastAPI backend (src/api).
 
-import { apiCredentials, apiUrl } from "../lib/apiUrl";
+import { ensureFreshSession } from "../api";
+import { apiInit, apiUrl } from "../lib/apiUrl";
 export type Decision = "APPROVE" | "REFER" | "REJECT";
 export type RecourseStatus = "not_applicable" | "found" | "infeasible";
 
@@ -168,11 +169,12 @@ export interface ClaimRow {
 export type Results = any;
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
-  const res = await fetch(apiUrl(`/api/platform${path}`), {
-    credentials: apiCredentials(),
-    headers: { "Content-Type": "application/json" },
+  await ensureFreshSession();
+  // apiInit: the session cookie on the web, the bearer token in the Android app.
+  const res = await fetch(apiUrl(`/api/platform${path}`), apiInit({
     ...init,
-  });
+    headers: { "Content-Type": "application/json", ...(init?.headers as Record<string, string> | undefined) },
+  }));
   if (!res.ok) {
     let detail = `${res.status} ${res.statusText}`;
     try {

@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import { beatsDue, captionAt, IDLE, progress, reduce, spotlightAt } from "./engine";
 import type { FixtureDoc } from "./offline";
@@ -98,5 +100,51 @@ describe("offline fixtures", () => {
     expect(canonical({ b: 2.0, a: 1 })).toBe('{"a":1,"b":2}');
     expect(lookup(doc, "POST", "/api/whatif", JSON.stringify({ a: 1, b: 2 }))).toEqual({ moved: true });
     expect(lookup(doc, "POST", "/api/whatif", JSON.stringify({ a: 9 }))).toEqual({ moved: false });
+  });
+
+  it("answers the Platform pages per signed-in account, then the shared answer", () => {
+    const scoped = {
+      responses: {
+        "GET /api/platform/enterprises#asha": [{ id: 1, owner: "asha" }],
+        "GET /api/platform/enterprises#rohan": [{ id: 1 }, { id: 2 }],
+        "GET /api/platform/enterprises": [],
+        "GET /api/platform/model-card": { shared: true },
+      },
+    } as unknown as FixtureDoc;
+    expect(lookup(scoped, "GET", "/api/platform/enterprises", null, "asha")).toEqual([{ id: 1, owner: "asha" }]);
+    expect(lookup(scoped, "GET", "/api/platform/enterprises", null, "rohan")).toHaveLength(2);
+    expect(lookup(scoped, "GET", "/api/platform/enterprises", null, "meera")).toEqual([]);
+    expect(lookup(scoped, "GET", "/api/platform/model-card", null, "AD-100")).toEqual({ shared: true });
+  });
+
+  it("leaves today's date out of the key", () => {
+    expect(fixtureKey("GET", "/api/platform/enterprises/1/portfolio?as_of=2026-12-10")).toBe("GET /api/platform/enterprises/1/portfolio");
+    expect(fixtureKey("GET", "/api/x?as_of=2026-12-10&page=2")).toBe("GET /api/x?page=2");
+  });
+});
+
+describe("the bundled fixtures cover every role", () => {
+  // The real file the app ships (public/demo/fixtures.json), recorded by scripts/record_demo_fixtures.py.
+  const bundled = JSON.parse(readFileSync(resolve(__dirname, "../../public/demo/fixtures.json"), "utf-8")) as FixtureDoc;
+
+  it.each(["asha", "rohan", "meera", "AD-100"])("signs %s in offline", (persona) => {
+    expect(bundled.responses[`GET /api/auth/me#${persona}`]).toBeTruthy();
+    expect(lookup(bundled, "GET", "/api/platform/auth/me", null, persona)).toBeTruthy();
+  });
+
+  it.each([
+    ["rohan", "/api/officer/attention"],
+    ["rohan", "/api/audit?limit=20"],
+    ["meera", "/api/research/claims"],
+    ["meera", "/api/model-card"],
+    ["rohan", "/api/platform/cohorts"],
+    ["rohan", "/api/platform/workflows/1"],
+    ["rohan", "/api/platform/enterprises/1/portfolio?as_of=2030-01-01"],
+    ["AD-100", "/api/platform/policies"],
+    ["meera", "/api/platform/admin/tables"],
+    ["asha", "/api/platform/enterprises"],
+    ["asha", "/api/platform/newsroom/feed"],
+  ])("%s: %s", (persona, url) => {
+    expect(lookup(bundled, "GET", url, null, persona)).not.toBeNull();
   });
 });

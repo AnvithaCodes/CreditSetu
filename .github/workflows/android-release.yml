@@ -1,6 +1,6 @@
 name: android-release
 
-# A signed CreditSetu applicant APK attached to a GitHub Release, with a QR code for sideloading
+# A signed CreditSetu APK (every role) attached to a GitHub Release, with a QR code for sideloading
 # (docs/ANDROID.md). Never published to Google Play: this is a research prototype, not a lender.
 #
 # Push a tag like android-v1.0.0, or run it by hand with a tag name. Signing needs four repository
@@ -92,7 +92,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           cat > "$RUNNER_TEMP/notes.md" <<EOF
-          CreditSetu applicant app for Android (research prototype, synthetic data; not a lender).
+          CreditSetu for Android, all roles: applicant, officer, researcher, Platform workspace (research prototype, synthetic data; not a lender).
           Not on Google Play: sideload it as described in docs/ANDROID.md.
 
           Download: $DOWNLOAD_URL

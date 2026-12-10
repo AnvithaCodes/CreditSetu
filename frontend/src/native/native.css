@@ -25,10 +25,3 @@ body {
   font-size: 1.5rem;
   margin-block-end: 0.75rem;
 }
-
-/* The "Demo data" badge: on a phone it would cover the synthetic-data strip under the top bar,
- * so in the app it sits on the left, just above the bottom tab bar. */
-.cs-offline {
-  top: auto !important;
-  bottom: calc(env(safe-area-inset-bottom, 0px) + 5rem) !important;
-}

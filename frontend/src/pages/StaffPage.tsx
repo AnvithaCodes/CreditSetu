@@ -1,4 +1,4 @@
-import { apiCredentials, apiUrl } from "../lib/apiUrl";
+import { authApi } from "../api";
 import { useState, type FormEvent } from "react";
 import { Link, Navigate, useNavigate, useSearchParams } from "react-router-dom";
 import { ArrowRight, BarChart3, Briefcase, UserRound } from "lucide-react";
@@ -65,16 +65,8 @@ export function StaffPage() {
     setBusy(empId);
     setError("");
     try {
-      const res = await fetch(apiUrl("/api/auth/demo-staff"), {
-        method: "POST",
-        credentials: apiCredentials(),
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ employee_id: empId }),
-      });
-      if (!res.ok) {
-        const body = await res.json().catch(() => ({}));
-        throw new Error(typeof body?.detail === "string" ? body.detail : "Demo governance sign-in unavailable");
-      }
+      // Cookie session on the web, a bearer token pair in the app (authApi picks).
+      await authApi.demoStaff(empId);
       const next = await reload();
       requestGreeting();
       if (next) navigate(destinationFor(next), { replace: true });

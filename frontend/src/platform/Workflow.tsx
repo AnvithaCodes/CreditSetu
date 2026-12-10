@@ -1,6 +1,9 @@
 import { apiWebSocketUrl } from "../lib/apiUrl";
+import { tokenMode } from "../lib/platform";
+import { accessToken } from "../lib/tokenStore";
 import { Link, useSearchParams } from "react-router-dom";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
+import { getDemoStatus, subscribeDemoStatus } from "../demo/offline";
 import { Background, Controls, ReactFlow, MarkerType, Position, applyNodeChanges } from "@xyflow/react";
 import type { Connection, Node, Edge } from "@xyflow/react";
 import "@xyflow/react/dist/style.css";
@@ -36,6 +39,8 @@ export default function Workflow({ enterprise, user, enterprises = [], onSelectE
   const [view, setView] = useState("Graph");
   const [error, setError] = useState("");
   const [connected, setConnected] = useState(false);
+  // On the bundled demo data there is no server to push updates; say so instead of "Reconnecting".
+  const onFixtures = useSyncExternalStore(subscribeDemoStatus, getDemoStatus, getDemoStatus).fixtures;
 
   const active = id ?? listing.data?.[0]?.id;
   useEffect(()=>{if(targetWorkflow)setId(targetWorkflow);if(targetTask)setSelection(targetTask);},[targetWorkflow,targetTask]);
@@ -47,8 +52,12 @@ export default function Workflow({ enterprise, user, enterprises = [], onSelectE
     let socket: WebSocket | undefined;
     setSnapshot(undefined);
     function connect() {
+      // Token mode (the app): the access token rides in the subprotocol list, since a browser
+      // WebSocket can't send an Authorization header. The web app's cookie needs nothing.
+      const token = tokenMode() ? accessToken() : null;
       socket = new WebSocket(
-        apiWebSocketUrl(`/api/platform/workflows/${active}/live`)
+        apiWebSocketUrl(`/api/platform/workflows/${active}/live`),
+        token ? ["bearer", token] : undefined,
       );
       socket.onopen = () => { if (live) setConnected(true); };
       socket.onmessage = message => {
@@ -125,7 +134,7 @@ export default function Workflow({ enterprise, user, enterprises = [], onSelectE
       const viewBody = <>
     {snapshot && editable && (
       <div className="plat-tools" style={{ marginBottom: 12 }}>
-        <span className="plat-pill">{connected ? "Live connection" : "Reconnecting"}</span>
+        <span className="plat-pill">{onFixtures ? "Demo data · no live updates" : connected ? "Live connection" : "Reconnecting"}</span>
         <strong>{snapshot.title}</strong>
         <span>Revision {snapshot.version}</span>
         <span>{percent(snapshot.progress || 0)} complete</span>
@@ -146,7 +155,7 @@ export default function Workflow({ enterprise, user, enterprises = [], onSelectE
                       onNodeClick={(_, node) => changeSelection(+node.id)} onConnect={connect}
                       onNodeDragStop={(_, node) => {void mutate({op:"layout",task_id:+node.id,x:node.position.x,y:node.position.y}).catch(() => {});}}
                       onEdgesDelete={removed => {const edge=removed[0];if(edge)void mutate({op:"remove_edge",edge_id:+edge.id}).catch(() => {});}}>
-                      <Background color={palette.border || "var(--border)"} /><Controls position="top-right" showZoom showFitView showInteractive />
+                      <Background color={palette.border || "var(--border)"} /><Controls position="top-left" showZoom showFitView showInteractive />
                     </ReactFlow>
                   </div>
                   <div className="plat-split" style={{ marginTop: 14 }}>

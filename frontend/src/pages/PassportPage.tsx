@@ -74,7 +74,7 @@ function fmtDateTime(value: string | null | undefined): string {
 }
 
 function verifyUrlFor(code: string): string {
-  return `${publicWebOrigin() || "http://127.0.0.1:8029"}/verify/${code}`;
+  return `${publicWebOrigin()}/verify/${code}`;
 }
 
 /**

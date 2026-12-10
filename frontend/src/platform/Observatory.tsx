@@ -2,10 +2,11 @@ import { useDemoStatus } from "../demo/DemoTour";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { PointerEvent as ReactPointerEvent, WheelEvent as ReactWheelEvent } from "react";
 import type { FeatureKey, Features } from "./researchApi";
-import { call, Editor, GridTable, Page, Panel, percent, Status, useResource } from "./client";
+import { call, Editor, EnterpriseCombobox, GridTable, Page, Panel, percent, Status, useResource, type Enterprise } from "./client";
 import { Button, Checkbox, Select, Slider } from "../components/ui";
 import type { Field } from "./client";
 import "./observatory.css";
+import { downloadTextFile } from "../lib/nativeDownloads";
 import { useThemePalette, type ThemePalette } from "./themePalette";
 
 const featureOptions = [
@@ -616,14 +617,24 @@ function GridView({ run, view, choose, selected }: { run: Run; view: View; choos
   );
 }
 
-export default function Observatory({ enterprise }: { enterprise?: number }) {
+export default function Observatory({
+  enterprise,
+  enterprises,
+  onSelectEnterprise,
+}: {
+  enterprise?: number;
+  enterprises?: Enterprise[];
+  onSelectEnterprise?: (id: number) => void;
+}) {
   const pal = useThemePalette();
   const demoStatus = useDemoStatus();
   const readOnly = demoStatus.api === "offline" || demoStatus.readOnly;
   const base = enterprise ? `/enterprises/${enterprise}` : "";
   const assess = useResource<Assessment[]>(enterprise ? `${base}/assessments` : null);
   const histories = useResource<RunSummary[]>(enterprise ? `${base}/optimisations` : null);
-  const samples = useResource<SampleProfile[]>(enterprise ? null : "/samples");
+  const hasAssessments = Boolean(assess.data?.length);
+  const useSamples = !enterprise || (assess.data !== undefined && !hasAssessments);
+  const samples = useResource<SampleProfile[]>(useSamples ? "/samples" : null);
   const autoRan = useRef(false);
   const [run, setRun] = useState<Run>();
   const [selection, select] = useState("");
@@ -701,7 +712,7 @@ export default function Observatory({ enterprise }: { enterprise?: number }) {
     }
   }
   async function projectProfile() {
-    const features = enterprise
+    const features = enterprise && hasAssessments
       ? (assess.data?.find((a) => a.id === run?.assessment_id) ?? assess.data?.[0])?.features
       : (run?.baseline ?? samples.data?.[0]?.features);
     if (!features) return;
@@ -718,14 +729,9 @@ export default function Observatory({ enterprise }: { enterprise?: number }) {
   }
   function download() {
     if (!run) return;
-    const url = URL.createObjectURL(new Blob([JSON.stringify(run, null, 2)], { type: "application/json" }));
-    const link = document.createElement("a");
-    link.href = url;
-    link.download = `creditsetu-${run.id}.json`;
-    link.click();
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    void downloadTextFile(`creditsetu-${run.id}.json`, JSON.stringify(run, null, 2), "application/json");
   }
-  const profileField: Field = enterprise
+  const profileField: Field = enterprise && hasAssessments
     ? {
         name: "assessment_id",
         label: "Saved assessment",
@@ -776,13 +782,16 @@ export default function Observatory({ enterprise }: { enterprise?: number }) {
     >
       <div className="obs-layout">
         <Panel title={enterprise ? "Create an experiment" : "Explore the model surface"}>
-          <Status busy={enterprise ? assess.busy : samples.busy} error={enterprise ? assess.error : samples.error} />
-          {(enterprise ? assess.data?.length : samples.data?.length) ? (
+          {enterprise && enterprises && enterprises.length > 1 && onSelectEnterprise ? (
+            <EnterpriseCombobox enterprises={enterprises} value={enterprise} onChange={onSelectEnterprise} />
+          ) : null}
+          <Status busy={enterprise && !useSamples ? assess.busy : samples.busy} error={enterprise && !useSamples ? assess.error : samples.error} />
+          {(enterprise && hasAssessments ? assess.data?.length : samples.data?.length) ? (
             <Editor
-              key={enterprise ?? "benchmark"}
+              key={enterprise && hasAssessments ? enterprise : "benchmark"}
               fields={fields}
               reset={false}
-              button={enterprise && !readOnly ? "Evaluate and save grid" : "Evaluate grid"}
+              button={enterprise && hasAssessments && !readOnly ? "Evaluate and save grid" : "Evaluate grid"}
               submit={async (values) => {
                 const {
                   probability,
@@ -815,8 +824,8 @@ export default function Observatory({ enterprise }: { enterprise?: number }) {
 
              const weights = { probability, cost, sparsity, feasibility };
 
-             if (enterprise) {
-               if (demoStatus.api !== "online") {
+             if (enterprise && hasAssessments) {
+               if (demoStatus.api !== "online" && !demoStatus.fixtures) {
                  throw Error("Connect to the CreditSetu server before evaluating the grid.");
                }
 
@@ -833,7 +842,7 @@ export default function Observatory({ enterprise }: { enterprise?: number }) {
              }
 
              if (readOnly) {
-             // Public demo: evaluate temporarily without saving.
+             // Public demo or offline demo fixtures: evaluate without saving.
       restore(await call<Run>("/observatory/explore", "POST", {
         ...configuration,
         features: selectedAssessment.features,
@@ -852,7 +861,7 @@ export default function Observatory({ enterprise }: { enterprise?: number }) {
             histories.reload();
              }
            } else {
-              if (demoStatus.api !== "online") {
+              if (demoStatus.api !== "online" && !demoStatus.fixtures) {
                throw Error("Connect to the CreditSetu server before evaluating the grid.");
                    }
 
@@ -872,7 +881,7 @@ export default function Observatory({ enterprise }: { enterprise?: number }) {
              }}
             />
           ) : (
-            !(enterprise ? assess.busy : samples.busy) && <p className="plat-empty">{enterprise ? "Save a credit assessment for this enterprise before starting an experiment." : "No sample profiles available."}</p>
+            !(enterprise && !useSamples ? assess.busy : samples.busy) && <p className="plat-empty">{enterprise ? "Save a credit assessment for this enterprise before starting an experiment." : "No sample profiles available."}</p>
           )}
           <p className="obs-annotation">Energy combines squared probability shortfall, normalised effort, fraction of actionable features changed and a count of constraint violations.</p>
         </Panel>
@@ -885,7 +894,7 @@ export default function Observatory({ enterprise }: { enterprise?: number }) {
                   options={[{ value: "", label: "Select…" }, ...(histories.data ?? []).map((r) => ({ value: String(r.id), label: `${r.name} · ${percent(r.target)} target` }))]} />
               )}
               {run && <Button variant="secondary" onClick={download}>Export samples</Button>}
-              <Button variant="secondary" disabled={busy || (enterprise ? !assess.data?.length : !samples.data?.length)} onClick={() => { void projectProfile(); }}>Synthetic feature space</Button>
+              <Button variant="secondary" disabled={busy || (enterprise && hasAssessments ? !assess.data?.length : !samples.data?.length)} onClick={() => { void projectProfile(); }}>Synthetic feature space</Button>
             </div>
             <Status busy={busy} error={error} />
           </Panel>

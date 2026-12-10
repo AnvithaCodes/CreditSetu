@@ -187,11 +187,29 @@ def subject_hash(identifier: str) -> str:
 
 
 # --- cookies -------------------------------------------------------------------------------
+WS_BEARER_PROTOCOL = "bearer"
+
+
+def websocket_bearer(connection) -> str | None:
+    """A browser WebSocket can't send an Authorization header, so the Android app offers the access
+    token as a second subprotocol: `Sec-WebSocket-Protocol: bearer, <token>` (never in the URL,
+    which would end up in logs). The server answers with the "bearer" subprotocol only."""
+    if connection.scope.get("type") != "websocket":
+        return None
+    offered = [p.strip() for p in (connection.headers.get("sec-websocket-protocol") or "").split(",")]
+    if len(offered) == 2 and offered[0] == WS_BEARER_PROTOCOL and offered[1]:
+        return offered[1]
+    return None
+
+
 def bearer_token(connection) -> str | None:
-    """The token in an `Authorization: Bearer <token>` header, or None."""
+    """The token in an `Authorization: Bearer <token>` header (or, on a WebSocket, the "bearer"
+    subprotocol), or None."""
     scheme, _, value = (connection.headers.get("authorization") or "").partition(" ")
     value = value.strip()
-    return value if scheme.lower() == "bearer" and value else None
+    if scheme.lower() == "bearer" and value:
+        return value
+    return websocket_bearer(connection)
 
 
 def request_access_token(connection) -> str | None:

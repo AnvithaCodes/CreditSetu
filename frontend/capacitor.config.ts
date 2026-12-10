@@ -1,7 +1,8 @@
 import type { CapacitorConfig } from "@capacitor/cli";
 
 /**
- * The CreditSetu Android app (applicant role only; staff use the web). A research prototype:
+ * The CreditSetu Android app: every role (applicant, loan officer, researcher and the Platform /
+ * Enterprise workspace), each page a lazy chunk. A research prototype:
  * sideloaded from GitHub Releases, never published to Google Play. See docs/ANDROID.md.
  *
  * The web part is `npm run build:native` (dist-native/). It is served from https://localhost

@@ -530,6 +530,20 @@ button.cs-badge {
   animation: cs-slide-in var(--motion-base) var(--ease);
 }
 
+/* The drawer runs edge to edge, under the status and gesture bars (the app is edge-to-edge,
+ * index.html sets viewport-fit=cover); its content stays inside the safe area. */
+.cs-drawer {
+  padding-top: calc(var(--space-6) + env(safe-area-inset-top, 0px));
+  padding-right: calc(var(--space-6) + env(safe-area-inset-right, 0px));
+  padding-bottom: calc(var(--space-6) + env(safe-area-inset-bottom, 0px));
+  overscroll-behavior: contain;
+}
+
+.cs-overlay:not(.cs-overlay--drawer) {
+  padding-top: max(var(--space-4), env(safe-area-inset-top, 0px));
+  padding-bottom: max(var(--space-4), env(safe-area-inset-bottom, 0px));
+}
+
 /* ------------------------------------------------------------------- Toast */
 .cs-toast {
   display: flex;
@@ -3246,7 +3260,8 @@ button.cs-badge {
   }
 
   .cs-login__panel {
-    border-top: 1px solid var(--border);
+    order: -1;
+    border-bottom: 1px solid var(--border);
     border-left: 0;
   }
 }
@@ -3278,6 +3293,8 @@ button.cs-badge {
 @media (max-width: 600px) {
   .cs-login__panel {
     padding: var(--space-6) var(--space-4);
+    /* The card's "Demo: synthetic data" footer clears the gesture bar. */
+    padding-bottom: calc(var(--space-12) + env(safe-area-inset-bottom, 0px));
   }
 
   .cs-login__card {
@@ -10382,6 +10399,41 @@ button.cs-badge {
   font-weight: var(--weight-regular);
 }
 
+/* Bottom-left, clear of the gesture bar. Where a synthetic-data strip is on screen (every signed-in
+ * page and the sign-in pages) the badge docks in that strip instead (SyntheticStrip), so the
+ * floating copy goes. It also gives way to any dialog, drawer, menu or command palette. */
+.cs-offline--floating {
+  bottom: calc(env(safe-area-inset-bottom, 0px) + var(--space-4));
+}
+
+body:has(.cs-offline--docked) .cs-offline--floating,
+body:has([aria-modal="true"], [role="menu"], .cs-cmd__panel, .cs-review) .cs-offline--floating {
+  display: none;
+}
+
+.cs-offline--docked {
+  position: static;
+  z-index: auto;
+  flex: none;
+  padding: 0 var(--space-2);
+  line-height: 20px;
+}
+
+.cs-synthetic--offline.cs-demo-strip {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  line-height: 1;
+}
+
+.cs-synthetic--offline .cs-synthetic__text {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .cs-qr {
   display: flex;
   flex-direction: column;
@@ -10431,7 +10483,6 @@ button.cs-badge {
   .cs-demotour__bar { bottom: var(--space-2); padding: var(--space-3); }
   .cs-demotour__caption { font-size: var(--text-16); }
   .cs-demotour__notes { top: var(--space-16); max-height: 40vh; overflow: auto; }
-  .cs-offline { bottom: auto; top: calc(var(--space-16) + var(--space-8)); }
 }
 
 .cs-demostage {

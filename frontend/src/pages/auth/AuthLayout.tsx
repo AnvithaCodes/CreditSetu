@@ -9,6 +9,7 @@ import { useLandingData } from "../../landing/useLandingData";
 import { useTheme } from "../../theme";
 import { hasOnboarded } from "../../onboarding";
 import { roleHome } from "../../navigation";
+import { NATIVE_BUILD } from "../../lib/platform";
 import type { Session } from "../../auth";
 
 const TRUST = [
@@ -63,10 +64,12 @@ export function AuthLayout({ titleId, children, strip }: { titleId: string; chil
 
         <HeroShowcase data={data} className="cs-login__showcase" />
 
-        <Link className="cs-link cs-login__back" to="/">
-          <ArrowLeft aria-hidden="true" focusable="false" size={16} />
-          What is CreditSetu?
-        </Link>
+        {!NATIVE_BUILD ? (
+          <Link className="cs-link cs-login__back" to="/">
+            <ArrowLeft aria-hidden="true" focusable="false" size={16} />
+            What is CreditSetu?
+          </Link>
+        ) : null}
       </section>
 
       <section className="cs-login__panel" aria-labelledby={titleId}>

@@ -672,7 +672,7 @@ async function send(path: string, init: RequestInit | undefined): Promise<Respon
   });
 }
 
-async function request<T>(path: string, init?: RequestInit): Promise<T> {
+async function request<T>(path: string, init?: RequestInit, opts?: { silent?: boolean }): Promise<T> {
   const method = (init?.method ?? "GET").toUpperCase();
   let res: Response;
   try {
@@ -682,11 +682,13 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
       if (res.status === 401) expiredListeners.forEach((fn) => fn());
     }
   } catch (cause) {
-    if (shouldToast(method, null)) reportApiFailure({ method, path: `/api${path}`, status: null, message: "No answer from the server" });
+    if (!opts?.silent && shouldToast(method, null)) {
+      reportApiFailure({ method, path: `/api${path}`, status: null, message: "No answer from the server" });
+    }
     throw cause;
   }
   if (!res.ok) {
-    if (shouldToast(method, res.status)) {
+    if (!opts?.silent && shouldToast(method, res.status)) {
       reportApiFailure({ method, path: `/api${path}`, status: res.status, message: `${res.status} ${res.statusText}`.trim() });
     }
     let detail = `${res.status} ${res.statusText}`;
@@ -797,6 +799,8 @@ export interface PublicLanding {
 const post = (body?: unknown): RequestInit => ({ method: "POST", body: body === undefined ? undefined : JSON.stringify(body) });
 
 /* Token mode (the app): the same sign-in, but the answer is a token pair, not cookies. */
+export type GovernanceDemoId = "AD-100" | "SP-101" | "CM-102";
+
 interface TokenOut extends TokenPair {
   user: AccountOut;
 }
@@ -830,7 +834,7 @@ async function tokenLogout(): Promise<void> {
 
 const webAuth = {
   me: () => request<AccountOut>("/auth/me"),
-  otpStatus: () => request<OtpStatus>("/auth/otp/status"),
+  otpStatus: () => request<OtpStatus>("/auth/otp/status", undefined, { silent: true }),
   otp: (email: string, purpose: OtpPurpose, language?: string | null) =>
     request<OtpSent>("/auth/otp", post({ email, purpose, language: language ?? null })),
   register: (input: RegisterInput) => request<AccountOut>("/auth/register", post(input)),
@@ -844,6 +848,8 @@ const webAuth = {
     ),
   loginStaff: (employee_id: string, password: string) => request<AccountOut>("/auth/login", post({ employee_id, password })),
   demoLogin: (persona: DemoPersona) => request<AccountOut>("/auth/demo-login", post({ persona })),
+  /** Try demo: the unified governance accounts (Admin, Supervisor, Compliance). */
+  demoStaff: (employee_id: GovernanceDemoId) => request<AccountOut>("/auth/demo-staff", post({ employee_id })),
   refresh: () => request<AccountOut>("/auth/refresh", post()),
   logout: () => request<void>("/auth/logout", post()),
 };
@@ -865,9 +871,11 @@ export const authApi: typeof webAuth = {
     tokenMode() ? passwordGrant(identifier, password) : webAuth.loginApplicant(identifier, password),
   loginStaff: (employeeId, password) =>
     tokenMode()
-      ? Promise.reject(new ApiError("The app is for applicants; staff sign in on the web", 403))
+      ? tokenGrant({ grant_type: "password", employee_id: employeeId, password })
       : webAuth.loginStaff(employeeId, password),
   demoLogin: (persona) => (tokenMode() ? tokenGrant({ grant_type: "demo", persona }) : webAuth.demoLogin(persona)),
+  demoStaff: (employeeId) =>
+    tokenMode() ? tokenGrant({ grant_type: "demo_staff", employee_id: employeeId }) : webAuth.demoStaff(employeeId),
   refresh: async () => {
     if (!tokenMode()) return webAuth.refresh();
     if (!(await refreshSession())) throw new ApiError("Sign in to continue", 401);
@@ -901,11 +909,11 @@ export const api = {
    *  officer is the actor). */
   recordAccess: (applicantId: string) => request<CaseEventOut>(`/applicants/${applicantId}/access`, post({ what: "reasons" })),
   publicLanding: () => request<PublicLanding>("/public/landing"),
-  publicSummary: () => request<PublicSummary>("/public/summary"),
+  publicSummary: () => request<PublicSummary>("/public/summary", undefined, { silent: true }),
   verifyCode: (code: string) => request<PassportVerification>(`/verify/${encodeURIComponent(code)}`),
   publicVerifyCode: (code: string) => request<PublicPassportVerification>(`/public/verify/${encodeURIComponent(code)}`),
   recordTeachback: (payload: TeachbackRequest) => request<TeachbackResponse>("/me/teachback", post(payload)),
-  comprehensionReport: () => request<ComprehensionSummary>("/research/comprehension"),
+  comprehensionReport: () => request<ComprehensionSummary>("/research/comprehension", undefined, { silent: true }),
   rescore: (id: string) => request<ScoreResponse>(`/applicants/${id}/rescore`, { method: "POST" }),
   /** The signed-in officer is recorded as the actor (the server ignores any other). */
   override: (id: string, decision: Decision, reason: string) =>

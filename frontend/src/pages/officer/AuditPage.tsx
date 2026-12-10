@@ -1,12 +1,13 @@
 import { useCallback, useEffect, useState, type CSSProperties } from "react";
 import { Link } from "react-router-dom";
 import { Check, Download, Link2, Link2Off, Search, ShieldCheck, ShieldAlert, ScrollText } from "lucide-react";
-import { api, type LedgerEntries, type LedgerEntry, type LedgerKind, type LedgerTable, type LedgerVerify } from "../../api";
+import { api, ensureFreshSession, type LedgerEntries, type LedgerEntry, type LedgerKind, type LedgerTable, type LedgerVerify } from "../../api";
 import { Button, EmptyState, FilterChips, Skeleton } from "../../components/ui";
 import { shortHash } from "../../lib/officer";
 import { Crossfade } from "../../motion";
 import { caseLabel } from "../../lib/ids";
-import { apiCredentials } from "../../lib/apiUrl";
+import { apiInit } from "../../lib/apiUrl";
+import { downloadTextFile } from "../../lib/nativeDownloads";
 
 const CHAINS: Array<{ table: LedgerTable; label: string; kinds: Array<{ value: LedgerKind; label: string }> }> = [
   { table: "score_logs", label: "Decisions", kinds: [] },
@@ -134,17 +135,16 @@ export function AuditPage({ audience = "officer" }: { audience?: "officer" | "re
   async function exportJsonl(which: LedgerTable | null) {
     setExporting("");
     try {
-      const res = await fetch(api.ledgerExportUrl(which), {
-        credentials: apiCredentials(),
-      });
+      // With the bearer token in the app (a plain link would not carry it); saved through the
+      // share sheet there, as a download on the web (src/lib/nativeDownloads.ts).
+      await ensureFreshSession();
+      const res = await fetch(api.ledgerExportUrl(which), apiInit());
       if (!res.ok) throw new Error(`${res.status} ${res.statusText}`);
-      const blob = new Blob([await res.text()], { type: "application/x-ndjson" });
-      const url = URL.createObjectURL(blob);
-      const anchor = document.createElement("a");
-      anchor.href = url;
-      anchor.download = `creditsetu-ledger-${which ?? "all"}-${new Date().toISOString().slice(0, 10)}.jsonl`;
-      anchor.click();
-      URL.revokeObjectURL(url);
+      await downloadTextFile(
+        `creditsetu-ledger-${which ?? "all"}-${new Date().toISOString().slice(0, 10)}.jsonl`,
+        await res.text(),
+        "application/x-ndjson",
+      );
     } catch (cause) {
       setExporting(`Export failed: ${cause instanceof Error ? cause.message : "no answer"}`);
     }

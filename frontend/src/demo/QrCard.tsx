@@ -1,8 +1,9 @@
 import { useEffect, useState } from "react";
+import { publicWebOrigin } from "../lib/apiUrl";
 
 /** The public demo URL (VITE_PUBLIC_DEMO_URL at build time, else this site) with ?tour=1. */
 export function demoUrl(): string {
-  const base = (import.meta.env.VITE_PUBLIC_DEMO_URL as string | undefined)?.replace(/\/+$/, "") || window.location.origin;
+  const base = publicWebOrigin();
   return `${base}/?tour=1`;
 }
 

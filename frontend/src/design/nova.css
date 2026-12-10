@@ -274,6 +274,11 @@
   .cs-app--applicant .cs-asksetu {
     bottom: 84px;
   }
+
+  /* Staff pages (no tab bar): the end of every page scrolls clear of the Ask Setu button. */
+  .cs-app:not(.cs-app--applicant) .cs-workspace__main {
+    padding-bottom: calc(52px + var(--space-8) + env(safe-area-inset-bottom, 0px));
+  }
 }
 
 /* --------------------------------------------------------------- Page heads */
@@ -456,6 +461,14 @@
 /* ------------------------------------------------------------- Drawer (Setu) */
 .cs-drawer {
   border-radius: var(--radius-4) 0 0 var(--radius-4);
+}
+
+/* Full-width on a phone: square and edge to edge, so no scrim shows at the corners. */
+@media (max-width: 480px) {
+  .cs-drawer {
+    border-left: 0;
+    border-radius: 0;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

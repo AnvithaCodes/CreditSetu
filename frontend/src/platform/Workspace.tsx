@@ -103,7 +103,7 @@ function WorkspaceContent({ path, officerAudit }: { path: string; officerAudit?:
     case "/workflow": content = withCompany(e => <Workflow enterprise={e.id} user={user!} enterprises={companies} onSelectEnterprise={select} />); break;
     case "/cohorts": content = <Cohorts enterprises={companies} />; break;
     case "/planning": content = withCompany(e => <Planning enterprise={e.id} />); break;
-    case "/observatory": content = <Observatory enterprise={enterprise?.id} />; break;
+    case "/observatory": content = <Observatory enterprise={enterprise?.id} enterprises={companies} onSelectEnterprise={select} />; break;
     case "/portfolio": content = withCompany(e => <Portfolio enterprise={e.id} readOnly={owner} />); break;
     case "/economy": content = <Newsroom user={user} />; break;
     case "/map": content = <Geography enterprise={enterprise} enterprises={companies} onSelectEnterprise={select} user={user} />; break;

@@ -120,3 +120,109 @@ describe("start-up check", () => {
     expect(f.healthCalls()).toBe(1);
   });
 });
+
+describe("offline fixtures and silent optional reads", () => {
+  it("bundles GET /api/research/comprehension, /api/public/summary, and /api/public/verify", async () => {
+    const { readFileSync } = await import("node:fs");
+    const { resolve } = await import("node:path");
+    const doc = JSON.parse(readFileSync(resolve(__dirname, "../../public/demo/fixtures.json"), "utf-8")) as {
+      responses: Record<string, unknown>;
+    };
+    const { lookup } = await import("./offlineFixtures");
+
+    expect(lookup(doc as never, "GET", "/api/research/comprehension", null, "meera")).toMatchObject({
+      total_responses: expect.any(Number),
+      by_language: expect.any(Array),
+      anonymised: true,
+    });
+    expect(lookup(doc as never, "GET", "/api/public/summary", null, null)).toMatchObject({
+      total_scores: expect.any(Number),
+    });
+    const verifyKey = Object.keys(doc.responses).find((k) => k.startsWith("GET /api/public/verify/"));
+    expect(verifyKey).toBeTruthy();
+    expect(lookup(doc as never, "GET", verifyKey!.slice(4), null, null)).toMatchObject({
+      status: "verified",
+      valid: true,
+    });
+  });
+
+  it("does not emit a global failure toast when api.comprehensionReport fails", async () => {
+    vi.resetModules();
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(() => Promise.resolve(new Response(JSON.stringify({ detail: "unavailable" }), { status: 503 }))),
+    );
+    const { dismissApiFailure, getApiFailure } = await import("../lib/apiErrors");
+    dismissApiFailure();
+    const { api } = await import("../api");
+    await expect(api.comprehensionReport()).rejects.toThrow();
+    expect(getApiFailure()).toBeNull();
+  });
+
+  it("answers /api/auth/otp/status and bearer offline:<persona> in offline mode", async () => {
+    vi.resetModules();
+    const { readFileSync } = await import("node:fs");
+    const { resolve } = await import("node:path");
+    const doc = JSON.parse(readFileSync(resolve(__dirname, "../../public/demo/fixtures.json"), "utf-8"));
+    const { installFixtures } = await import("./offlineFixtures");
+    installFixtures(doc);
+
+    const otpRes = await fetch("/api/auth/otp/status");
+    expect(otpRes.status).toBe(200);
+    expect(await otpRes.json()).toMatchObject({ available: false, read_only: true });
+
+    const meRes = await fetch("/api/auth/me", { headers: { Authorization: "Bearer offline:meera" } });
+    expect(meRes.status).toBe(200);
+    expect(await meRes.json()).toMatchObject({ demo: "meera", role: "researcher" });
+  });
+
+  it("answers officer observatory and legal chat endpoints offline without 503", async () => {
+    vi.resetModules();
+    const { readFileSync } = await import("node:fs");
+    const { resolve } = await import("node:path");
+    const doc = JSON.parse(readFileSync(resolve(__dirname, "../../public/demo/fixtures.json"), "utf-8"));
+    const legal = JSON.parse(readFileSync(resolve(__dirname, "../../public/demo/legal-corpus.json"), "utf-8"));
+    const { lookup } = await import("./offlineFixtures");
+
+    for (const eid of [1, 2, 3, 4, 5, 6]) {
+      expect(lookup(doc, "GET", `/api/platform/enterprises/${eid}/assessments`, null, "rohan")).toBeInstanceOf(Array);
+      expect(lookup(doc, "GET", `/api/platform/enterprises/${eid}/optimisations`, null, "rohan")).toBeInstanceOf(Array);
+    }
+    expect(lookup(doc, "POST", "/api/platform/observatory/explore", JSON.stringify({ name: "Custom run" }), "rohan")).toMatchObject({
+      name: "Custom run",
+    });
+    expect(lookup(doc, "POST", "/api/platform/feature-space", "{}", "rohan")).toMatchObject({
+      points: expect.any(Array),
+    });
+
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(() => Promise.resolve(new Response(JSON.stringify(legal), { status: 200, headers: { "Content-Type": "application/json" } }))),
+    );
+    const { answerLegalQuestion } = await import("./offlineLegal");
+    const ans = (await answerLegalQuestion(doc, JSON.stringify({ question: "What cooling-off period applies to a digital loan?", as_of: "2026-12-10" }))) as {
+      answer: { mode: string; evidence: Array<{ label: string }> };
+    };
+    expect(ans.answer.mode).toBe("evidence");
+    expect(ans.answer.evidence.length).toBeGreaterThan(0);
+    expect(ans.answer.evidence[0].label).toMatch(/Cooling-off/i);
+
+    expect(
+      lookup(doc, "GET", "/api/platform/legal/chat/compare?earlier=rbi-cf-2026-04&later=rbi-cf-2026-10", null, "rohan"),
+    ).toMatchObject({
+      count: 2,
+      changes: expect.any(Array),
+    });
+    expect(
+      lookup(doc, "GET", "/api/platform/newsroom/observations/FP.CPI.TOTL.ZG/2024", null, "rohan"),
+    ).toMatchObject({
+      value: expect.any(Number),
+    });
+    const kishor = lookup(doc, "GET", "/api/platform/schemes?amount=200000&repaid_tarun=false", null, "rohan") as Array<{
+      id: string;
+      matches: boolean;
+    }>;
+    expect(kishor.find((s) => s.id === "kishor")?.matches).toBe(true);
+    expect(kishor.find((s) => s.id === "shishu")?.matches).toBe(false);
+  });
+});

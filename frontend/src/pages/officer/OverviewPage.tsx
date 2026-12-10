@@ -21,6 +21,7 @@ import { AnimatePresence, LayoutGroup, m, NumberTicker, presets, Stagger, useLiv
 import { ageText } from "../../lib/officer";
 import { DecisionMix, LedgerTile, QueuePreview, useLatestDecisions } from "../../components/officer/OverviewCards";
 import { caseLabel } from "../../lib/ids";
+import { useDemoStatus } from "../../demo/DemoTour";
 
 const FEED_SIZE = 10;
 const TONE: Record<Decision, "approve" | "refer" | "reject"> = { APPROVE: "approve", REFER: "refer", REJECT: "reject" };
@@ -131,6 +132,8 @@ export function OverviewPage() {
   const [simError, setSimError] = useState("");
   const [reloadKey, setReloadKey] = useState(0);
   const reduced = useReducedMotionSafe();
+  const demo = useDemoStatus();
+  const simTickRef = useRef(0);
 
   useEffect(() => {
     let alive = true;
@@ -218,12 +221,12 @@ export function OverviewPage() {
   const visible = useTabVisible();
   const last = useRef(0);
   useEffect(() => {
-    if (dirty === 0 || phase !== "ready" || !visible) return;
+    if (dirty === 0 || phase !== "ready" || !visible || (demo.fixtures && simTickRef.current > 0)) return;
     let alive = true;
     const timer = setTimeout(() => {
       last.current = Date.now();
       Promise.allSettled([api.portfolioSummary(), api.attention()]).then(([portfolio, needs]) => {
-        if (!alive) return;
+        if (!alive || (demo.fixtures && simTickRef.current > 0)) return;
         if (portfolio.status === "fulfilled") setSummary(portfolio.value);
         if (needs.status === "fulfilled") setAttention(needs.value);
       });
@@ -233,9 +236,78 @@ export function OverviewPage() {
       clearTimeout(timer);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [dirty, visible]);
+  }, [dirty, visible, demo.fixtures]);
+
+  useEffect(() => {
+    if (!demo.fixtures || !sim?.running || !visible) return;
+    let alive = true;
+    let timer: ReturnType<typeof setInterval> | undefined;
+    void api.applicants(50).then((rows) => {
+      if (!alive || !rows.length) return;
+      const scored = rows.filter((r) => r.latest);
+      if (!scored.length) return;
+      const emitOne = () => {
+        simTickRef.current += 1;
+        const k = simTickRef.current;
+        const pick = scored[(k - 1) % scored.length];
+        const latest = pick.latest!;
+        const at = new Date().toISOString();
+        push({
+          key: `sim-demo-${k}`,
+          kind: "decision",
+          at,
+          applicantId: pick.applicant_id,
+          reference: `SIM-7-${k}`,
+          decision: latest.decision,
+          probability: latest.probability,
+          source: "simulation",
+          actor: null,
+        });
+        setSim((prev) =>
+          prev ? { ...prev, enabled: true, running: true, seed: 7, interval_s: 1.5, emitted: k } : prev,
+        );
+        setSummary((prev) => {
+          if (!prev) return prev;
+          const total = prev.total_scores + 1;
+          const approvedBefore = Math.round((prev.approval_rate ?? 0) * prev.total_scores);
+          const approvedNow = approvedBefore + (latest.decision === "APPROVE" ? 1 : 0);
+          return {
+            ...prev,
+            total_scores: total,
+            simulation_scores: (prev.simulation_scores ?? 0) + 1,
+            pending_refers: prev.pending_refers + (latest.decision === "REFER" ? 1 : 0),
+            approval_rate: approvedNow / total,
+            bands: prev.bands.map((b) =>
+              latest.probability >= b.lo && (latest.probability < b.hi || (b.hi >= 1 && latest.probability <= 1))
+                ? { ...b, count: b.count + 1 }
+                : b,
+            ),
+          };
+        });
+      };
+      emitOne();
+      timer = setInterval(emitOne, 1500);
+    }).catch(() => undefined);
+    return () => {
+      alive = false;
+      if (timer) clearInterval(timer);
+    };
+  }, [demo.fixtures, sim?.running, visible, push]);
 
   async function toggleSim(on: boolean) {
+    if (demo.fixtures) {
+      setSimError("");
+      setSim((prev) => ({
+        enabled: true,
+        running: on,
+        seed: 7,
+        interval_s: 1.5,
+        emitted: prev?.emitted ?? 0,
+        started_at: on ? new Date().toISOString() : null,
+        max_events: null,
+      }));
+      return;
+    }
     // Not disabled while busy (that would drop keyboard focus); a second toggle just waits.
     if (simBusy) return;
     setSimBusy(true);
@@ -279,10 +351,14 @@ export function OverviewPage() {
                   : "Simulate traffic: seeded synthetic applicants through the real scoring path"
               }
               checked={!!sim?.running}
-              disabled={!sim?.enabled}
+              disabled={demo.fixtures ? false : !sim?.enabled}
               onChange={(on) => void toggleSim(on)}
             />
-            {sim && !sim.enabled ? (
+            {demo.fixtures && !sim?.running ? (
+              <p className="cs-caption" role="note">
+                Demo simulation: replays seeded synthetic decisions locally.
+              </p>
+            ) : !demo.fixtures && sim && !sim.enabled ? (
               <p className="cs-caption" role="note">
                 Off on this server: start the API with LIVE_SIM=1 to use it.
               </p>

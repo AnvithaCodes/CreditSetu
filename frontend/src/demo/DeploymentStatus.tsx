@@ -87,7 +87,7 @@ export function WakingScreen({ since }: { since: number }) {
 
 export function DemoDataBadge({ recordedAt }: { recordedAt: string | null }) {
   return (
-    <p className="cs-offline" role="status" data-offline="true"
+    <p className="cs-offline cs-offline--floating" role="status" data-offline="true"
       title="The server could not be reached, so the app shows recorded demo data. Changes are not saved.">
       <Database aria-hidden="true" focusable="false" size={14} />
       Demo data

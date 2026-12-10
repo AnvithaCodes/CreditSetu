@@ -159,7 +159,8 @@ test("with the API down, the demo runs on bundled fixtures and says so", async (
   // The app first gives the server time to wake (tests/e2e/deployment.spec.ts covers the wait);
   // the visitor can skip it.
   await page.getByRole("button", { name: "Use demo data now" }).click();
-  const badge = page.locator('[data-offline="true"]');
+  // Where the page has the synthetic-data strip, the badge docks in it and the floating one hides.
+  const badge = page.locator('[data-offline="true"]:visible');
   await expect(badge).toBeVisible({ timeout: 10_000 });
   await expect(badge).toContainText("Demo data");
   // The impact band's live figures render from the recorded answer.

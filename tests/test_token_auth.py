@@ -1,6 +1,7 @@
 """Token mode for the Android app: POST /api/auth/token issues a short-lived access JWT and a
 single-use refresh token; every route accepts the access token as a cookie (web) OR as
-`Authorization: Bearer` (app). Same IDOR rules either way; staff stay on the web; the app's
+`Authorization: Bearer` (app). Same role and IDOR rules either way, for every role (the app has the
+applicant, officer, researcher and Platform workspaces); the app's
 origin (https://localhost) passes CORS and the CSRF origin guard."""
 from datetime import datetime, timedelta, timezone
 
@@ -68,33 +69,80 @@ def test_wrong_password_is_401_and_recorded(client):
     {"grant_type": "password", "password": PW},                                       # no identifier
     {"grant_type": "refresh_token"},                                                  # no token
     {"grant_type": "refresh_token", "refresh_token": "x", "password": PW},            # mixed
-    {"grant_type": "password", "employee_id": "RM-1", "password": PW},                # staff field
+    {"grant_type": "password", "employee_id": "RM-1", "email": "a@b.in", "password": PW},  # two identifiers
     {"grant_type": "client_credentials"},
 ])
 def test_malformed_grants_are_422(client, body):
     assert _grant(client, **body).status_code == 422
 
 
-def test_staff_cannot_use_token_mode(client, monkeypatch):
-    # A staff refresh token (from a web sign-in) is refused and its family revoked.
-    client.cookies.clear()
-    web = client.post("/api/auth/login", json={"employee_id": "RM-1", "password": PW})
-    staff_refresh = web.cookies.get(security.REFRESH_COOKIE)
-    r = _grant(client, grant_type="refresh_token", refresh_token=staff_refresh)
-    assert r.status_code == 403 and "web" in r.json()["detail"]
-    client.cookies.set(security.REFRESH_COOKIE, staff_refresh, path="/api/auth")
-    assert client.post("/api/auth/refresh").status_code == 401
-    # The staff demo personas are refused too (demo mode on).
+def test_staff_sign_in_with_employee_id_in_token_mode(client):
+    r = _grant(client, grant_type="password", employee_id="rm-1", password=PW)
+    assert r.status_code == 200, r.text
+    body = r.json()
+    assert body["user"]["role"] == "officer" and body["user"]["employee_id"] == "RM-1"
+    assert not r.cookies.get(security.ACCESS_COOKIE)
+    meera = _grant(client, grant_type="password", employee_id="RS-1", password=PW)
+    assert meera.status_code == 200 and meera.json()["user"]["role"] == "researcher"
+    assert _grant(client, grant_type="password", employee_id="RM-1", password="Wrong-pass-1").status_code == 401
+
+
+def test_staff_refresh_token_rotates_in_token_mode(client):
+    first = _grant(client, grant_type="password", employee_id="RM-1", password=PW).json()
+    r = _grant(client, grant_type="refresh_token", refresh_token=first["refresh_token"])
+    assert r.status_code == 200 and r.json()["user"]["role"] == "officer"
+    # Reusing the old refresh token revokes the family.
+    assert _grant(client, grant_type="refresh_token", refresh_token=first["refresh_token"]).status_code == 401
+    assert _grant(client, grant_type="refresh_token", refresh_token=r.json()["refresh_token"]).status_code == 401
+
+
+def test_every_demo_persona_can_use_token_mode(client, monkeypatch):
     from src.demo_seed import ensure_demo_users
     db = client.session_factory()
     ensure_demo_users(db)
     db.close()
     monkeypatch.setenv("DEMO_MODE", "1")
     monkeypatch.setenv("RATE_LIMIT_PER_MIN", "0")
-    assert _grant(client, grant_type="demo", persona="rohan").status_code == 403
-    assert _grant(client, grant_type="demo", persona="meera").status_code == 403
-    asha = _grant(client, grant_type="demo", persona="asha")
-    assert asha.status_code == 200 and asha.json()["user"]["demo"] == "asha"
+    for persona, role in (("asha", "applicant"), ("rohan", "officer"), ("meera", "researcher")):
+        r = _grant(client, grant_type="demo", persona=persona)
+        assert r.status_code == 200, (persona, r.text)
+        assert r.json()["user"]["role"] == role and r.json()["user"]["demo"] == persona
+    # Malformed demo grants (demo mode on, so the shape is checked).
+    assert _grant(client, grant_type="demo", persona="asha", employee_id="AD-100").status_code == 422
+    assert _grant(client, grant_type="demo_staff", employee_id="RM-1").status_code == 422
+    assert _grant(client, grant_type="demo_staff", persona="rohan").status_code == 422
+    # The governance demo accounts are not seeded here: an honest 404, not a 5xx.
+    assert _grant(client, grant_type="demo_staff", employee_id="AD-100").status_code == 404
+
+
+def test_demo_staff_grant_is_404_without_demo_mode(client):
+    assert _grant(client, grant_type="demo_staff", employee_id="AD-100").status_code == 404
+
+
+def test_bearer_officer_sees_only_their_organisation(client, bundle):
+    aid = client.own_application(_features(bundle))["applicant_id"]
+    officer = _grant(client, grant_type="password", employee_id="RM-1", password=PW).json()
+    elsewhere = _grant(client, grant_type="password", employee_id="RM-9", password=PW).json()
+    client.cookies.clear()
+    h = _bearer(officer["access_token"])
+    assert client.get(f"/api/applicants/{aid}", headers=h).status_code == 200
+    assert any(row["applicant_id"] == aid for row in client.get("/api/applicants", headers=h).json())
+    # An officer of another lender: not found, over bearer exactly as over the cookie.
+    other = _bearer(elsewhere["access_token"])
+    assert client.get(f"/api/applicants/{aid}", headers=other).status_code == 404
+    assert all(row["applicant_id"] != aid for row in client.get("/api/applicants", headers=other).json())
+
+
+def test_bearer_researcher_gets_aggregates_not_applicants(client, bundle):
+    aid = client.own_application(_features(bundle))["applicant_id"]
+    tokens = _grant(client, grant_type="password", employee_id="RS-1", password=PW).json()
+    client.cookies.clear()
+    h = _bearer(tokens["access_token"])
+    assert client.get("/api/research/claims", headers=h).status_code == 200
+    assert client.get(f"/api/applicants/{aid}", headers=h).status_code in (403, 404)
+    r = client.post(f"/api/applicants/{aid}/override", json={"decision": "APPROVE", "reason": "researcher"},
+                    headers={**h, "Origin": APP_ORIGIN})
+    assert r.status_code in (403, 404)
 
 
 def test_demo_grant_is_404_without_demo_mode(client):
@@ -266,3 +314,21 @@ def test_read_only_demo_still_issues_tokens(client, monkeypatch):
     monkeypatch.setenv("READ_ONLY", "1")
     tokens = _password_grant(client)
     assert client.post("/api/auth/token/revoke", json={"refresh_token": tokens["refresh_token"]}).status_code == 204
+
+
+# --- the Platform workspace over bearer ---------------------------------------------------------
+def test_platform_routes_accept_bearer_and_keep_their_checks(platform_client):
+    c = platform_client
+    officer = security.access_token(c.users["officer"])
+    applicant = security.access_token(c.users["applicant"])
+    applicant2 = security.access_token(c.users["applicant2"])
+    c.cookies.clear()
+    assert c.get("/api/platform/enterprises").status_code == 401
+    staff = c.get("/api/platform/enterprises", headers=_bearer(officer))
+    assert staff.status_code == 200, staff.text
+    own = c.get("/api/platform/enterprises", headers=_bearer(applicant)).json()
+    assert any(row["id"] == c.enterprise_id for row in own)
+    # Another applicant never sees (or opens) Asha's business over bearer.
+    other = c.get("/api/platform/enterprises", headers=_bearer(applicant2)).json()
+    assert all(row["id"] != c.enterprise_id for row in other)
+    assert c.get(f"/api/platform/enterprises/{c.enterprise_id}", headers=_bearer(applicant2)).status_code in (403, 404)

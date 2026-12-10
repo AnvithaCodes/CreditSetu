@@ -21,6 +21,8 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Mapped, Session, mapped_column
 from starlette.concurrency import run_in_threadpool
 
+from src import security
+
 from .core import (
     Base, EnterpriseMember, SessionLocal, User, audit, authenticate_connection, can_access, check_origin,
     current_user, get_db,
@@ -993,7 +995,8 @@ async def live_workflow(socket: WebSocket, workflow_id: int):
     except HTTPException:
         await socket.close(code=1008)
         return
-    await socket.accept()
+    # Token mode (the Android app) authenticates with the "bearer" subprotocol; echo it back.
+    await socket.accept(subprotocol=security.WS_BEARER_PROTOCOL if security.websocket_bearer(socket) else None)
     version = 0
     try:
         while True:
