@@ -100,3 +100,29 @@ def test_workflows_named_in_the_blueprint_exist():
     assert keep_alive[True]["schedule"] == [{"cron": "*/10 * * * *"}]        # YAML 1.1 reads "on" as True
     smoke = (ROOT / ".github/workflows/deploy-smoke.yml").read_text(encoding="utf-8")
     assert "scripts/smoke_check.py" in smoke and "--expect-commit" in smoke
+
+
+def test_the_container_checks_its_settings_before_seeding():
+    # deploy/configcheck.py runs first in start.sh and prints one line, not a long traceback.
+    import os
+    import subprocess
+    import sys
+    from pathlib import Path
+
+    root = Path(__file__).resolve().parents[1]
+    start = (root / "deploy" / "start.sh").read_text(encoding="utf-8")
+    assert start.index("deploy/configcheck.py") < start.index("seed_demo.py")
+    base = {k: v for k, v in os.environ.items()
+            if k not in {"APP_ENV", "SECRET_KEY", "COOKIE_SECURE", "DEMO_MODE"}}
+
+    def run(**env):
+        return subprocess.run([sys.executable, "deploy/configcheck.py"], cwd=root, env={**base, **env},
+                              capture_output=True, text=True, timeout=60)
+
+    short = run(APP_ENV="demo", SECRET_KEY="short")
+    assert short.returncode == 1
+    assert "configcheck: FAIL: APP_ENV=demo needs SECRET_KEY of at least 32 characters" in short.stderr
+    assert "Traceback" not in short.stderr
+    assert run(APP_ENV="demo", SECRET_KEY="k" * 40).returncode == 0
+    insecure = run(APP_ENV="demo", SECRET_KEY="k" * 40, COOKIE_SECURE="0")
+    assert insecure.returncode == 1 and "COOKIE_SECURE=0" in insecure.stderr
