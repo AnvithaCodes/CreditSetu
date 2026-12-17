@@ -1,0 +1,34 @@
+{
+  "sri_lakshmi": {
+    "transactions": 205,
+    "transfers": 25,
+    "opening_balances": 105000,
+    "income": 1059180,
+    "expense": 962550,
+    "net": 96630,
+    "cash_balance": 201630,
+    "invoices_due": 29600,
+    "payables_due": 36400,
+    "debt_recorded": 99845,
+    "monthly_debt_commitments": 6800,
+    "liquid_assets": 40000,
+    "first_date": "2026-04-02",
+    "last_date": "2026-12-15"
+  },
+  "kaveri_millets": {
+    "transactions": 129,
+    "transfers": 8,
+    "opening_balances": 260000,
+    "income": 5318750,
+    "expense": 5237130,
+    "net": 81620,
+    "cash_balance": 341620,
+    "invoices_due": 295000,
+    "payables_due": 90000,
+    "debt_recorded": 655202,
+    "monthly_debt_commitments": 26000,
+    "liquid_assets": 0,
+    "first_date": "2026-04-01",
+    "last_date": "2026-12-14"
+  }
+}

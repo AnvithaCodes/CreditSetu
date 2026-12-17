@@ -70,6 +70,8 @@ const applicantPaths = new Set([
   "/command-centre",
   "/registry",
   "/registry/new",
+  "/workflow",
+  "/governance",
   "/planning",
   "/portfolio",
   "/financing",
@@ -93,7 +95,7 @@ const officerLabels: Record<string,string> = {"/assessment":"Officer workspace",
 
 export function platformNav(role: Role, platformRole?: string): NavGroup[] {
   const show = (path: string) => {
-    if (role === "applicant") return ["/registry", "/portfolio", "/economy", "/regulatory"].includes(path);
+    if (role === "applicant") return ["/registry", "/workflow", "/portfolio", "/governance", "/economy", "/regulatory"].includes(path);
     return (role !== "officer" || path !== "/governance") && canOpenPlatform(path, role, platformRole);
   };
   return platformGroups
@@ -110,9 +112,9 @@ export function platformRoute(path: string): NavItem | undefined {
 }
 
 /** Eyebrow for a Platform page: its hub in the simplified navigation, else its group. */
-export function platformEyebrow(path: string): string | undefined {
+export function platformEyebrow(path: string, role?: Role): string | undefined {
   if (navSimplified()) {
-    const hub = hubLabel(path);
+    const hub = hubLabel(path, role);
     if (hub) return hub;
   }
   return platformGroups.find(group => group.items.some(item => item.to === path))?.label;

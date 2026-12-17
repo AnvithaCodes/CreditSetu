@@ -1,0 +1,7 @@
+posted_on,account,kind,category,amount,counterparty,method,description,destination_account,recurring,reconciled
+2027-01-05,Shop Cash Drawer,income,Sales,5000,Walk-in customers,cash,,,,
+2026-12-12,Shop Cash Drawer,income,Sales,0,Walk-in customers,cash,,,,
+2026-12-12,Shop Cash Drawer,refund,Sales,450,,cash,,,,
+2026-03-20,Shop Cash Drawer,expense,Transport,600,,cash,,,,
+2026-04-02,Shop Cash Drawer,income,Sales,8690,Walk-in customers,cash,"Counter sales, several days",,false,false
+2026-12-12,Old Savings Account,expense,Stock purchase,2000,,cash,,,,

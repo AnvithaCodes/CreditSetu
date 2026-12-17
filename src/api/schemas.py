@@ -214,6 +214,12 @@ class ScoreLogSummary(BaseModel):
     source: Optional[Source] = Field(None, description=SOURCE_DESCRIPTION)
 
 
+class OverrideSummary(BaseModel):
+    decision: Decision
+    at: UTCDateTime
+    actor: str
+
+
 class ApplicantSummary(BaseModel):
     applicant_id: str
     reference: Optional[str]
@@ -221,6 +227,9 @@ class ApplicantSummary(BaseModel):
     source: Optional[Source] = Field(None, description=SOURCE_DESCRIPTION)
     n_scores: int
     latest: Optional[ScoreLogSummary]
+    override: Optional[OverrideSummary] = Field(
+        None, description="The officer's latest override of the latest score, if any. The model's "
+                          "decision in `latest` is never edited; a rescore after the override clears this.")
 
 
 class OverrideRequest(BaseModel):

@@ -10,6 +10,7 @@ import { call, Editor, EnterpriseCombobox, Page, Panel, Status, useResource } fr
 import type { Enterprise } from "./client";
 import { canOpenPlatform, platformRoute } from "./navigation";
 import { navSimplified } from "../navModel";
+import RoleStrip from "./RoleStrip";
 import { RouteTabs } from "../components/ui";
 import "./platform.css";
 
@@ -85,7 +86,7 @@ function WorkspaceContent({ path, officerAudit }: { path: string; officerAudit?:
       return <Page title={route?.label ?? "Enterprise workspace"} description={route?.description ?? ""}>
         <Panel title="Choose an enterprise">
           {owner ? <Link className="plat-primary" to="/registry/new">Register an enterprise</Link>
-            : <p>Ask your administrator to assign an enterprise to this account.</p>}
+            : <p>No enterprises are assigned to you yet. An applicant&apos;s enterprise appears here automatically once it submits a loan application. A supervisor or administrator can also authorise you for an enterprise under Governance → Settings.</p>}
         </Panel>
       </Page>;
     }
@@ -124,7 +125,9 @@ function WorkspaceContent({ path, officerAudit }: { path: string; officerAudit?:
         { to: "/financing", label: t("platformNav.mudra") },
       ]} />
     : null;
+  const staff = Boolean(user && ["officer","supervisor","compliance","admin"].includes(user.role));
   return <div className="plat-shell">
+    {staff && user && <RoleStrip user={user} />}
     {financingTabs}
     {owner && spoken && <CardListen id={"platform-"+spoken} text={t("platformNav."+spoken)} />}
     {inline && enterprise && <div className="plat-tools plat-context">

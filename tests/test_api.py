@@ -91,6 +91,20 @@ def test_override_requires_reason_and_appends(client, bundle):
     assert any(e["kind"] == "decision" for e in feed)
 
 
+def test_queue_shows_the_override_beside_the_model_decision_until_a_rescore(client, bundle):
+    app_id = client.post("/api/score", json={"features": _features(bundle)}).json()["applicant_id"]
+    row = lambda: next(r for r in client.get("/api/applicants").json() if r["applicant_id"] == app_id)
+    model = row()["latest"]["decision"]
+    assert row()["override"] is None
+    client.post(f"/api/applicants/{app_id}/override", json={"decision": "REFER", "reason": "Needs bank statement."})
+    client.post(f"/api/applicants/{app_id}/override", json={"decision": "APPROVE", "reason": "Statement checked."})
+    seen = row()
+    assert seen["override"]["decision"] == "APPROVE" and seen["override"]["actor"]
+    assert seen["latest"]["decision"] == model          # the model's decision is never edited
+    client.post(f"/api/applicants/{app_id}/rescore")
+    assert row()["override"] is None                    # a newer score supersedes the override
+
+
 def test_audit_events_are_append_only(client, bundle):
     app_id = client.post("/api/score", json={"features": _features(bundle)}).json()["applicant_id"]
     client.post(f"/api/applicants/{app_id}/override",

@@ -10,7 +10,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Mapped, mapped_column
 
 from .core import STAFF_ROLES, Base, SessionLocal, User, audit, current_user, get_db
-from .intelligence import FEED, INDICATORS, indicators, news, refresh_public
+from .intelligence import FEED, INDICATORS, indicators, last_refresh_report, news, refresh_public
 
 router = APIRouter(tags=["economic newsroom"])
 
@@ -171,16 +171,23 @@ def job_view(run):
 @router.get("/newsroom/source-health")
 def get_source_health(db=Depends(get_db)):
     jobs = db.scalars(select(RefreshRun).order_by(RefreshRun.id.desc()).limit(8))
-    return {"sources": health_entries(), "jobs": [job_view(run) for run in jobs]}
+    return {
+        "sources": health_entries(), "jobs": [job_view(run) for run in jobs],
+        # The newest attempt, source by source, so a failed refresh explains itself on the page.
+        "last_attempt": last_refresh_report(),
+    }
 
 
 def execute_refresh(job_id):
     try:
-        failures = refresh_public()
-        status = "partial" if failures else "complete"
-    except Exception:
+        report = []
+        failures = refresh_public(report)
+        reached = sum(1 for item in report if item["ok"])
+        status = "complete" if not failures else ("partial" if reached else "failed")
+    except Exception as exc:
         # Internal file/encoding errors and interrupted writes never erase the last snapshot.
-        failures = ["The source refresh did not finish. Last saved observations are still available."]
+        failures = [f"The source refresh did not finish ({exc.__class__.__name__}). "
+                    "Last saved observations are still available."]
         status = "failed"
     with SessionLocal() as db:
         db.execute(

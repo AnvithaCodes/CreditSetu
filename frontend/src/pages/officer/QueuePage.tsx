@@ -83,6 +83,13 @@ const BADGE_TONE: Record<Decision, "approve" | "refer" | "reject"> = {
   REFER: "refer",
   REJECT: "reject",
 };
+/** A saved officer override, shown beside the model's badge with the same chip as a review action. */
+const OVERRIDE_TONE: Record<Decision, "approve" | "escalate" | "decline"> = {
+  APPROVE: "approve",
+  REFER: "escalate",
+  REJECT: "decline",
+};
+const OVERRIDE_LABEL: Record<Decision, string> = { APPROVE: "Approve", REFER: "Refer", REJECT: "Reject" };
 
 /** One row per applicant, with the fields an officer exports for review. */
 function toCsv(rows: ApplicantSummary[]): string {
@@ -674,6 +681,11 @@ export function QueuePage() {
             {done ? (
               <span className={`cs-queue__acted cs-queue__acted--${done}`} data-acted={done}>
                 {ACTION_LABEL[done]}
+              </span>
+            ) : row.override ? (
+              <span className={`cs-queue__acted cs-queue__acted--${OVERRIDE_TONE[row.override.decision]}`}
+                data-override={row.override.decision} title={`Officer override by ${row.override.actor}`}>
+                Officer: {OVERRIDE_LABEL[row.override.decision]}
               </span>
             ) : null}
           </span>

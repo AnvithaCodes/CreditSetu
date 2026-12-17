@@ -365,7 +365,10 @@
 .plat-collapse { margin: 18px 0; }
 .plat-collapse summary { cursor: pointer; }
 
-.plat-flow .react-flow__controls { background: var(--surface); position:absolute; top:12px; right:12px; bottom:auto; left:auto; }
+/* One compact column of zoom buttons in the top-left corner. Pinning only two edges keeps the panel
+   its natural size; pinning top, left and right stretched it into an empty box over the graph. */
+.plat-flow .react-flow__controls { background: var(--surface); position:absolute; top:12px; left:12px; right:auto; bottom:auto;
+  width:auto; height:auto; display:flex; flex-direction:column; margin:0; }
 .plat-flow .react-flow__controls-button { min-width:34px; min-height:34px; padding:6px; }
 .plat-flow .react-flow__controls-button svg { width:16px; height:16px; max-width:none; max-height:none; color:var(--ink); }
 
@@ -429,3 +432,22 @@
   border: 1px solid var(--border); border-radius: var(--radius-2); background: var(--surface-2);
 }
 .plat-kpis > div:not(.plat-kpi) strong { font-size: clamp(17px, 1.9vw, 22px); }
+
+/* Refresh result under the newsroom button: one line per source, plain text, no colour-only meaning. */
+.plat-refresh-status { margin: 0 0 var(--space-3); }
+.plat-refresh-list { margin: var(--space-2) 0; padding-left: var(--space-4); font-size: 0.9rem; }
+.plat-refresh-list li { margin: 2px 0; }
+
+/* Role strip: the account's platform role in words, with an expandable can / cannot list. */
+.plat-role-strip { margin: 0 0 var(--space-3); padding: var(--space-2) var(--space-4); border: 1px solid var(--border); border-radius: 8px; font-size: 0.92rem; }
+.plat-role-strip p { margin: 0 0 var(--space-1); }
+.plat-role-badge { display: inline-block; padding: 1px 8px; border: 1px solid currentColor; border-radius: 999px; font-weight: 600; }
+.plat-role-strip summary { cursor: pointer; }
+.plat-role-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: var(--space-4); margin-top: var(--space-2); }
+.plat-role-grid h3 { margin: 0 0 var(--space-1); font-size: 0.95rem; }
+.plat-role-grid ul { margin: 0; padding-left: var(--space-4); }
+
+.plat-purpose { margin: 0 0 var(--space-3); font-size: 0.95rem; max-width: 80ch; }
+
+.plat-import > * + * { margin-top: 12px; }
+.plat-import ul { padding-left: 20px; }

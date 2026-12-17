@@ -1,0 +1,130 @@
+posted_on,account,kind,category,amount,counterparty,method,description,destination_account,recurring,reconciled
+2026-04-01,Kaveri Bank Current A/C,expense,Wages,132000,Twelve employees,bank_transfer,Monthly payroll,,true,false
+2026-04-03,Kaveri Bank Current A/C,income,Sales,131400,Green Basket Retail,bank_transfer,Millet flour and grain to retailers,,false,false
+2026-04-05,Kaveri Bank Current A/C,expense,Procurement,106830,Hunsur Millet Farmers Group,bank_transfer,Raw millets from farmers,,false,false
+2026-04-06,Kaveri Bank Current A/C,expense,Rent,25000,Godown owner,bank_transfer,Godown rent,,true,false
+2026-04-08,Kaveri Cash Box,income,Sales,16320,Counter customers,cash,Shop counter sales,,false,false
+2026-04-09,Kaveri Bank Current A/C,income,Sales,120550,Hebbal Health Foods,bank_transfer,Millet flour and grain to retailers,,false,false
+2026-04-10,Kaveri Bank Current A/C,expense,Loan instalment,26000,Term lender,bank_transfer,Term loan instalment,,true,false
+2026-04-12,Kaveri Bank Current A/C,expense,Electricity,10500,Electricity supply company,bank_transfer,Grading unit power,,false,false
+2026-04-14,Kaveri Bank Current A/C,expense,Procurement,99550,Hunsur Millet Farmers Group,bank_transfer,Raw millets from farmers,,false,false
+2026-04-16,Kaveri Bank Current A/C,income,Sales,140040,Nandi Organic Stores,bank_transfer,Millet flour and grain to retailers,,false,false
+2026-04-19,Kaveri Cash Box,expense,Transport,22320,Local goods carriers,cash,Deliveries to retailers,,false,false
+2026-04-21,Kaveri Cash Box,income,Sales,15980,Counter customers,cash,Shop counter sales,,false,false
+2026-04-23,Kaveri Bank Current A/C,expense,Procurement,101330,Hunsur Millet Farmers Group,bank_transfer,Raw millets from farmers,,false,false
+2026-04-24,Kaveri Bank Current A/C,income,Sales,135830,Nandi Organic Stores,bank_transfer,Millet flour and grain to retailers,,false,false
+2026-04-28,Kaveri Cash Box,transfer,Cash deposit,19000,Own accounts,cash,Cash deposited at the bank,Kaveri Bank Current A/C,false,false
+2026-05-01,Kaveri Bank Current A/C,expense,Wages,132000,Twelve employees,bank_transfer,Monthly payroll,,true,false
+2026-05-03,Kaveri Bank Current A/C,income,Sales,118600,Green Basket Retail,bank_transfer,Millet flour and grain to retailers,,false,false
+2026-05-05,Kaveri Bank Current A/C,expense,Procurement,87300,Hunsur Millet Farmers Group,bank_transfer,Raw millets from farmers,,false,false
+2026-05-06,Kaveri Bank Current A/C,expense,Rent,25000,Godown owner,bank_transfer,Godown rent,,true,false
+2026-05-08,Kaveri Cash Box,income,Sales,17650,Counter customers,cash,Shop counter sales,,false,false
+2026-05-09,Kaveri Bank Current A/C,income,Sales,111210,Hebbal Health Foods,bank_transfer,Millet flour and grain to retailers,,false,false
+2026-05-10,Kaveri Bank Current A/C,expense,Loan instalment,26000,Term lender,bank_transfer,Term loan instalment,,true,false
+2026-05-12,Kaveri Bank Current A/C,expense,Electricity,8890,Electricity supply company,bank_transfer,Grading unit power,,false,false
+2026-05-14,Kaveri Bank Current A/C,expense,Procurement,94450,Hunsur Millet Farmers Group,bank_transfer,Raw millets from farmers,,false,false
+2026-05-16,Kaveri Bank Current A/C,income,Sales,122880,Nandi Organic Stores,bank_transfer,Millet flour and grain to retailers,,false,false
+2026-05-19,Kaveri Cash Box,expense,Transport,15280,Local goods carriers,cash,Deliveries to retailers,,false,false
+2026-05-21,Kaveri Cash Box,income,Sales,16180,Counter customers,cash,Shop counter sales,,false,false
+2026-05-23,Kaveri Bank Current A/C,expense,Procurement,93300,Hunsur Millet Farmers Group,bank_transfer,Raw millets from farmers,,false,false
+2026-05-24,Kaveri Bank Current A/C,income,Sales,136890,Nandi Organic Stores,bank_transfer,Millet flour and grain to retailers,,false,false
+2026-05-28,Kaveri Cash Box,transfer,Cash deposit,19000,Own accounts,cash,Cash deposited at the bank,Kaveri Bank Current A/C,false,false
+2026-06-01,Kaveri Bank Current A/C,expense,Wages,132000,Twelve employees,bank_transfer,Monthly payroll,,true,false
+2026-06-03,Kaveri Bank Current A/C,income,Sales,124150,Green Basket Retail,bank_transfer,Millet flour and grain to retailers,,false,false
+2026-06-05,Kaveri Bank Current A/C,expense,Procurement,91200,Hunsur Millet Farmers Group,bank_transfer,Raw millets from farmers,,false,false
+2026-06-06,Kaveri Bank Current A/C,expense,Rent,25000,Godown owner,bank_transfer,Godown rent,,true,false
+2026-06-08,Kaveri Cash Box,income,Sales,19220,Counter customers,cash,Shop counter sales,,false,false
+2026-06-09,Kaveri Bank Current A/C,income,Sales,136600,Hebbal Health Foods,bank_transfer,Millet flour and grain to retailers,,false,false
+2026-06-10,Kaveri Bank Current A/C,expense,Loan instalment,26000,Term lender,bank_transfer,Term loan instalment,,true,false
+2026-06-12,Kaveri Bank Current A/C,expense,Electricity,7300,Electricity supply company,bank_transfer,Grading unit power,,false,false
+2026-06-14,Kaveri Bank Current A/C,expense,Procurement,97450,Hunsur Millet Farmers Group,bank_transfer,Raw millets from farmers,,false,false
+2026-06-16,Kaveri Bank Current A/C,income,Sales,136450,Nandi Organic Stores,bank_transfer,Millet flour and grain to retailers,,false,false
+2026-06-19,Kaveri Cash Box,expense,Transport,14800,Local goods carriers,cash,Deliveries to retailers,,false,false
+2026-06-21,Kaveri Cash Box,income,Sales,19020,Counter customers,cash,Shop counter sales,,false,false
+2026-06-23,Kaveri Bank Current A/C,expense,Procurement,93740,Hunsur Millet Farmers Group,bank_transfer,Raw millets from farmers,,false,false
+2026-06-24,Kaveri Bank Current A/C,income,Sales,149900,Nandi Organic Stores,bank_transfer,Millet flour and grain to retailers,,false,false
+2026-06-28,Kaveri Cash Box,transfer,Cash deposit,23000,Own accounts,cash,Cash deposited at the bank,Kaveri Bank Current A/C,false,false
+2026-07-01,Kaveri Bank Current A/C,expense,Wages,132000,Twelve employees,bank_transfer,Monthly payroll,,true,false
+2026-07-03,Kaveri Bank Current A/C,income,Sales,166910,Green Basket Retail,bank_transfer,Millet flour and grain to retailers,,false,false
+2026-07-05,Kaveri Bank Current A/C,expense,Procurement,101940,Hunsur Millet Farmers Group,bank_transfer,Raw millets from farmers,,false,false
+2026-07-06,Kaveri Bank Current A/C,expense,Rent,25000,Godown owner,bank_transfer,Godown rent,,true,false
+2026-07-08,Kaveri Cash Box,income,Sales,19950,Counter customers,cash,Shop counter sales,,false,false
+2026-07-09,Kaveri Bank Current A/C,income,Sales,165290,Hebbal Health Foods,bank_transfer,Millet flour and grain to retailers,,false,false
+2026-07-10,Kaveri Bank Current A/C,expense,Loan instalment,26000,Term lender,bank_transfer,Term loan instalment,,true,false
+2026-07-12,Kaveri Bank Current A/C,expense,Electricity,7470,Electricity supply company,bank_transfer,Grading unit power,,false,false
+2026-07-14,Kaveri Bank Current A/C,expense,Procurement,94160,Hunsur Millet Farmers Group,bank_transfer,Raw millets from farmers,,false,false
+2026-07-16,Kaveri Bank Current A/C,income,Sales,168890,Nandi Organic Stores,bank_transfer,Millet flour and grain to retailers,,false,false
+2026-07-19,Kaveri Cash Box,expense,Transport,16340,Local goods carriers,cash,Deliveries to retailers,,false,false
+2026-07-21,Kaveri Cash Box,income,Sales,19070,Counter customers,cash,Shop counter sales,,false,false
+2026-07-23,Kaveri Bank Current A/C,expense,Procurement,104630,Hunsur Millet Farmers Group,bank_transfer,Raw millets from farmers,,false,false
+2026-07-24,Kaveri Bank Current A/C,income,Sales,169980,Nandi Organic Stores,bank_transfer,Millet flour and grain to retailers,,false,false
+2026-07-28,Kaveri Cash Box,transfer,Cash deposit,23000,Own accounts,cash,Cash deposited at the bank,Kaveri Bank Current A/C,false,false
+2026-08-01,Kaveri Bank Current A/C,expense,Wages,132000,Twelve employees,bank_transfer,Monthly payroll,,true,false
+2026-08-03,Kaveri Bank Current A/C,income,Sales,186410,Green Basket Retail,bank_transfer,Millet flour and grain to retailers,,false,false
+2026-08-05,Kaveri Bank Current A/C,expense,Procurement,104570,Hunsur Millet Farmers Group,bank_transfer,Raw millets from farmers,,false,false
+2026-08-06,Kaveri Bank Current A/C,expense,Rent,25000,Godown owner,bank_transfer,Godown rent,,true,false
+2026-08-08,Kaveri Cash Box,income,Sales,21830,Counter customers,cash,Shop counter sales,,false,false
+2026-08-09,Kaveri Bank Current A/C,income,Sales,184450,Hebbal Health Foods,bank_transfer,Millet flour and grain to retailers,,false,false
+2026-08-10,Kaveri Bank Current A/C,expense,Loan instalment,26000,Term lender,bank_transfer,Term loan instalment,,true,false
+2026-08-12,Kaveri Bank Current A/C,expense,Electricity,8200,Electricity supply company,bank_transfer,Grading unit power,,false,false
+2026-08-14,Kaveri Bank Current A/C,expense,Procurement,110360,Hunsur Millet Farmers Group,bank_transfer,Raw millets from farmers,,false,false
+2026-08-16,Kaveri Bank Current A/C,income,Sales,161180,Nandi Organic Stores,bank_transfer,Millet flour and grain to retailers,,false,false
+2026-08-19,Kaveri Cash Box,expense,Transport,16110,Local goods carriers,cash,Deliveries to retailers,,false,false
+2026-08-21,Kaveri Cash Box,income,Sales,24010,Counter customers,cash,Shop counter sales,,false,false
+2026-08-23,Kaveri Bank Current A/C,expense,Procurement,115420,Hunsur Millet Farmers Group,bank_transfer,Raw millets from farmers,,false,false
+2026-08-24,Kaveri Bank Current A/C,income,Sales,180090,Nandi Organic Stores,bank_transfer,Millet flour and grain to retailers,,false,false
+2026-08-28,Kaveri Cash Box,transfer,Cash deposit,30000,Own accounts,cash,Cash deposited at the bank,Kaveri Bank Current A/C,false,false
+2026-09-01,Kaveri Bank Current A/C,expense,Wages,132000,Twelve employees,bank_transfer,Monthly payroll,,true,false
+2026-09-03,Kaveri Bank Current A/C,income,Sales,174460,Green Basket Retail,bank_transfer,Millet flour and grain to retailers,,false,false
+2026-09-05,Kaveri Bank Current A/C,expense,Procurement,119120,Hunsur Millet Farmers Group,bank_transfer,Raw millets from farmers,,false,false
+2026-09-06,Kaveri Bank Current A/C,expense,Rent,25000,Godown owner,bank_transfer,Godown rent,,true,false
+2026-09-08,Kaveri Cash Box,income,Sales,20580,Counter customers,cash,Shop counter sales,,false,false
+2026-09-09,Kaveri Bank Current A/C,income,Sales,160610,Hebbal Health Foods,bank_transfer,Millet flour and grain to retailers,,false,false
+2026-09-10,Kaveri Bank Current A/C,expense,Loan instalment,26000,Term lender,bank_transfer,Term loan instalment,,true,false
+2026-09-12,Kaveri Bank Current A/C,expense,Electricity,10100,Electricity supply company,bank_transfer,Grading unit power,,false,false
+2026-09-14,Kaveri Bank Current A/C,expense,Procurement,117900,Hunsur Millet Farmers Group,bank_transfer,Raw millets from farmers,,false,false
+2026-09-16,Kaveri Bank Current A/C,income,Sales,175020,Nandi Organic Stores,bank_transfer,Millet flour and grain to retailers,,false,false
+2026-09-19,Kaveri Cash Box,expense,Transport,17580,Local goods carriers,cash,Deliveries to retailers,,false,false
+2026-09-21,Kaveri Cash Box,income,Sales,24640,Counter customers,cash,Shop counter sales,,false,false
+2026-09-23,Kaveri Bank Current A/C,expense,Procurement,114310,Hunsur Millet Farmers Group,bank_transfer,Raw millets from farmers,,false,false
+2026-09-24,Kaveri Bank Current A/C,income,Sales,162020,Nandi Organic Stores,bank_transfer,Millet flour and grain to retailers,,false,false
+2026-09-28,Kaveri Cash Box,transfer,Cash deposit,28000,Own accounts,cash,Cash deposited at the bank,Kaveri Bank Current A/C,false,false
+2026-10-01,Kaveri Bank Current A/C,expense,Wages,132000,Twelve employees,bank_transfer,Monthly payroll,,true,false
+2026-10-03,Kaveri Bank Current A/C,income,Sales,144090,Green Basket Retail,bank_transfer,Millet flour and grain to retailers,,false,false
+2026-10-05,Kaveri Bank Current A/C,expense,Procurement,214590,Hunsur Millet Farmers Group,bank_transfer,Raw millets from farmers,,false,false
+2026-10-06,Kaveri Bank Current A/C,expense,Rent,25000,Godown owner,bank_transfer,Godown rent,,true,false
+2026-10-08,Kaveri Cash Box,income,Sales,18160,Counter customers,cash,Shop counter sales,,false,false
+2026-10-09,Kaveri Bank Current A/C,income,Sales,128910,Hebbal Health Foods,bank_transfer,Millet flour and grain to retailers,,false,false
+2026-10-10,Kaveri Bank Current A/C,expense,Loan instalment,26000,Term lender,bank_transfer,Term loan instalment,,true,false
+2026-10-12,Kaveri Bank Current A/C,expense,Electricity,10380,Electricity supply company,bank_transfer,Grading unit power,,false,false
+2026-10-14,Kaveri Bank Current A/C,expense,Procurement,191830,Hunsur Millet Farmers Group,bank_transfer,Raw millets from farmers,,false,false
+2026-10-16,Kaveri Bank Current A/C,income,Sales,155230,Nandi Organic Stores,bank_transfer,Millet flour and grain to retailers,,false,false
+2026-10-19,Kaveri Cash Box,expense,Transport,17180,Local goods carriers,cash,Deliveries to retailers,,false,false
+2026-10-21,Kaveri Cash Box,income,Sales,17900,Counter customers,cash,Shop counter sales,,false,false
+2026-10-23,Kaveri Bank Current A/C,expense,Procurement,202360,Hunsur Millet Farmers Group,bank_transfer,Raw millets from farmers,,false,false
+2026-10-24,Kaveri Bank Current A/C,income,Sales,146600,Nandi Organic Stores,bank_transfer,Millet flour and grain to retailers,,false,false
+2026-10-28,Kaveri Cash Box,transfer,Cash deposit,18000,Own accounts,cash,Cash deposited at the bank,Kaveri Bank Current A/C,false,false
+2026-11-01,Kaveri Bank Current A/C,expense,Wages,132000,Twelve employees,bank_transfer,Monthly payroll,,true,false
+2026-11-03,Kaveri Bank Current A/C,income,Sales,148380,Green Basket Retail,bank_transfer,Millet flour and grain to retailers,,false,false
+2026-11-05,Kaveri Bank Current A/C,expense,Procurement,217830,Hunsur Millet Farmers Group,bank_transfer,Raw millets from farmers,,false,false
+2026-11-06,Kaveri Bank Current A/C,expense,Rent,25000,Godown owner,bank_transfer,Godown rent,,true,false
+2026-11-08,Kaveri Cash Box,income,Sales,16950,Counter customers,cash,Shop counter sales,,false,false
+2026-11-09,Kaveri Bank Current A/C,income,Sales,144270,Hebbal Health Foods,bank_transfer,Millet flour and grain to retailers,,false,false
+2026-11-10,Kaveri Bank Current A/C,expense,Loan instalment,26000,Term lender,bank_transfer,Term loan instalment,,true,false
+2026-11-12,Kaveri Bank Current A/C,expense,Electricity,8600,Electricity supply company,bank_transfer,Grading unit power,,false,false
+2026-11-14,Kaveri Bank Current A/C,expense,Procurement,195810,Hunsur Millet Farmers Group,bank_transfer,Raw millets from farmers,,false,false
+2026-11-16,Kaveri Bank Current A/C,income,Sales,122240,Nandi Organic Stores,bank_transfer,Millet flour and grain to retailers,,false,false
+2026-11-19,Kaveri Cash Box,expense,Transport,15240,Local goods carriers,cash,Deliveries to retailers,,false,false
+2026-11-21,Kaveri Cash Box,income,Sales,15990,Counter customers,cash,Shop counter sales,,false,false
+2026-11-23,Kaveri Bank Current A/C,expense,Procurement,203960,Hunsur Millet Farmers Group,bank_transfer,Raw millets from farmers,,false,false
+2026-11-24,Kaveri Bank Current A/C,income,Sales,124680,Nandi Organic Stores,bank_transfer,Millet flour and grain to retailers,,false,false
+2026-11-28,Kaveri Cash Box,transfer,Cash deposit,18000,Own accounts,cash,Cash deposited at the bank,Kaveri Bank Current A/C,false,false
+2026-12-01,Kaveri Bank Current A/C,expense,Wages,132000,Twelve employees,bank_transfer,Monthly payroll,,true,false
+2026-12-03,Kaveri Bank Current A/C,income,Sales,139070,Green Basket Retail,bank_transfer,Millet flour and grain to retailers,,false,false
+2026-12-05,Kaveri Bank Current A/C,expense,Procurement,147420,Hunsur Millet Farmers Group,bank_transfer,Raw millets from farmers,,false,false
+2026-12-06,Kaveri Bank Current A/C,expense,Rent,25000,Godown owner,bank_transfer,Godown rent,,true,false
+2026-12-08,Kaveri Cash Box,income,Sales,16280,Counter customers,cash,Shop counter sales,,false,false
+2026-12-09,Kaveri Bank Current A/C,income,Sales,125740,Hebbal Health Foods,bank_transfer,Millet flour and grain to retailers,,false,false
+2026-12-10,Kaveri Bank Current A/C,expense,Loan instalment,26000,Term lender,bank_transfer,Term loan instalment,,true,false
+2026-12-12,Kaveri Bank Current A/C,expense,Electricity,7920,Electricity supply company,bank_transfer,Grading unit power,,false,false
+2026-12-14,Kaveri Bank Current A/C,expense,Procurement,154560,Hunsur Millet Farmers Group,bank_transfer,Raw millets from farmers,,false,false

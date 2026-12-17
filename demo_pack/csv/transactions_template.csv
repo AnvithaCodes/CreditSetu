@@ -1,0 +1,2 @@
+posted_on,account,kind,category,amount,counterparty,method,description,destination_account,recurring,reconciled
+2026-12-01,<account name>,income,Sales,1000,,cash,,,false,false

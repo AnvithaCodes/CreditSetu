@@ -1,0 +1,3 @@
+record_type,name,institution,category,purpose,opening_balance,opening_date,active,posted_on,account,kind,amount,counterparty,method,description,destination_account,recurring,reconciled,reference,issued_on,due_on,paid_amount,principal,annual_rate,monthly_payment,opened_on,value,valued_on,liquid
+accounts,<account name>,,cash,business,0,2026-04-01,true,,,,,,,,,,,,,,,,,,,,,
+transactions,,,Sales,,,,,2026-12-01,<account name>,income,1000,,cash,,,,,,,,,,,,,,,

@@ -13,12 +13,38 @@ type Dataset = { id:string; title:string; url:string; retrieved:string; sha256:s
 type Watchlist = { id:number; name:string; keyword:string; category:string };
 type Job = { id:number; status:string; started_at:string; finished_at?:string; errors:string[] };
 type Source = { name:string; source_url:string; retrieved:string|null; count:number; latest:string|null; freshness:string; review_after_days:number };
-type Health = { sources:Source[]; jobs:Job[] };
+type Attempt = { id:string; name:string; ok:boolean; attempted_at:string; error:string|null };
+type Health = { sources:Source[]; jobs:Job[]; last_attempt?:{ attempted_at:string|null; sources:Attempt[] } };
 const topics = ["all","lending","payments","prudential","compliance","market","other"];
 const views = ["Latest updates","Indicator explorer","Watchlists"] as const;
 type View = typeof views[number];
 const stamp = (s:string|null|undefined) => s ? new Date(s).toLocaleString() : "No saved refresh";
 const fixed = (value:number) => value.toLocaleString(undefined,{maximumFractionDigits:2});
+
+const jobLabel:Record<string,string> = {running:"Running",complete:"Completed",partial:"Partly completed",failed:"Failed",interrupted:"Interrupted"};
+
+/** Shows what the latest refresh did, source by source, so a failure never looks like a dead button. */
+function RefreshStatus({health,running}:{health?:Health;running:boolean}) {
+  const job=health?.jobs?.[0];
+  const attempt=health?.last_attempt;
+  if(!health) return null;
+  if(!job&&!attempt?.sources.length) return <p className="plat-muted">No refresh has been run on this server yet. Use Refresh now to fetch today&apos;s notices.</p>;
+  const lastSuccess=health.sources.find(source=>source.name.startsWith("Reserve Bank"))?.retrieved;
+  return <section className="plat-refresh-status" aria-live="polite" aria-label="Latest refresh result">
+    <p className="plat-muted">
+      {running?"A refresh is running. This page updates when it finishes.":job?`Last refresh: ${jobLabel[job.status]??job.status} · started ${stamp(job.started_at)}`:""}
+      {" "}· Last successful RBI retrieval: {stamp(lastSuccess)}
+    </p>
+    {attempt?.sources.length?<ul className="plat-refresh-list">
+      {attempt.sources.map(item=><li key={item.id}>
+        <b>{item.ok?"Updated":"Not updated"}</b> · {item.name}{item.error?` — ${item.error}`:""}
+      </li>)}
+    </ul>:null}
+    {job&&job.status!=="running"&&job.status!=="complete"&&<p className="plat-muted">
+      The saved notices were kept. If the official site refuses requests from this server, try again later or open the notice list on rbi.org.in directly.
+    </p>}
+  </section>;
+}
 
 function Explorer({datasets}:{datasets:Dataset[]}) {
   const [series, setSeries] = useState("");
@@ -100,8 +126,8 @@ export default function Newsroom({ user }:{user?:User}) {
   },[activeJob,health.data,health.reload,feed.reload]);
   useEffect(()=>{
     const latest=health.data?.jobs.find(j=>j.id===request?.id);
-    if(latest&&latest.status!=="running")setRequest(undefined);
-  },[health.data,request?.id]);
+    if(latest&&latest.status!=="running"){setRequest(undefined);feed.reload();}
+  },[health.data,request?.id,feed.reload]);
 
   async function action(run:()=>Promise<void>) {
     setError("");setSaving(true);
@@ -130,7 +156,8 @@ export default function Newsroom({ user }:{user?:User}) {
             const job=await call<Job>("/newsroom/refresh","POST");setRequest(job);feed.reload();health.reload();
           })}>{activeJob?"Refreshing…":"Refresh now"}</Button>}
         </div>
-        {!canRefresh&&user?.role==="researcher"&&<p className="plat-muted">The notices are a saved snapshot of the official RBI feed. A bank staff account (officer or administrator) can refresh it to today&apos;s notices.</p>}
+        {canRefresh&&<RefreshStatus health={health.data} running={Boolean(activeJob)}/>}
+        {!canRefresh&&user?.role==="researcher"&&<p className="plat-muted">The notices are a saved snapshot of the official RBI feed. A bank staff account (officer, supervisor, compliance or administrator) can refresh it to today&apos;s notices.</p>}
         <Status busy={feed.busy||bookmarks.busy} error={feed.error||bookmarks.error}/>
         <p className="plat-muted">Snapshot retrieved {stamp(feed.data?.retrieved)} · {visible.length} matching notices</p>
         <div className="plat-feed">

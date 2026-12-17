@@ -1,8 +1,8 @@
 import { useSearchParams } from "react-router-dom";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Bar, BarChart, CartesianGrid, Cell, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { call, Editor, money, Page, Panel, Records, Status, today, useResource, GridTable } from "./client";
-import { Checkbox, Input, Select, Tabs } from "../components/ui";
+import { Button, Checkbox, Input, Select, Tabs } from "../components/ui";
 import type { Enterprise, Row, User } from "./client";
 import { useThemePalette } from "./themePalette";
 
@@ -67,6 +67,8 @@ export function Cohorts({enterprises}:{enterprises:Enterprise[]}) {
   const group=useResource<{count:number;members:Row[];totals?:unknown;summary?:unknown}>(selected?"/cohorts/"+selected:null);
   const notes=useResource<Row[]>(selected?"/cohort-reviews?cohort_id="+selected:null);
   const [member,setMember]=useState<number>();
+  const reviewers=useResource<Row[]>("/cohort-reviews/reviewers");
+  const [shared_note,setShared]=useState("");
   const stats = useMemo(() => group.data?.members?.length ? computeCohortStats(group.data.members, metric) : null, [group.data, metric]);
   // Open the first saved cohort so the statistics are visible without an extra click.
   useEffect(() => {
@@ -160,36 +162,47 @@ export function Cohorts({enterprises}:{enterprises:Enterprise[]}) {
         {...choice("enterprise_id","Cohort member",group.data.members),initial:member},
         {name:"kind",label:"Entry type",initial:"agenda",options:["agenda","finding","follow_up"].map(value=>({value,label:value.split("_").join(" ")}))},
         field("note","Review note")]} button="Post review note" submit={async v=>{await call("/cohort-reviews/"+selected,"POST",v);notes.reload();}}/>}
-      <Status error={notes.error}/><Records rows={notes.data||[]} columns={["enterprise_id","author_id","kind","note","created_at"]}/>
+      <Status error={notes.error}/><Records rows={notes.data||[]} columns={["enterprise","author","kind","note","created_at"]}/>
     </Panel>{list.data?.some(r=>r.id===selected)&&<Panel title="Share cohort review">
-      <p>Grant a staff reviewer access by their account ID. They see only enterprises already assigned to them.</p>
-      <Editor fields={[{...num("reviewer_id","Reviewer account ID"),min:1,step:1}]} button="Grant review access"
-        submit={async v=>{await call("/cohort-reviews/"+selected+"/grant","POST",v);}}/>
+      <p>Choose a colleague to review this cohort with you. They see only the enterprises already assigned to them.</p>
+      {(reviewers.data||[]).length
+        ? <Editor fields={[{name:"reviewer_id",label:"Colleague",options:(reviewers.data||[]).map(r=>({value:r.id as number,label:String(r.display_name)+" ("+String(r.role)+")"}))}]} button="Grant review access"
+            submit={async v=>{await call("/cohort-reviews/"+selected+"/grant","POST",{reviewer_id:Number(v.reviewer_id)});setShared("Review access granted.");}}/>
+        : <p className="plat-empty">No other active staff accounts.</p>}
+      {shared_note&&<p role="status">{shared_note}</p>}
     </Panel>}</div>}
   </Page>;
 }
 
-type Portfolio = {principal_recorded:number;repayments_recorded:number;overdue_scheduled_amount:number;accounts:Row[]};
+type Portfolio = {principal_recorded:number;outstanding_principal:number;repayments_recorded:number;overdue_scheduled_amount:number;accounts:Row[]};
 export function Portfolio({enterprise, readOnly=false}:{enterprise:number; readOnly?:boolean}) {
   const pal = useThemePalette();
   const base="/enterprises/"+enterprise;
-  const loans=useResource<Row[]>(readOnly ? null : base+"/loans"), repayments=useResource<Row[]>(base+"/repayments");
+  const loans=useResource<Row[]>(base+"/loans"), repayments=useResource<Row[]>(base+"/repayments");
   const [asOf,D]=useState(today());
   const portfolio=useResource<Portfolio>(base+"/portfolio?as_of="+asOf);
   const refresh=()=>{loans.reload();repayments.reload();portfolio.reload();};
   const repaymentRecords=<Records rows={repayments.data||[]} columns={["loan_id","paid_on","amount","reference"]}/>;
-  return <Page title="Portfolio and repayments" description="Track scheduled and recorded payments for registered loan accounts.">
+  return <Page title="Loans and repayments" description="Track the repayment schedule of each debt or registered loan: what is due, what was paid, and what is still owed.">
     <Panel title="Servicing position"><div className="plat-fields"><Input label="As of" type="date" value={asOf} onChange={e=>D(e.target.value||today())}/></div>
       <Status error={portfolio.error} busy={portfolio.busy}/>
       {portfolio.data&&<><ul className="plat-statlist"><li>Principal recorded <b>{money(portfolio.data.principal_recorded)}</b></li>
-        <li>Repayments recorded <b>{money(portfolio.data.repayments_recorded)}</b></li><li>Scheduled arrears <b>{money(portfolio.data.overdue_scheduled_amount)}</b></li></ul>
+        <li>Repayments recorded <b>{money(portfolio.data.repayments_recorded)}</b></li><li>Scheduled arrears <b>{money(portfolio.data.overdue_scheduled_amount)}</b></li>
+        <li>Outstanding principal <b>{money(portfolio.data.outstanding_principal)}</b></li></ul>
         {!!portfolio.data.accounts.length&&<div className="plat-chart"><ResponsiveContainer><BarChart data={portfolio.data.accounts}>
           <CartesianGrid vertical={false}/><XAxis dataKey="name"/><YAxis/><Tooltip formatter={v=>money(v)}/>
           <Bar dataKey="paid" fill={pal.chart.success}/><Bar dataKey="overdue" fill={pal.chart.saffron}/>
         </BarChart></ResponsiveContainer></div>}
-        <Records rows={portfolio.data.accounts} columns={["name","principal","paid","scheduled_remaining","overdue"]}/></>}
+        <Records rows={portfolio.data.accounts} columns={["name","principal","outstanding_principal","paid","scheduled_remaining","overdue","source_debt_id"]}/>
+        {!portfolio.data.accounts.length&&<p className="plat-muted">{readOnly?"No debt with a monthly payment has been added yet. Add one under My business → Registry → Debts and its repayment schedule appears here.":"No loan accounts yet."}</p>}</>}
     </Panel>
-    {readOnly ? <Panel title="Recorded repayments">{repaymentRecords}</Panel>
+    {readOnly ? <div className="plat-split"><Panel title="Record a repayment on one of your debts">
+        <p className="plat-muted">Each debt you add under Registry → Debts gets a repayment schedule here. Record what you pay your lender and the outstanding balance, arrears and the command centre update straight away.</p>
+        {(portfolio.data?.accounts||[]).some(a=>a.source_debt_id)
+          ? <Editor fields={[choice("loan_id","Debt",(portfolio.data?.accounts||[]).filter(a=>a.source_debt_id)),num("amount","Paid amount (₹)"),
+            date("paid_on","Paid on"),field("reference","Receipt or UPI reference")]} submit={async v=>{await call(base+"/repayments","POST",v);refresh();}}/>
+          : <p className="plat-empty">No debt with a repayment schedule yet.</p>}</Panel>
+        <Panel title="Recorded repayments">{repaymentRecords}</Panel></div>
       : <div className="plat-split"><Panel title="Register a loan account"><Editor fields={[field("name","Loan reference"),num("principal","Principal (₹)"),
           num("annual_rate","Annual rate (%)"),{...num("months","Term (months)"),step:1,min:1},date("first_due","First due date")]}
           submit={async v=>{await call(base+"/loans","POST",v);refresh();}}/></Panel>
@@ -253,15 +266,53 @@ export function SharedPassport({token}:{token:string}) {
     <Panel><Status error={data.error} busy={data.busy}/>{data.data!==undefined&&<pre>{JSON.stringify(data.data,null,2)}</pre>}</Panel></Page>;
 }
 
+const REVIEW_TARGET_DAYS=14;
+const statusText:Record<string,string>={open:"Open",under_review:"Under review",resolved:"Resolved"};
+
+/** One request in full. Opening a row moves focus here, so the click is never silent. */
+function GrievanceDetail({row,canReview,onClose,review}:{row:Row;canReview:boolean;onClose:()=>void;review:(v:Record<string,unknown>)=>Promise<void>}) {
+  const ref=useRef<HTMLElement>(null);
+  useEffect(()=>{ref.current?.scrollIntoView?.({block:"nearest",behavior:"smooth"});ref.current?.focus();},[]);
+  const raised=Number(row.created_at)?new Date(Number(row.created_at)*1000):null;
+  const status=String(row.status||"open");
+  const days=raised?Math.floor((Date.now()-raised.getTime())/86400000):null;
+  const overdue=status!=="resolved"&&days!==null&&days>REVIEW_TARGET_DAYS;
+  return <section className="plat-panel plat-grievance" ref={ref} tabIndex={-1} aria-label={"Request: "+String(row.subject)}>
+    <h2>{String(row.subject)}</h2>
+    <dl className="plat-facts">
+      <dt>Status</dt><dd>{statusText[status]??status}{overdue?" · past the "+REVIEW_TARGET_DAYS+"-day internal review target":""}</dd>
+      <dt>Raised</dt><dd>{raised?raised.toLocaleString():"Date unavailable"}{days!==null&&status!=="resolved"?` (${days} day${days===1?"":"s"} ago)`:""}</dd>
+      <dt>Record version</dt><dd>{String(row.version)}</dd>
+    </dl>
+    <h3>What was reported</h3>
+    <p>{String(row.detail||"")}</p>
+    <h3>Response</h3>
+    <p>{String(row.resolution||"")||"No response has been written yet."}</p>
+    {canReview&&status!=="resolved"&&<Editor fields={[
+      {name:"status",label:"New status",options:[{value:"under_review",label:"Under review"},{value:"resolved",label:"Resolved"}],initial:status==="open"?"under_review":status},
+      field("resolution","Response (at least 10 characters)")]} button="Save response" reset={false} submit={review}/>}
+    {canReview&&status==="resolved"&&<p className="plat-muted">This request is resolved and can no longer be edited.</p>}
+    {!canReview&&status!=="resolved"&&<p className="plat-muted">A compliance officer, supervisor or administrator will respond here.</p>}
+    <div className="plat-form__actions"><Button variant="secondary" onClick={onClose}>Close</Button></div>
+  </section>;
+}
+
 export function Governance({enterprise,user,section}:{enterprise:number;user:User;section?:"audit"|"grievances"|"staff"}) {
   const base="/enterprises/"+enterprise;
   const groups=useResource<Row[]>(base+"/members"), staff=useResource<Row[]>(user.role==="admin"?"/auth/staff":null);
   const audit=useResource<Row[]>(base+"/audit"), requests=useResource<Row[]>(base+"/grievances"), policies=useResource<Row[]>("/policies");
   const consent=useResource<Row[]>(base+"/consents");
   const [selectedRequest,P]=useState<Row>();
+  const [statusFilter,setStatusFilter]=useState("all");
   const [params,setParams]=useSearchParams();
   const linkedRequest=section === "grievances" ? params.get("request") : null;
   const picked=selectedRequest ?? requests.data?.find(row=>String(row.id)===linkedRequest);
+  const isApplicant=user.role==="applicant";
+  const isReviewer=["admin","compliance","supervisor"].includes(user.role);
+  const isPublisher=["admin","compliance"].includes(user.role);
+  const shownRequests=(requests.data||[]).filter(row=>statusFilter==="all"||row.status===statusFilter);
+  const policyName=(id:unknown)=>{const p=(policies.data||[]).find(row=>row.id===id);return p?`${p.name} v${p.version}`:"Policy #"+String(id);};
+  const consentRows=(consent.data||[]).map(row=>({...row,policy:policyName(row.policy_id)}));
   const [localTab, setTab] = useState<"Grievances & Policies" | "Staff & Access" | "Audit timeline">("Grievances & Policies");
   const tab = section === "audit" ? "Audit timeline" : section === "grievances" ? "Grievances & Policies" : section === "staff" ? "Staff & Access" : localTab;
   const tabs: Array<"Grievances & Policies" | "Staff & Access" | "Audit timeline"> = user.role === "admin"
@@ -273,21 +324,36 @@ export function Governance({enterprise,user,section}:{enterprise:number;user:Use
       const body = <>
 
     {tab === "Grievances & Policies" && (
-      <div className="plat-split"><Panel title="Requests for review">
-        <Editor fields={[field("subject","Subject"),field("detail","Describe the issue")]} button="Submit grievance"
-          submit={async v=>{await call(base+"/grievances","POST",v);requests.reload();audit.reload();}}/>
-        <Records rows={requests.data||[]} columns={["subject","status","created_at"]} onSelect={P}/>
-        {picked&&<><p>{String(picked.detail||"")}</p>{["admin","compliance","supervisor"].includes(user.role)&&<Editor fields={[
-          {name:"status",label:"Status",options:[{value:"under_review",label:"Under review"},{value:"resolved",label:"Resolved"}]},field("resolution","Review response")]}
-          submit={async v=>{await call(base+"/grievances/"+picked.id+"/review","PUT",{...v,version:picked.version});P(undefined);requests.reload();audit.reload();}}/>}</>}
-      </Panel><Panel title="Policies and consent">
+      <>
+      <p className="plat-muted plat-purpose" id="grievance-purpose">{isApplicant
+        ? "Use this page to raise a complaint about a decision, your data or the service, to follow the answer, and to record your consent to the lending policies. Every step is written to the audit timeline."
+        : isReviewer
+          ? "Review the requests raised by this enterprise's owner, write a response of at least 10 characters and resolve it. Compliance and administrators publish policy versions. Every step is written to the audit timeline."
+          : "Read-only view for officers: you can see requests, responses and policies for your assigned enterprises. Compliance, supervisors and administrators respond to requests."}</p>
+      <div className="plat-split"><Panel title={isApplicant ? "My requests for review" : "Requests for review"}>
+        {isApplicant && <Editor fields={[field("subject","Subject"),field("detail","Describe the issue")]} button="Submit grievance"
+          submit={async v=>{await call(base+"/grievances","POST",v);requests.reload();audit.reload();}}/>}
+        <Select label="Show" value={statusFilter} onChange={e=>setStatusFilter(e.target.value)}
+          options={[{value:"all",label:"All requests"},{value:"open",label:"Open (not yet picked up)"},{value:"under_review",label:"Under review"},{value:"resolved",label:"Resolved"}]}/>
+        <Status error={requests.error} busy={requests.busy}/>
+        {!requests.busy&&!(requests.data||[]).length
+          ? <p className="plat-empty">{isApplicant?"You have not raised a request for this enterprise.":"No requests have been raised for this enterprise."}</p>
+          : <Records rows={shownRequests} columns={["subject","status","created_at"]} onSelect={row=>{P(row);}}/>}
+      </Panel>
+      {picked&&<GrievanceDetail key={String(picked.id)+":"+String(picked.version)} row={picked} canReview={isReviewer}
+        onClose={()=>{P(undefined);if(linkedRequest)setParams({tab:"grievances"});}}
+        review={async v=>{await call(base+"/grievances/"+picked.id+"/review","PUT",{...v,version:picked.version});P(undefined);requests.reload();audit.reload();}}/>}
+      <Panel title="Policies and consent">
+        <p className="plat-muted">Policies are published with a version and an effective date. Consent is recorded against the version in force, so the history shows what each person agreed to.</p>
         <Records rows={policies.data||[]} columns={["name","version","effective_on"]}/>
-        {user.role==="applicant"&&<Editor fields={[choice("policy_id","Effective policy",policies.data||[]),{name:"granted",label:"Grant consent",type:"checkbox"}]}
+        {isApplicant&&<Editor fields={[choice("policy_id","Effective policy",policies.data||[]),{name:"granted",label:"Grant consent",type:"checkbox"}]}
           button="Record consent choice" submit={async v=>{await call(base+"/consents","POST",v);consent.reload();}}/>}
-        <Records rows={consent.data||[]} columns={["policy_id","granted","created_at"]}/>
-        {["admin","compliance"].includes(user.role)&&<Editor fields={[field("name","Policy name"),field("version","Version"),field("description","Policy description"),date("effective_on","Effective date")]}
+        <h3>Consent history</h3>
+        <Records rows={consentRows} columns={["policy","granted","created_at"]}/>
+        {isPublisher&&<Editor fields={[field("name","Policy name"),field("version","Version"),field("description","Policy description"),date("effective_on","Effective date")]}
           button="Publish policy version" submit={async v=>{await call("/policies","POST",v);policies.reload();audit.reload();}}/>}
       </Panel></div>
+      </>
     )}
 
     {tab === "Staff & Access" && user.role === "admin" && (

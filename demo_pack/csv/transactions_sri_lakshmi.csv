@@ -1,0 +1,206 @@
+posted_on,account,kind,category,amount,counterparty,method,description,destination_account,recurring,reconciled
+2026-04-02,Shop Cash Drawer,income,Sales,8690,Walk-in customers,cash,"Counter sales, several days",,false,false
+2026-04-03,Canara Bank Current A/C,expense,Stock purchase,24070,Malleshwaram Wholesale Provisions,bank_transfer,Groceries and household stock,,false,false
+2026-04-04,PhonePe Business Wallet,income,Sales,6510,UPI customers,upi,"QR code sales, several days",,false,false
+2026-04-05,Canara Bank Current A/C,expense,Rent,12000,Shop landlord,bank_transfer,Monthly shop rent,,true,false
+2026-04-06,Shop Cash Drawer,income,Sales,7740,Walk-in customers,cash,"Counter sales, several days",,false,false
+2026-04-08,PhonePe Business Wallet,expense,Electricity,1920,Electricity supply company,upi,Shop electricity bill,,false,false
+2026-04-09,Shop Cash Drawer,income,Sales,8860,Walk-in customers,cash,"Counter sales, several days",,false,false
+2026-04-10,Canara Bank Current A/C,expense,Loan instalment,6800,Canara Bank,bank_transfer,Working-capital loan instalment,,true,false
+2026-04-11,PhonePe Business Wallet,income,Sales,6930,UPI customers,upi,"QR code sales, several days",,false,false
+2026-04-12,Canara Bank Current A/C,expense,Stock purchase,23340,Malleshwaram Wholesale Provisions,bank_transfer,Groceries and household stock,,false,false
+2026-04-13,Shop Cash Drawer,income,Sales,8340,Walk-in customers,cash,"Counter sales, several days",,false,false
+2026-04-14,Canara Bank Current A/C,income,Sales,14500,Green Leaf Caterers,bank_transfer,Monthly account of a regular customer,,false,false
+2026-04-15,Shop Cash Drawer,transfer,Cash deposit,40500,Own accounts,cash,Cash deposited at the bank,Canara Bank Current A/C,false,false
+2026-04-16,Shop Cash Drawer,income,Sales,10050,Walk-in customers,cash,"Counter sales, several days",,false,false
+2026-04-17,Shop Cash Drawer,expense,Transport,1270,Auto and goods carrier,cash,Stock pick-up,,false,false
+2026-04-18,PhonePe Business Wallet,income,Sales,7660,UPI customers,upi,"QR code sales, several days",,false,false
+2026-04-20,Shop Cash Drawer,income,Sales,7700,Walk-in customers,cash,"Counter sales, several days",,false,false
+2026-04-22,Canara Bank Current A/C,expense,Stock purchase,21530,Malleshwaram Wholesale Provisions,bank_transfer,Groceries and household stock,,false,false
+2026-04-23,Shop Cash Drawer,income,Sales,8120,Walk-in customers,cash,"Counter sales, several days",,false,false
+2026-04-25,PhonePe Business Wallet,income,Sales,7980,UPI customers,upi,"QR code sales, several days",,false,false
+2026-04-26,PhonePe Business Wallet,transfer,Wallet sweep,30000,Own accounts,upi,Wallet balance moved to the bank,Canara Bank Current A/C,false,false
+2026-04-27,Shop Cash Drawer,income,Sales,8460,Walk-in customers,cash,"Counter sales, several days",,false,false
+2026-04-28,Shop Cash Drawer,expense,Wages,16000,Two shop helpers,cash,Monthly wages,,true,false
+2026-04-29,Shop Cash Drawer,transfer,Cash deposit,17000,Own accounts,cash,Cash deposited at the bank,Canara Bank Current A/C,false,false
+2026-05-02,Shop Cash Drawer,income,Sales,7940,Walk-in customers,cash,"Counter sales, several days",,false,false
+2026-05-03,Canara Bank Current A/C,expense,Stock purchase,22510,Malleshwaram Wholesale Provisions,bank_transfer,Groceries and household stock,,false,false
+2026-05-04,PhonePe Business Wallet,income,Sales,6820,UPI customers,upi,"QR code sales, several days",,false,false
+2026-05-05,Canara Bank Current A/C,expense,Rent,12000,Shop landlord,bank_transfer,Monthly shop rent,,true,false
+2026-05-06,Shop Cash Drawer,income,Sales,7800,Walk-in customers,cash,"Counter sales, several days",,false,false
+2026-05-08,PhonePe Business Wallet,expense,Electricity,2120,Electricity supply company,upi,Shop electricity bill,,false,false
+2026-05-09,Shop Cash Drawer,income,Sales,7640,Walk-in customers,cash,"Counter sales, several days",,false,false
+2026-05-10,Canara Bank Current A/C,expense,Loan instalment,6800,Canara Bank,bank_transfer,Working-capital loan instalment,,true,false
+2026-05-11,PhonePe Business Wallet,income,Sales,5730,UPI customers,upi,"QR code sales, several days",,false,false
+2026-05-12,Canara Bank Current A/C,expense,Stock purchase,21810,Malleshwaram Wholesale Provisions,bank_transfer,Groceries and household stock,,false,false
+2026-05-13,Shop Cash Drawer,income,Sales,9680,Walk-in customers,cash,"Counter sales, several days",,false,false
+2026-05-14,Canara Bank Current A/C,income,Sales,15250,Green Leaf Caterers,bank_transfer,Monthly account of a regular customer,,false,false
+2026-05-15,Shop Cash Drawer,transfer,Cash deposit,33000,Own accounts,cash,Cash deposited at the bank,Canara Bank Current A/C,false,false
+2026-05-16,Shop Cash Drawer,income,Sales,8220,Walk-in customers,cash,"Counter sales, several days",,false,false
+2026-05-17,Shop Cash Drawer,expense,Transport,980,Auto and goods carrier,cash,Stock pick-up,,false,false
+2026-05-18,PhonePe Business Wallet,income,Sales,6840,UPI customers,upi,"QR code sales, several days",,false,false
+2026-05-20,Shop Cash Drawer,income,Sales,9800,Walk-in customers,cash,"Counter sales, several days",,false,false
+2026-05-22,Canara Bank Current A/C,expense,Stock purchase,20840,Malleshwaram Wholesale Provisions,bank_transfer,Groceries and household stock,,false,false
+2026-05-23,Shop Cash Drawer,income,Sales,8170,Walk-in customers,cash,"Counter sales, several days",,false,false
+2026-05-25,PhonePe Business Wallet,income,Sales,7150,UPI customers,upi,"QR code sales, several days",,false,false
+2026-05-26,PhonePe Business Wallet,transfer,Wallet sweep,24500,Own accounts,upi,Wallet balance moved to the bank,Canara Bank Current A/C,false,false
+2026-05-27,Shop Cash Drawer,income,Sales,7570,Walk-in customers,cash,"Counter sales, several days",,false,false
+2026-05-28,Shop Cash Drawer,expense,Wages,16000,Two shop helpers,cash,Monthly wages,,true,false
+2026-05-29,Shop Cash Drawer,transfer,Cash deposit,17000,Own accounts,cash,Cash deposited at the bank,Canara Bank Current A/C,false,false
+2026-06-02,Shop Cash Drawer,income,Sales,6940,Walk-in customers,cash,"Counter sales, several days",,false,false
+2026-06-03,Canara Bank Current A/C,expense,Stock purchase,18800,Malleshwaram Wholesale Provisions,bank_transfer,Groceries and household stock,,false,false
+2026-06-04,PhonePe Business Wallet,income,Sales,6190,UPI customers,upi,"QR code sales, several days",,false,false
+2026-06-05,Canara Bank Current A/C,expense,Rent,12000,Shop landlord,bank_transfer,Monthly shop rent,,true,false
+2026-06-06,Shop Cash Drawer,income,Sales,8590,Walk-in customers,cash,"Counter sales, several days",,false,false
+2026-06-08,PhonePe Business Wallet,expense,Electricity,1700,Electricity supply company,upi,Shop electricity bill,,false,false
+2026-06-09,Shop Cash Drawer,income,Sales,7570,Walk-in customers,cash,"Counter sales, several days",,false,false
+2026-06-10,Canara Bank Current A/C,expense,Loan instalment,6800,Canara Bank,bank_transfer,Working-capital loan instalment,,true,false
+2026-06-11,PhonePe Business Wallet,income,Sales,6480,UPI customers,upi,"QR code sales, several days",,false,false
+2026-06-12,Canara Bank Current A/C,expense,Stock purchase,21880,Malleshwaram Wholesale Provisions,bank_transfer,Groceries and household stock,,false,false
+2026-06-13,Shop Cash Drawer,income,Sales,8850,Walk-in customers,cash,"Counter sales, several days",,false,false
+2026-06-14,Canara Bank Current A/C,income,Sales,14280,Green Leaf Caterers,bank_transfer,Monthly account of a regular customer,,false,false
+2026-06-15,Shop Cash Drawer,transfer,Cash deposit,31500,Own accounts,cash,Cash deposited at the bank,Canara Bank Current A/C,false,false
+2026-06-16,Shop Cash Drawer,income,Sales,7300,Walk-in customers,cash,"Counter sales, several days",,false,false
+2026-06-17,Shop Cash Drawer,expense,Transport,1390,Auto and goods carrier,cash,Stock pick-up,,false,false
+2026-06-18,PhonePe Business Wallet,income,Sales,6740,UPI customers,upi,"QR code sales, several days",,false,false
+2026-06-20,Shop Cash Drawer,income,Sales,8460,Walk-in customers,cash,"Counter sales, several days",,false,false
+2026-06-22,Canara Bank Current A/C,expense,Stock purchase,20160,Malleshwaram Wholesale Provisions,bank_transfer,Groceries and household stock,,false,false
+2026-06-23,Shop Cash Drawer,income,Sales,8940,Walk-in customers,cash,"Counter sales, several days",,false,false
+2026-06-25,PhonePe Business Wallet,income,Sales,5830,UPI customers,upi,"QR code sales, several days",,false,false
+2026-06-26,PhonePe Business Wallet,transfer,Wallet sweep,23500,Own accounts,upi,Wallet balance moved to the bank,Canara Bank Current A/C,false,false
+2026-06-27,Shop Cash Drawer,income,Sales,9200,Walk-in customers,cash,"Counter sales, several days",,false,false
+2026-06-28,Shop Cash Drawer,expense,Wages,16000,Two shop helpers,cash,Monthly wages,,true,false
+2026-06-29,Shop Cash Drawer,transfer,Cash deposit,16500,Own accounts,cash,Cash deposited at the bank,Canara Bank Current A/C,false,false
+2026-07-02,Shop Cash Drawer,income,Sales,7790,Walk-in customers,cash,"Counter sales, several days",,false,false
+2026-07-03,Canara Bank Current A/C,expense,Stock purchase,20700,Malleshwaram Wholesale Provisions,bank_transfer,Groceries and household stock,,false,false
+2026-07-04,PhonePe Business Wallet,income,Sales,5470,UPI customers,upi,"QR code sales, several days",,false,false
+2026-07-05,Canara Bank Current A/C,expense,Rent,12000,Shop landlord,bank_transfer,Monthly shop rent,,true,false
+2026-07-06,Shop Cash Drawer,income,Sales,9160,Walk-in customers,cash,"Counter sales, several days",,false,false
+2026-07-08,PhonePe Business Wallet,expense,Electricity,2480,Electricity supply company,upi,Shop electricity bill,,false,false
+2026-07-09,Shop Cash Drawer,income,Sales,8620,Walk-in customers,cash,"Counter sales, several days",,false,false
+2026-07-10,Canara Bank Current A/C,expense,Loan instalment,6800,Canara Bank,bank_transfer,Working-capital loan instalment,,true,false
+2026-07-11,PhonePe Business Wallet,income,Sales,6580,UPI customers,upi,"QR code sales, several days",,false,false
+2026-07-12,Canara Bank Current A/C,expense,Stock purchase,21060,Malleshwaram Wholesale Provisions,bank_transfer,Groceries and household stock,,false,false
+2026-07-13,Shop Cash Drawer,income,Sales,7720,Walk-in customers,cash,"Counter sales, several days",,false,false
+2026-07-14,Canara Bank Current A/C,income,Sales,12480,Green Leaf Caterers,bank_transfer,Monthly account of a regular customer,,false,false
+2026-07-15,Shop Cash Drawer,transfer,Cash deposit,33500,Own accounts,cash,Cash deposited at the bank,Canara Bank Current A/C,false,false
+2026-07-16,Shop Cash Drawer,income,Sales,8010,Walk-in customers,cash,"Counter sales, several days",,false,false
+2026-07-17,Shop Cash Drawer,expense,Transport,1170,Auto and goods carrier,cash,Stock pick-up,,false,false
+2026-07-18,PhonePe Business Wallet,income,Sales,7160,UPI customers,upi,"QR code sales, several days",,false,false
+2026-07-20,Shop Cash Drawer,income,Sales,8580,Walk-in customers,cash,"Counter sales, several days",,false,false
+2026-07-22,Canara Bank Current A/C,expense,Stock purchase,20320,Malleshwaram Wholesale Provisions,bank_transfer,Groceries and household stock,,false,false
+2026-07-23,Shop Cash Drawer,income,Sales,7950,Walk-in customers,cash,"Counter sales, several days",,false,false
+2026-07-25,PhonePe Business Wallet,income,Sales,7120,UPI customers,upi,"QR code sales, several days",,false,false
+2026-07-26,PhonePe Business Wallet,transfer,Wallet sweep,23500,Own accounts,upi,Wallet balance moved to the bank,Canara Bank Current A/C,false,false
+2026-07-27,Shop Cash Drawer,income,Sales,8120,Walk-in customers,cash,"Counter sales, several days",,false,false
+2026-07-28,Shop Cash Drawer,expense,Wages,16000,Two shop helpers,cash,Monthly wages,,true,false
+2026-07-29,Shop Cash Drawer,transfer,Cash deposit,15500,Own accounts,cash,Cash deposited at the bank,Canara Bank Current A/C,false,false
+2026-08-02,Shop Cash Drawer,income,Sales,8310,Walk-in customers,cash,"Counter sales, several days",,false,false
+2026-08-03,Canara Bank Current A/C,expense,Stock purchase,20750,Malleshwaram Wholesale Provisions,bank_transfer,Groceries and household stock,,false,false
+2026-08-04,PhonePe Business Wallet,income,Sales,6790,UPI customers,upi,"QR code sales, several days",,false,false
+2026-08-05,Canara Bank Current A/C,expense,Rent,12000,Shop landlord,bank_transfer,Monthly shop rent,,true,false
+2026-08-06,Shop Cash Drawer,income,Sales,7840,Walk-in customers,cash,"Counter sales, several days",,false,false
+2026-08-08,PhonePe Business Wallet,expense,Electricity,1690,Electricity supply company,upi,Shop electricity bill,,false,false
+2026-08-09,Shop Cash Drawer,income,Sales,7780,Walk-in customers,cash,"Counter sales, several days",,false,false
+2026-08-10,Canara Bank Current A/C,expense,Loan instalment,6800,Canara Bank,bank_transfer,Working-capital loan instalment,,true,false
+2026-08-11,PhonePe Business Wallet,income,Sales,6590,UPI customers,upi,"QR code sales, several days",,false,false
+2026-08-12,Canara Bank Current A/C,expense,Stock purchase,20710,Malleshwaram Wholesale Provisions,bank_transfer,Groceries and household stock,,false,false
+2026-08-13,Shop Cash Drawer,income,Sales,8930,Walk-in customers,cash,"Counter sales, several days",,false,false
+2026-08-14,Canara Bank Current A/C,income,Sales,16440,Green Leaf Caterers,bank_transfer,Monthly account of a regular customer,,false,false
+2026-08-15,Shop Cash Drawer,transfer,Cash deposit,33000,Own accounts,cash,Cash deposited at the bank,Canara Bank Current A/C,false,false
+2026-08-16,Shop Cash Drawer,income,Sales,10170,Walk-in customers,cash,"Counter sales, several days",,false,false
+2026-08-17,Shop Cash Drawer,expense,Transport,990,Auto and goods carrier,cash,Stock pick-up,,false,false
+2026-08-18,PhonePe Business Wallet,income,Sales,7740,UPI customers,upi,"QR code sales, several days",,false,false
+2026-08-20,Shop Cash Drawer,income,Sales,9580,Walk-in customers,cash,"Counter sales, several days",,false,false
+2026-08-22,Canara Bank Current A/C,expense,Stock purchase,21170,Malleshwaram Wholesale Provisions,bank_transfer,Groceries and household stock,,false,false
+2026-08-23,Shop Cash Drawer,income,Sales,10120,Walk-in customers,cash,"Counter sales, several days",,false,false
+2026-08-25,PhonePe Business Wallet,income,Sales,7890,UPI customers,upi,"QR code sales, several days",,false,false
+2026-08-26,PhonePe Business Wallet,transfer,Wallet sweep,27500,Own accounts,upi,Wallet balance moved to the bank,Canara Bank Current A/C,false,false
+2026-08-27,Shop Cash Drawer,income,Sales,9290,Walk-in customers,cash,"Counter sales, several days",,false,false
+2026-08-28,Shop Cash Drawer,expense,Wages,16000,Two shop helpers,cash,Monthly wages,,true,false
+2026-08-29,Shop Cash Drawer,transfer,Cash deposit,22000,Own accounts,cash,Cash deposited at the bank,Canara Bank Current A/C,false,false
+2026-09-02,Shop Cash Drawer,income,Sales,10580,Walk-in customers,cash,"Counter sales, several days",,false,false
+2026-09-03,Canara Bank Current A/C,expense,Stock purchase,27420,Malleshwaram Wholesale Provisions,bank_transfer,Groceries and household stock,,false,false
+2026-09-04,PhonePe Business Wallet,income,Sales,7030,UPI customers,upi,"QR code sales, several days",,false,false
+2026-09-05,Canara Bank Current A/C,expense,Rent,12000,Shop landlord,bank_transfer,Monthly shop rent,,true,false
+2026-09-06,Shop Cash Drawer,income,Sales,9640,Walk-in customers,cash,"Counter sales, several days",,false,false
+2026-09-08,PhonePe Business Wallet,expense,Electricity,2000,Electricity supply company,upi,Shop electricity bill,,false,false
+2026-09-09,Shop Cash Drawer,income,Sales,8590,Walk-in customers,cash,"Counter sales, several days",,false,false
+2026-09-10,Canara Bank Current A/C,expense,Loan instalment,6800,Canara Bank,bank_transfer,Working-capital loan instalment,,true,false
+2026-09-11,PhonePe Business Wallet,income,Sales,6870,UPI customers,upi,"QR code sales, several days",,false,false
+2026-09-12,Canara Bank Current A/C,expense,Stock purchase,23740,Malleshwaram Wholesale Provisions,bank_transfer,Groceries and household stock,,false,false
+2026-09-13,Shop Cash Drawer,income,Sales,10920,Walk-in customers,cash,"Counter sales, several days",,false,false
+2026-09-14,Canara Bank Current A/C,income,Sales,15660,Green Leaf Caterers,bank_transfer,Monthly account of a regular customer,,false,false
+2026-09-15,Shop Cash Drawer,transfer,Cash deposit,40000,Own accounts,cash,Cash deposited at the bank,Canara Bank Current A/C,false,false
+2026-09-16,Shop Cash Drawer,income,Sales,10250,Walk-in customers,cash,"Counter sales, several days",,false,false
+2026-09-17,Shop Cash Drawer,expense,Transport,1230,Auto and goods carrier,cash,Stock pick-up,,false,false
+2026-09-18,PhonePe Business Wallet,income,Sales,8290,UPI customers,upi,"QR code sales, several days",,false,false
+2026-09-20,Shop Cash Drawer,income,Sales,9700,Walk-in customers,cash,"Counter sales, several days",,false,false
+2026-09-22,Canara Bank Current A/C,expense,Stock purchase,24460,Malleshwaram Wholesale Provisions,bank_transfer,Groceries and household stock,,false,false
+2026-09-23,Shop Cash Drawer,income,Sales,10720,Walk-in customers,cash,"Counter sales, several days",,false,false
+2026-09-25,PhonePe Business Wallet,income,Sales,7930,UPI customers,upi,"QR code sales, several days",,false,false
+2026-09-26,PhonePe Business Wallet,transfer,Wallet sweep,28000,Own accounts,upi,Wallet balance moved to the bank,Canara Bank Current A/C,false,false
+2026-09-27,Shop Cash Drawer,income,Sales,9030,Walk-in customers,cash,"Counter sales, several days",,false,false
+2026-09-28,Shop Cash Drawer,expense,Wages,16000,Two shop helpers,cash,Monthly wages,,true,false
+2026-09-29,Shop Cash Drawer,transfer,Cash deposit,22500,Own accounts,cash,Cash deposited at the bank,Canara Bank Current A/C,false,false
+2026-10-02,Shop Cash Drawer,income,Sales,10770,Walk-in customers,cash,"Counter sales, several days",,false,false
+2026-10-03,Canara Bank Current A/C,expense,Stock purchase,33450,Malleshwaram Wholesale Provisions,bank_transfer,Groceries and household stock,,false,false
+2026-10-04,PhonePe Business Wallet,income,Sales,10450,UPI customers,upi,"QR code sales, several days",,false,false
+2026-10-05,Canara Bank Current A/C,expense,Rent,12000,Shop landlord,bank_transfer,Monthly shop rent,,true,false
+2026-10-06,Shop Cash Drawer,income,Sales,12740,Walk-in customers,cash,"Counter sales, several days",,false,false
+2026-10-08,PhonePe Business Wallet,expense,Electricity,2370,Electricity supply company,upi,Shop electricity bill,,false,false
+2026-10-09,Shop Cash Drawer,income,Sales,11920,Walk-in customers,cash,"Counter sales, several days",,false,false
+2026-10-10,Canara Bank Current A/C,expense,Loan instalment,6800,Canara Bank,bank_transfer,Working-capital loan instalment,,true,false
+2026-10-11,PhonePe Business Wallet,income,Sales,8370,UPI customers,upi,"QR code sales, several days",,false,false
+2026-10-12,Canara Bank Current A/C,expense,Stock purchase,32450,Malleshwaram Wholesale Provisions,bank_transfer,Groceries and household stock,,false,false
+2026-10-13,Shop Cash Drawer,income,Sales,10390,Walk-in customers,cash,"Counter sales, several days",,false,false
+2026-10-14,Canara Bank Current A/C,income,Sales,17780,Green Leaf Caterers,bank_transfer,Monthly account of a regular customer,,false,false
+2026-10-15,Shop Cash Drawer,transfer,Cash deposit,45500,Own accounts,cash,Cash deposited at the bank,Canara Bank Current A/C,false,false
+2026-10-16,Shop Cash Drawer,income,Sales,10570,Walk-in customers,cash,"Counter sales, several days",,false,false
+2026-10-17,Shop Cash Drawer,expense,Transport,1070,Auto and goods carrier,cash,Stock pick-up,,false,false
+2026-10-18,PhonePe Business Wallet,income,Sales,9800,UPI customers,upi,"QR code sales, several days",,false,false
+2026-10-20,Shop Cash Drawer,income,Sales,13580,Walk-in customers,cash,"Counter sales, several days",,false,false
+2026-10-22,Canara Bank Current A/C,expense,Stock purchase,37400,Malleshwaram Wholesale Provisions,bank_transfer,Groceries and household stock,,false,false
+2026-10-23,Shop Cash Drawer,income,Sales,12170,Walk-in customers,cash,"Counter sales, several days",,false,false
+2026-10-25,PhonePe Business Wallet,income,Sales,10150,UPI customers,upi,"QR code sales, several days",,false,false
+2026-10-26,PhonePe Business Wallet,transfer,Wallet sweep,36500,Own accounts,upi,Wallet balance moved to the bank,Canara Bank Current A/C,false,false
+2026-10-27,Shop Cash Drawer,income,Sales,12430,Walk-in customers,cash,"Counter sales, several days",,false,false
+2026-10-28,Shop Cash Drawer,expense,Wages,16000,Two shop helpers,cash,Monthly wages,,true,false
+2026-10-29,Shop Cash Drawer,transfer,Cash deposit,32000,Own accounts,cash,Cash deposited at the bank,Canara Bank Current A/C,false,false
+2026-11-02,Shop Cash Drawer,income,Sales,11980,Walk-in customers,cash,"Counter sales, several days",,false,false
+2026-11-03,Canara Bank Current A/C,expense,Stock purchase,32990,Malleshwaram Wholesale Provisions,bank_transfer,Groceries and household stock,,false,false
+2026-11-04,PhonePe Business Wallet,income,Sales,9610,UPI customers,upi,"QR code sales, several days",,false,false
+2026-11-05,Canara Bank Current A/C,expense,Rent,12000,Shop landlord,bank_transfer,Monthly shop rent,,true,false
+2026-11-06,Shop Cash Drawer,income,Sales,13260,Walk-in customers,cash,"Counter sales, several days",,false,false
+2026-11-08,PhonePe Business Wallet,expense,Electricity,2100,Electricity supply company,upi,Shop electricity bill,,false,false
+2026-11-09,Shop Cash Drawer,income,Sales,14940,Walk-in customers,cash,"Counter sales, several days",,false,false
+2026-11-10,Canara Bank Current A/C,expense,Loan instalment,6800,Canara Bank,bank_transfer,Working-capital loan instalment,,true,false
+2026-11-11,PhonePe Business Wallet,income,Sales,10790,UPI customers,upi,"QR code sales, several days",,false,false
+2026-11-12,Canara Bank Current A/C,expense,Stock purchase,29720,Malleshwaram Wholesale Provisions,bank_transfer,Groceries and household stock,,false,false
+2026-11-13,Shop Cash Drawer,income,Sales,13130,Walk-in customers,cash,"Counter sales, several days",,false,false
+2026-11-14,Canara Bank Current A/C,income,Sales,19560,Green Leaf Caterers,bank_transfer,Monthly account of a regular customer,,false,false
+2026-11-15,Shop Cash Drawer,transfer,Cash deposit,53000,Own accounts,cash,Cash deposited at the bank,Canara Bank Current A/C,false,false
+2026-11-16,Shop Cash Drawer,income,Sales,13080,Walk-in customers,cash,"Counter sales, several days",,false,false
+2026-11-17,Shop Cash Drawer,expense,Transport,1170,Auto and goods carrier,cash,Stock pick-up,,false,false
+2026-11-18,PhonePe Business Wallet,income,Sales,11500,UPI customers,upi,"QR code sales, several days",,false,false
+2026-11-20,Shop Cash Drawer,income,Sales,14640,Walk-in customers,cash,"Counter sales, several days",,false,false
+2026-11-22,Canara Bank Current A/C,expense,Stock purchase,30980,Malleshwaram Wholesale Provisions,bank_transfer,Groceries and household stock,,false,false
+2026-11-23,Shop Cash Drawer,income,Sales,11610,Walk-in customers,cash,"Counter sales, several days",,false,false
+2026-11-25,PhonePe Business Wallet,income,Sales,10830,UPI customers,upi,"QR code sales, several days",,false,false
+2026-11-26,PhonePe Business Wallet,transfer,Wallet sweep,40500,Own accounts,upi,Wallet balance moved to the bank,Canara Bank Current A/C,false,false
+2026-11-27,Shop Cash Drawer,income,Sales,14410,Walk-in customers,cash,"Counter sales, several days",,false,false
+2026-11-28,Shop Cash Drawer,expense,Wages,16000,Two shop helpers,cash,Monthly wages,,true,false
+2026-11-29,Shop Cash Drawer,transfer,Cash deposit,36500,Own accounts,cash,Cash deposited at the bank,Canara Bank Current A/C,false,false
+2026-12-02,Shop Cash Drawer,income,Sales,9290,Walk-in customers,cash,"Counter sales, several days",,false,false
+2026-12-03,Canara Bank Current A/C,expense,Stock purchase,22220,Malleshwaram Wholesale Provisions,bank_transfer,Groceries and household stock,,false,false
+2026-12-04,PhonePe Business Wallet,income,Sales,6180,UPI customers,upi,"QR code sales, several days",,false,false
+2026-12-05,Canara Bank Current A/C,expense,Rent,12000,Shop landlord,bank_transfer,Monthly shop rent,,true,false
+2026-12-06,Shop Cash Drawer,income,Sales,9420,Walk-in customers,cash,"Counter sales, several days",,false,false
+2026-12-08,PhonePe Business Wallet,expense,Electricity,2160,Electricity supply company,upi,Shop electricity bill,,false,false
+2026-12-09,Shop Cash Drawer,income,Sales,8390,Walk-in customers,cash,"Counter sales, several days",,false,false
+2026-12-10,Canara Bank Current A/C,expense,Loan instalment,6800,Canara Bank,bank_transfer,Working-capital loan instalment,,true,false
+2026-12-11,PhonePe Business Wallet,income,Sales,7920,UPI customers,upi,"QR code sales, several days",,false,false
+2026-12-12,Canara Bank Current A/C,expense,Stock purchase,23060,Malleshwaram Wholesale Provisions,bank_transfer,Groceries and household stock,,false,false
+2026-12-13,Shop Cash Drawer,income,Sales,9150,Walk-in customers,cash,"Counter sales, several days",,false,false
+2026-12-14,Canara Bank Current A/C,income,Sales,15410,Green Leaf Caterers,bank_transfer,Monthly account of a regular customer,,false,false
+2026-12-15,Shop Cash Drawer,transfer,Cash deposit,36500,Own accounts,cash,Cash deposited at the bank,Canara Bank Current A/C,false,false

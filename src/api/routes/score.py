@@ -70,18 +70,29 @@ def what_if(features: ApplicantFeatures, svc: ScoringService = Depends(get_servi
     return svc.whatif(features.model_dump())
 
 
+def _utc(dt: datetime) -> datetime:
+    return dt if dt.tzinfo else dt.replace(tzinfo=timezone.utc)
+
+
 @router.get("/applicants", response_model=list[ApplicantSummary], responses={403: FORBIDDEN})
 def list_applicants(limit: int = Query(50, ge=1, description="Newest applicants to return (capped at 10000)"),
                     db: Session = Depends(get_db), user: User = Depends(require("officer"))):
     """Newest applicants first with their latest decision (the officer queue): the officer's
-    own organisation only. One query for the applicants and one for their score rows, so
-    10k rows stay a two-query read."""
-    rows = (applicant_query(db, user).options(selectinload(Applicant.score_logs))
+    own organisation only, with the officer's latest override of that score. One query for
+    the applicants, one for their score rows and one for their audit rows, so 10k rows stay a
+    three-query read."""
+    rows = (applicant_query(db, user)
+            .options(selectinload(Applicant.score_logs), selectinload(Applicant.audit_events))
             .order_by(Applicant.id.desc()).limit(min(limit, 10000)).all())
     out = []
     for a in rows:
         latest = a.score_logs[-1] if a.score_logs else None
+        overrides = [e for e in a.audit_events if e.kind == "override" and (
+            latest is None or _utc(e.created_at) >= _utc(latest.scored_at))]
+        last = max(overrides, key=lambda e: (_utc(e.created_at), e.id)) if overrides else None
         out.append({
+            "override": None if last is None else {
+                "decision": last.decision, "at": last.created_at, "actor": last.actor},
             "applicant_id": a.public_id, "reference": a.reference, "created_at": a.created_at,
             "source": a.source, "n_scores": len(a.score_logs),
             "latest": None if latest is None else {

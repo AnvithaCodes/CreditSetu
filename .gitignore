@@ -75,3 +75,6 @@ reports/
 keystore.properties
 frontend/dist-native/
 frontend/dist-native-e2e/
+
+# Written by each newsroom refresh (runtime status, per machine)
+platform_data/refresh_status.json

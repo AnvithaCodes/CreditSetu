@@ -8,6 +8,7 @@ import csv
 import hashlib
 import io
 import json
+import math
 import secrets
 import time
 from calendar import monthrange
@@ -181,6 +182,9 @@ class Debt(Record, Base):
     annual_rate: Mapped[Decimal] = mapped_column(Numeric(6, 3))
     monthly_payment: Mapped[Decimal] = mapped_column(Numeric(14, 2))
     opened_on: Mapped[date]
+    # The loan account that tracks repayments of this debt (nullable: a debt with no monthly
+    # payment, or whose payment does not cover its interest, cannot be scheduled).
+    loan_id: Mapped[int | None] = mapped_column(BigInteger, nullable=True, default=None, index=True)
     __table_args__ = (
         CheckConstraint(
             "principal > 0 AND monthly_payment >= 0 AND annual_rate >= 0",
@@ -501,6 +505,22 @@ def _store(db, user, enterprise_id, model, values, provenance="user_entered"):
     return as_dict(row)
 
 
+def _store_debt(db, user, enterprise_id, values):
+    """Record a debt and, in the same transaction, the loan account that schedules it, so the
+    Financing page, repayment analytics and totals see it immediately."""
+    debt = Debt(enterprise_id=enterprise_id, provenance="user_entered", **values)
+    db.add(debt)
+    try:
+        db.flush()
+    except IntegrityError as exc:
+        db.rollback()
+        raise HTTPException(409, "A conflicting or duplicate record exists") from exc
+    audit(db, user, "created", Debt.__tablename__, debt.id, enterprise_id)
+    _link_debt_to_loan(db, user, debt)
+    _commit(db)
+    return as_dict(debt)
+
+
 @router.get("/enterprises")
 def enterprises(db=Depends(get_db), user=Depends(current_user)):
     query = accessible_enterprises(db, user).order_by(Enterprise.name, Enterprise.id)
@@ -615,9 +635,14 @@ def _transaction_values(db, enterprise_id, payload, current=None):
 
 
 def _repayment_values(db, enterprise_id, payload):
-    _record(db, Loan, enterprise_id, payload.loan_id)
+    loan = _record(db, Loan, enterprise_id, payload.loan_id)
     if payload.paid_on > date.today():
         raise HTTPException(422, "A recorded repayment cannot be in the future")
+    scheduled = sum((Decimal(str(row["payment"])) for row in amortize(loan.principal, loan.months, loan.annual_rate)), Decimal(0))
+    paid = db.scalar(select(func.coalesce(func.sum(Repayment.amount), 0)).where(
+        Repayment.enterprise_id == enterprise_id, Repayment.loan_id == loan.id))
+    if Decimal(str(paid)) + payload.amount > scheduled + Cent:
+        raise HTTPException(422, "Repayments would exceed the total scheduled for this loan")
     return payload.model_dump()
 
 
@@ -700,6 +725,104 @@ def amortize(amount: Decimal, months: int, annual_rate) -> list[dict]:
     return rows
 
 
+def _next_month(day: date) -> date:
+    year, month = (day.year, day.month + 1) if day.month < 12 else (day.year + 1, 1)
+    return date(year, month, min(day.day, monthrange(year, month)[1]))
+
+
+def _months_for_payment(principal, annual_rate, payment):
+    """Months a fixed monthly payment needs to clear `principal`, or None when it cannot
+    (no payment, or a payment that does not even cover the monthly interest)."""
+    principal, payment = Decimal(str(principal)), Decimal(str(payment))
+    if payment <= 0:
+        return None
+    monthly_rate = Decimal(str(annual_rate)) / Decimal(1200)
+    if monthly_rate == 0:
+        months = -(-principal // payment)
+    else:
+        interest = principal * monthly_rate
+        if payment <= interest:
+            return None
+        months = math.ceil(-math.log(1 - float(interest / payment)) / math.log(1 + float(monthly_rate)))
+    return int(max(1, min(600, months)))
+
+
+def _outstanding_principal(loan, paid) -> Decimal:
+    """Principal still owed after `paid` has been applied to the schedule, instalment by
+    instalment; a part payment covers interest first. Never below zero."""
+    balance, remaining = Decimal(loan.principal), Decimal(str(paid or 0))
+    for row in amortize(loan.principal, loan.months, loan.annual_rate):
+        if remaining <= 0 or balance <= 0:
+            break
+        payment, interest = Decimal(str(row["payment"])), Decimal(str(row["interest"]))
+        if remaining >= payment:
+            remaining -= payment
+            balance = Decimal(str(row["balance"]))
+        else:
+            balance -= max(Decimal(0), remaining - interest)
+            remaining = Decimal(0)
+    return max(balance, Decimal(0))
+
+
+def _debt_outstanding(db, enterprise_id) -> Decimal:
+    """Debt still owed: scheduled debts reduce with their repayments, others stay at principal."""
+    paid = dict(db.execute(
+        select(Repayment.loan_id, func.sum(Repayment.amount))
+        .where(Repayment.enterprise_id == enterprise_id).group_by(Repayment.loan_id)
+    ).all())
+    loans = {loan.id: loan for loan in db.scalars(select(Loan).where(Loan.enterprise_id == enterprise_id))}
+    total = Decimal(0)
+    for debt in db.scalars(select(Debt).where(Debt.enterprise_id == enterprise_id)):
+        loan = loans.get(debt.loan_id) if debt.loan_id else None
+        total += _outstanding_principal(loan, paid.get(loan.id, 0)) if loan else Decimal(debt.principal)
+    return total
+
+
+def _link_debt_to_loan(db, user, debt) -> None:
+    """Create (or refresh) the loan account that schedules this debt's repayments. The schedule
+    starts next month and treats the recorded principal as the balance owed today."""
+    months = _months_for_payment(debt.principal, debt.annual_rate, debt.monthly_payment)
+    loan = db.get(Loan, debt.loan_id) if debt.loan_id else None
+    if months is None:
+        if loan is not None:
+            db.delete(loan)
+            debt.loan_id = None
+        return
+    if loan is None:
+        loan = Loan(enterprise_id=debt.enterprise_id, provenance="user_entered", name=debt.name,
+                    principal=debt.principal, annual_rate=debt.annual_rate, months=months,
+                    first_due=_next_month(date.today()))
+        db.add(loan)
+        db.flush()
+        audit(db, user, "created", Loan.__tablename__, loan.id, debt.enterprise_id)
+        debt.loan_id = loan.id
+    else:
+        loan.name, loan.principal, loan.annual_rate, loan.months = (
+            debt.name, debt.principal, debt.annual_rate, months)
+
+
+def _repayment_count(db, enterprise_id, loan_id) -> int:
+    return db.scalar(select(func.count()).select_from(Repayment).where(
+        Repayment.enterprise_id == enterprise_id, Repayment.loan_id == loan_id)) or 0
+
+
+def _debt_for_loan(db, enterprise_id, loan_id):
+    return db.scalar(select(Debt).where(Debt.enterprise_id == enterprise_id, Debt.loan_id == loan_id))
+
+
+def _repayment_writer(db, user, enterprise_id, loan_id):
+    """Staff may record repayments on any loan account. The business owner may record them on
+    loan accounts that track one of their own debts (they are the one paying the lender)."""
+    enterprise = can_access(db, user, enterprise_id)
+    if user.role in STAFF_ROLES:
+        return enterprise
+    if loan_id is not None and (enterprise.owner_id == user.id or user.role == "admin") \
+            and _debt_for_loan(db, enterprise_id, loan_id):
+        return enterprise
+    raise HTTPException(403, "Only staff may record repayments on bank loan accounts; "
+                             "owners record repayments on their own debts")
+
+
 @router.get("/enterprises/{enterprise_id}/overview")
 def overview(
     enterprise_id: int,
@@ -764,7 +887,8 @@ def overview(
         "cash_balance": float(balance),
         "invoices_due": float(total(Invoice, Invoice.amount - Invoice.paid_amount)),
         "payables_due": float(total(Payable, Payable.amount - Payable.paid_amount)),
-        "debt_outstanding": float(total(Debt, Debt.principal)),
+        "debt_recorded": float(total(Debt, Debt.principal)),
+        "debt_outstanding": float(_debt_outstanding(db, ent.id)),
         "monthly_debt_commitments": float(total(Debt, Debt.monthly_payment)),
         "liquid_assets": float(total(Asset, Asset.value, Asset.liquid.is_(True))),
         "monthly": [
@@ -885,6 +1009,11 @@ def simulation(
         "payback_months": float(payload.investment_cost / net_increment)
         if net_increment > 0
         else None,
+        # When the loan pays for an expansion, the monthly cash it adds (or costs) belongs in
+        # the affordability answer too, not only in the payback period.
+        "expansion_cash_after_payment": float(base_cash + net_increment - payment)
+        if (payload.incremental_monthly_income or payload.incremental_monthly_expense)
+        else None,
         "schedule": schedule,
     }
     configuration = payload.model_dump(mode="json")
@@ -922,62 +1051,16 @@ def import_transactions(
     db=Depends(get_db),
     user=Depends(current_user),
 ):
-    _owner(db, user, enterprise_id)
-    reader = csv.DictReader(io.StringIO(payload.csv_text), strict=True)
-    try:
-        source = list(reader)
-    except csv.Error as exc:
-        raise HTTPException(422, f"Invalid CSV: {exc}") from exc
-    if not 1 <= len(source) <= 500 or not reader.fieldnames:
-        raise HTTPException(422, "Provide between 1 and 500 rows")
-    if len(reader.fieldnames) != len(set(reader.fieldnames)):
-        raise HTTPException(422, "Duplicate CSV headers")
-    names = {"posted_on", "account_id", "kind", "amount", "category"}
-    if not names.issubset(reader.fieldnames):
-        raise HTTPException(422, f"Required columns: {', '.join(sorted(names))}")
-    errors = []
-    entries = []
-    fingerprints = set()
-    for line, row in enumerate(source, 2):
-        try:
-            if None in row:
-                raise HTTPException(422, "Too many columns")
-            item = _input(
-                TransactionInput, {k: v for k, v in row.items() if v not in {None, ""}}
-            )
-            entry = _transaction_values(db, enterprise_id, item)
-            if entry["fingerprint"] in fingerprints:
-                raise HTTPException(409, "Duplicate within file")
-            fingerprints.add(entry["fingerprint"])
-            entries.append(entry)
-        except HTTPException as exc:
-            errors.append({"line": line, "detail": exc.detail})
-    if payload.preview:
-        return {"accepted": len(entries), "errors": errors, "preview": True}
-    if errors:
-        raise HTTPException(422, errors)
-    batch = ImportBatch(
-        enterprise_id=enterprise_id, row_count=len(entries), provenance="imported"
+    """Kept for existing callers: the transactions-only form of the import centre
+    (``POST /enterprises/{id}/import``). Accounts may be given by name or by ID."""
+    from .importer import ImportRequest, import_records
+    result = import_records(
+        enterprise_id,
+        ImportRequest(csv_text=payload.csv_text, record_type="transactions", preview=payload.preview),
+        db, user,
     )
-    db.add(batch)
-    db.flush()
-    db.add_all(
-        Transaction(
-            enterprise_id=enterprise_id,
-            import_id=batch.id,
-            provenance="imported",
-            **item,
-        )
-        for item in entries
-    )
-    audit(db, user, "imported", "transactions", batch.id, enterprise_id)
-    _commit(db)
-    return {
-        "accepted": len(entries),
-        "errors": [],
-        "batch_id": batch.id,
-        "preview": False,
-    }
+    keep = ("accepted", "errors", "preview", "batch_id")
+    return {key: result[key] for key in keep if key in result}
 
 
 class CohortInput(Input):
@@ -1263,6 +1346,8 @@ def portfolio(
             .group_by(Repayment.loan_id)
         ).all()
     )
+    debts = {d.loan_id: d for d in db.scalars(
+        select(Debt).where(Debt.enterprise_id == enterprise_id, Debt.loan_id.is_not(None)))}
     rows = []
     for loan in db.scalars(
         select(Loan).where(Loan.enterprise_id == enterprise_id).order_by(Loan.id)
@@ -1281,9 +1366,12 @@ def portfolio(
         due = sum(amounts[:elapsed], Decimal(0))
         planned = sum(amounts, Decimal(0))
         paid = repayments.get(loan.id, Decimal(0))
+        source = debts.get(loan.id)
         rows.append(
             {
                 **as_dict(loan),
+                "source_debt_id": source.id if source else None,
+                "outstanding_principal": float(_outstanding_principal(loan, paid)),
                 "paid": float(paid),
                 "due_through_date": float(due),
                 "scheduled_remaining": float(max(Decimal(0), planned - paid)),
@@ -1294,6 +1382,7 @@ def portfolio(
         "as_of": cutoff,
         "accounts": rows,
         "principal_recorded": sum(r["principal"] for r in rows),
+        "outstanding_principal": sum(r["outstanding_principal"] for r in rows),
         "repayments_recorded": sum(r["paid"] for r in rows),
         "overdue_scheduled_amount": sum(r["overdue"] for r in rows),
     }
@@ -1477,13 +1566,21 @@ def create_record(
     db=Depends(get_db),
     user=Depends(current_user),
 ):
-    if collection in {"loans", "loan-accounts", "repayments"}:
-        _staff(db, user, enterprise_id)
-    else:
-        _owner(db, user, enterprise_id)
     if collection not in COLLECTIONS:
+        _owner(db, user, enterprise_id)
         raise HTTPException(404, "Collection not found")
     model, schema = COLLECTIONS[collection]
+    if collection in {"loans", "loan-accounts"}:
+        _staff(db, user, enterprise_id)
+    elif collection == "repayments":
+        # Authorise before validating the body, as every other collection does.
+        # Forms send select values as text ("7"); read them the way the schema will.
+        raw = payload.get("loan_id")
+        if isinstance(raw, str) and raw.strip().isdigit():
+            raw = int(raw.strip())
+        _repayment_writer(db, user, enterprise_id, raw if isinstance(raw, int) and not isinstance(raw, bool) else None)
+    else:
+        _owner(db, user, enterprise_id)
     value = _input(schema, payload)
     if model is Transaction:
         values = _transaction_values(db, enterprise_id, value)
@@ -1491,6 +1588,8 @@ def create_record(
         values = _repayment_values(db, enterprise_id, value)
     else:
         values = value.model_dump()
+    if model is Debt:
+        return _store_debt(db, user, enterprise_id, values)
     return _store(db, user, enterprise_id, model, values)
 
 
@@ -1546,7 +1645,20 @@ def update_record(
         if model is Transaction
         else value.model_dump()
     )
-    return _revise(db, user, row, version, values)
+    if model is Debt and row.loan_id and _repayment_count(db, enterprise_id, row.loan_id):
+        changed = {k for k in ("principal", "annual_rate", "monthly_payment")
+                   if Decimal(str(values[k])) != Decimal(str(getattr(row, k)))}
+        if changed:
+            raise HTTPException(409, "Repayments are already recorded against this debt, so its principal, "
+                                     "rate and monthly payment can no longer change. Record a new repayment instead.")
+    result = _revise(db, user, row, version, values)
+    if model is Debt:
+        fresh = db.get(Debt, row.id)
+        db.refresh(fresh)
+        _link_debt_to_loan(db, user, fresh)
+        _commit(db)
+        result = as_dict(fresh)
+    return result
 
 
 @router.delete("/enterprises/{enterprise_id}/{collection}/{record_id}", status_code=204)
@@ -1557,7 +1669,10 @@ def delete_record(
     db=Depends(get_db),
     user=Depends(current_user),
 ):
-    _owner(db, user, enterprise_id)
+    if collection == "repayments":
+        _repayment_writer(db, user, enterprise_id, _record(db, Repayment, enterprise_id, record_id).loan_id)
+    else:
+        _owner(db, user, enterprise_id)
     if collection not in {
         "accounts",
         "transactions",
@@ -1565,10 +1680,18 @@ def delete_record(
         "payables",
         "debts",
         "assets",
+        "repayments",
     }:
         raise HTTPException(404, "Deletable collection not found")
     model, _ = COLLECTIONS[collection]
     row = _record(db, model, enterprise_id, record_id)
+    if model is Debt and row.loan_id:
+        if _repayment_count(db, enterprise_id, row.loan_id):
+            raise HTTPException(409, "Repayments are recorded against this debt. Remove them first.")
+        loan = db.get(Loan, row.loan_id)
+        if loan is not None:
+            audit(db, user, "deleted", Loan.__tablename__, loan.id, enterprise_id)
+            db.delete(loan)
     if model is Account:
         linked = db.scalar(
             select(Transaction.id)

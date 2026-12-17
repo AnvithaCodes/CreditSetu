@@ -3,9 +3,10 @@ import { Link, useSearchParams } from "react-router-dom";
 import { Bar, BarChart, CartesianGrid, Cell, ComposedChart, Legend, Line, LineChart, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import type { ScoreResponse } from "./researchApi";
 import { call, Editor, EnterpriseCombobox, exportRows, GridTable, money, Page, Panel, percent, pretty, Records, Status, today, useResource } from "./client";
-import { Button, Checkbox, Input, Tabs, Textarea } from "../components/ui";
+import { Button, Checkbox, Input, Tabs } from "../components/ui";
 import type { Enterprise, Field, Row } from "./client";
 import EvidenceFiles from "./EvidenceFiles";
+import ImportCentre from "./ImportCentre";
 import { useThemePalette } from "./themePalette";
 
 const select = (name:string, label:string, items:string[], initial?:string):Field =>
@@ -31,10 +32,18 @@ const compactRupees = (value: number) => {
   return sign + "₹" + Math.round(v);
 };
 type SimResult = {monthly_payment:number;total_interest:number;stressed_cash_after_payment:number;base_cash_after_payment:number;
-  base_dscr?:number|null;stressed_dscr?:number|null;schedule:{month:number;balance:number}[]};
+  base_dscr?:number|null;stressed_dscr?:number|null;schedule:{month:number;balance:number}[];
+  payback_months?:number|null;expansion_cash_after_payment?:number|null};
+
+/** The decision rule for a stress scenario, in one sentence. */
+export function reading(base:number, stressed:number) {
+  if (base >= 0 && stressed >= 0) return "Reading: the business covers the instalment in a normal month and in the stressed month.";
+  if (base >= 0) return "Reading: the instalment is covered only if nothing goes wrong. Under the stress the business is short each month; consider a smaller amount, a longer term or a cash reserve first.";
+  return "Reading: even a normal month does not cover this instalment. The loan is not affordable on these figures.";
+}
 type PeerNet = { id: number; name: string; net: number; balance: number };
 
-type Overview = {income:number;expense:number;cash_flow:number;cash_balance:number;invoices_due:number;payables_due:number;debt_outstanding:number;
+type Overview = {income:number;expense:number;cash_flow:number;cash_balance:number;invoices_due:number;payables_due:number;debt_outstanding:number;debt_recorded?:number;
   monthly:{month:string;income:number;expense:number;net:number}[]};
 export function Dashboard({enterprise, enterprises = [], onSelectEnterprise}:{enterprise:Enterprise; enterprises?:Enterprise[]; onSelectEnterprise?:(id:number)=>void}) {
   const pal = useThemePalette();
@@ -89,7 +98,7 @@ export function Dashboard({enterprise, enterprises = [], onSelectEnterprise}:{en
         <Line dataKey="net" name="Net" type="monotone" isAnimationActive={false} stroke={pal.chart.success} strokeWidth={2.5} dot={{ r: 3 }}/>
       </ComposedChart></ResponsiveContainer></div> : <p className="plat-empty">Add income and expenses to populate the cash-flow chart.</p>}
     </Panel><Panel title="Upcoming obligations">
-      {d && <dl className="plat-facts"><dt>Supplier payables</dt><dd>{money(d.payables_due)}</dd><dt>Recorded debt principal</dt><dd>{money(d.debt_outstanding)}</dd>
+      {d && <dl className="plat-facts"><dt>Supplier payables</dt><dd>{money(d.payables_due)}</dd><dt>Debt outstanding (after repayments)</dt><dd>{money(d.debt_outstanding)}</dd><dt>Debt principal as recorded</dt><dd>{money(d.debt_recorded ?? d.debt_outstanding)}</dd>
       <dt>Invoice balance</dt><dd>{money(d.invoices_due)}</dd></dl>}
       <div className="plat-links"><Link to="/planning">Run a stress scenario ↗</Link><Link to="/workflow">Check credit review progress ↗</Link><Link to="/portfolio">Track repayment obligations ↗</Link></div>
     </Panel></div>
@@ -148,10 +157,8 @@ export function Registry({enterprise, enterprises = [], onSelectEnterprise, onCh
   const base = "/enterprises/"+enterprise.id;
   const accounts = useResource<Row[]>(base+"/accounts");
   const records = useResource<Row[]>(["profile","files"].includes(collection) ? null : base+"/"+collection);
-  const [csv,setCsv] = useState("");
-  const [preview,setPreview] = useState<unknown>();
+  const [notice,setNotice] = useState("");
   const [error,setError] = useState("");
-  const [busy,setBusy] = useState(false);
   const accountOptions = options(accounts.data || [],"name");
   const moneyField = (name:string,label:string) => ({...number(name,label),step:0.01});
   const obligation = [txt("reference","Reference"),txt("counterparty","Counterparty"),dateField("issued_on","Issued on"),
@@ -169,11 +176,6 @@ export function Registry({enterprise, enterprises = [], onSelectEnterprise, onCh
     debts:[txt("name","Debt reference"),moneyField("principal","Principal (₹)"),number("annual_rate","Annual rate (%)"),moneyField("monthly_payment","Monthly payment (₹)"),dateField("opened_on","Opened")],
     assets:[txt("name","Asset"),txt("category","Category"),moneyField("value","Valuation (₹)"),dateField("valued_on","Valuation date"),{name:"liquid",label:"Liquid reserve",type:"checkbox"}],
   };
-  async function importCsv(commit:boolean) {
-    setBusy(true);setError("");
-    try {setPreview(await call(base+"/transactions/import","POST",{csv_text:csv,preview:!commit}));if(commit)records.reload();}
-    catch(e){setError((e as Error).message);}finally{setBusy(false);}
-  }
   const activeFields = (collection === "profile" ? enterpriseFields : fields[collection] || []).map(f=>{
     const value=(collection === "profile" ? (creatingEnterprise ? undefined : enterprise) : record)?.[f.name];
     return value===undefined||value===null ? f : {...f,initial:value as string|number|boolean};
@@ -212,11 +214,17 @@ export function Registry({enterprise, enterprises = [], onSelectEnterprise, onCh
           return;
         }
         const dest=base+"/"+collection;
-        if(record){await call(dest+"/"+record.id,"PUT",{...values,version:record.version});setRecord(undefined);}
-        else await call(dest,"POST",values);
+        setNotice("");
+        let saved:Row|undefined;
+        if(record){saved=await call<Row>(dest+"/"+record.id,"PUT",{...values,version:record.version});setRecord(undefined);}
+        else saved=await call<Row>(dest,"POST",values);
+        if(collection==="debts") setNotice(saved?.loan_id
+          ? "Saved. A repayment schedule now exists for this debt: open Financing → Loans and repayments to record repayments. Your outstanding debt updates as you do."
+          : "Saved. No repayment schedule was created: enter a monthly payment larger than the monthly interest to track repayments.");
         records.reload();if(collection==="accounts")accounts.reload();
       }} />
       <Status error={error}/>
+      {notice&&collection==="debts"&&<p role="status" className="plat-status">{notice} <Link to="/portfolio">Open loans and repayments →</Link></p>}
       {record && (
         <div className="plat-tools" style={{ marginTop: 8 }}>
           <Button variant="secondary" onClick={()=>setRecord(undefined)}>Cancel edit</Button>
@@ -253,19 +261,13 @@ export function Registry({enterprise, enterprises = [], onSelectEnterprise, onCh
       </Panel>
     ) : (
       <Panel title={`Saved ${collection} for ${enterprise.name}`}><Status error={records.error} busy={records.busy}/>
-        <Records rows={records.data||[]} columns={fields[collection].slice(0,6).map(f=>f.name)} name={"registry-"+collection} onSelect={setRecord}/>
+        <Records rows={records.data||[]} columns={[...fields[collection].slice(0,6).map(f=>f.name),...(collection==="debts"?["loan_id"]:[])]} name={"registry-"+collection} onSelect={setRecord}/>
       </Panel>
     )}</div>}
       </>:null}))}/>
     {record&&["transactions","invoices","payables"].includes(collection)&&<EvidenceFiles enterprise={enterprise.id} relation={collection.slice(0,-1)} recordId={record.id}/>}
-    {!readOnly && collection==="transactions" && <Panel title="Import a CSV">
-      <p>Use the account ID in the ledger. Required headers are posted_on, account_id, kind, category and amount.</p>
-      <Input label="CSV file" type="file" accept=".csv,text/csv" onChange={e=>{const file=e.currentTarget.files?.[0];if(file&&file.size<=150000)void file.text().then(t=>{setCsv(t);setPreview(undefined);});else if(file)setError("CSV exceeds 150 KB.");}}/>
-      <Textarea label="CSV text" rows={4} value={csv} onChange={e=>{setCsv(e.target.value);setPreview(undefined);}}/>
-      <Status error={error}/><div className="plat-tools"><Button variant="secondary" disabled={busy||csv.length<10} onClick={()=>void importCsv(false)}>Preview import</Button>
-      <Button disabled={busy||!preview} onClick={()=>void importCsv(true)}>Import records</Button></div>
-      {preview!==undefined && <pre>{JSON.stringify(preview,null,2)}</pre>}
-    </Panel>}
+    {!readOnly && !["profile","files"].includes(collection) && <ImportCentre enterprise={enterprise.id} defaultKind={collection}
+      onDone={()=>{records.reload();accounts.reload();onChange();}}/>}
   </Page>;
 }
 
@@ -318,10 +320,13 @@ export function Planning({enterprise}:{enterprise:number}) {
       <p>{(active?.configuration as {observation_period?:string}|undefined)?.observation_period&&"Expense scenario referenced an official annual inflation observation."}</p><ul className="plat-statlist"><li>Monthly payment <b>{money(answer.monthly_payment)}</b></li>
       <li>Total interest <b>{money(answer.total_interest)}</b></li><li>Cash after payment <b>{money(answer.base_cash_after_payment)}</b></li>
       <li>Stressed cash after payment <b>{money(answer.stressed_cash_after_payment)}</b></li>
+      {answer.expansion_cash_after_payment!=null&&<li>Cash after payment, with the expansion <b>{money(answer.expansion_cash_after_payment)}</b></li>}
+      {answer.payback_months!=null&&<li>Investment paid back from the extra cash in <b>{answer.payback_months.toFixed(1)} months</b></li>}
       {answer.base_dscr!=null&&<li>Debt-service cover (normal) <b>{answer.base_dscr.toFixed(2)}×</b></li>}
       {answer.stressed_dscr!=null&&<li>Debt-service cover (stressed) <b>{answer.stressed_dscr.toFixed(2)}×</b>{" "}
         {(()=>{const v=verdict(answer.stressed_dscr);return v?<span className={"plat-pill "+v[1]}>{v[0]}</span>:null;})()}</li>}</ul>
       <p className="plat-muted">Debt-service cover is monthly net cash divided by the instalment; below 1.0× the business cannot pay from operations alone.</p>
+      <p role="note">{reading(answer.base_cash_after_payment, answer.stressed_cash_after_payment)}</p>
       <div className="plat-chart"><ResponsiveContainer><LineChart data={answer.schedule}><XAxis dataKey="month"/><YAxis/><Tooltip formatter={v=>money(v)}/>
         <CartesianGrid vertical={false}/><Line dataKey="balance" type="monotone" stroke={pal.chart.indigo} dot={false}/></LineChart></ResponsiveContainer></div></Panel>}
   </Page>;
