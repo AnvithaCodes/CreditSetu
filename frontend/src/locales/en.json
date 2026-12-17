@@ -906,5 +906,9 @@
     "history": "Everything that has happened",
     "empty": "Nothing has been recorded yet.",
     "error": "The history could not be loaded right now."
+  },
+  "application": {
+    "title": "Your application",
+    "note": "What you applied for and the inputs the model used, from your connected data sources (synthetic data in this prototype)."
   }
 }

@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
 import { ArrowLeft, ArrowRight, BadgeCheck, MessageSquareText, RotateCcw } from "lucide-react";
-import { api, ApiError } from "../api";
+import { api, ApiError, formatFeature } from "../api";
 import { useAuth } from "../auth";
 import { BandGauge, Button, EmptyState, Pill, Skeleton } from "../components/ui";
 import { APPLICANT_GAUGE, reasonText, VERDICT_LABEL, VERDICT_SUMMARY, verdictFor } from "../lib/dashboard";
@@ -222,6 +222,7 @@ export function ResultPage() {
             </section>
           </Stagger.Item>
         </Stagger>
+        <ApplicationInputs features={data.detail.features} />
         <section className="cs-card cs-result__theater" id="result-theater-card" data-source-target="reasons">
           <DecisionTheater score={score} card={data.card} />
           <CardListen
@@ -246,5 +247,42 @@ export function ResultPage() {
       {header}
       <Crossfade id={phase}>{body}</Crossfade>
     </div>
+  );
+}
+
+
+/** What the applicant applied for (loan amount first) and the inputs the model was scored on. */
+const INPUT_ORDER = [
+  "loan_amount_requested",
+  "transaction_frequency",
+  "recharge_interval_cv",
+  "transaction_amount_stability",
+  "inventory_turnover_sim",
+  "digital_engagement_score",
+  "business_vintage_months",
+] as const;
+
+export function ApplicationInputs({ features: given }: { features: object }) {
+  const { t } = useTranslation();
+  const features = given as Record<string, number | undefined>;
+  const rows = INPUT_ORDER.filter((k) => typeof features[k] === "number");
+  if (!rows.length) return null;
+  return (
+    <section className="cs-card cs-result__inputs" aria-labelledby="result-inputs">
+      <div className="cs-tile__head">
+        <h2 className="cs-tile__title" id="result-inputs">
+          {t("application.title")}
+        </h2>
+      </div>
+      <p className="cs-tile__note">{t("application.note")}</p>
+      <dl className="cs-result__inputs-list">
+        {rows.map((k) => (
+          <div key={k} className={k === "loan_amount_requested" ? "cs-result__input cs-result__input--lead" : "cs-result__input"}>
+            <dt>{t(`feature.${k}`)}</dt>
+            <dd>{formatFeature(k, features[k] as number)}</dd>
+          </div>
+        ))}
+      </dl>
+    </section>
   );
 }

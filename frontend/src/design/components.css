@@ -12398,3 +12398,37 @@ body:has([aria-modal="true"], [role="menu"], .cs-cmd__panel, .cs-review) .cs-off
   border: 0;
   flex: 1;
 }
+
+/* My result: what the applicant applied for and the inputs the model used. */
+.cs-result__inputs-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(12rem, 100%), 1fr));
+  gap: var(--space-3);
+  margin: var(--space-3) 0 0;
+}
+
+.cs-result__input {
+  display: grid;
+  gap: var(--space-1);
+  padding: var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-2);
+  background: var(--surface-2);
+}
+
+.cs-result__input dt {
+  color: var(--ink-muted);
+  font-size: var(--text-12);
+}
+
+.cs-result__input dd {
+  margin: 0;
+  color: var(--ink);
+  font-size: var(--text-18);
+  font-weight: var(--weight-semibold);
+  font-variant-numeric: tabular-nums;
+}
+
+.cs-result__input--lead {
+  border-color: var(--accent);
+}

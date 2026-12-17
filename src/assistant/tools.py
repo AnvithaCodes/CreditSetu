@@ -122,6 +122,22 @@ def _enrich_pct(val: float) -> dict:
     }
 
 
+def application_inputs(a: Applicant) -> list[dict]:
+    """The application's recorded inputs (what the connected data sources supplied when the
+    application started; synthetic in this prototype), loan amount first, labelled and formatted."""
+    from src.synthetic_generator import FEATURE_LABELS, MODEL_FEATURES
+    order = ["loan_amount_requested"] + [f for f in MODEL_FEATURES if f != "loan_amount_requested"]
+    out = []
+    for f in order:
+        value = getattr(a, f, None)
+        if value is None:
+            continue
+        label, unit = FEATURE_LABELS.get(f, (f, ""))
+        out.append({"feature": f, "label": label, "unit": unit, "value": float(value),
+                    "display": format_feature_value(f, float(value))})
+    return out
+
+
 def tool_get_my_result(ctx: ToolContext, include_passport: bool = False) -> dict:
     a = ctx.get_own_applicant()
     if a is None or not a.score_logs:
@@ -189,6 +205,11 @@ def tool_get_my_result(ctx: ToolContext, include_passport: bool = False) -> dict
             "refer_pct_int": int(round(resp["thresholds"]["refer"] * 100)),
         },
         "verification_code": None if not include_passport else ctx.cards[-1]["payload"].get("verification_code"),
+        # What the application asked for and was scored on: the loan amount requested and the
+        # behavioural inputs from the connected data sources (synthetic in this prototype).
+        "application_inputs": application_inputs(a),
+        "inputs_source": "Recorded from the applicant's connected data sources when the application started "
+                         "(synthetic data in this prototype). The loan amount requested is one of these inputs.",
     }
     return out
 
@@ -488,7 +509,7 @@ def tool_navigate(ctx: ToolContext, section: str) -> dict:
 ANTHROPIC_TOOLS = [
     {
         "name": "get_my_result",
-        "description": "Get the signed-in applicant's latest credit decision, 95% likelihood range, band, policy thresholds, and optionally passport details.",
+        "description": "Get the signed-in applicant's latest credit decision, 95% likelihood range, band, policy thresholds, the application's recorded inputs (including the loan amount requested, transaction frequency and business age), and optionally passport details. Use it whenever the applicant asks how much they applied for or what their application contains.",
         "input_schema": {
             "type": "object",
             "properties": {"include_passport": {"type": "boolean", "description": "Set true if the applicant asked about their Credit Passport or verification code."}},
