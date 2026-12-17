@@ -172,26 +172,17 @@ test.describe("Android app, phone screen", () => {
     expect(meta).toBe(bg);
   });
 
-  test("on the bundled demo data the badge docks in the strip and hides behind the drawer", async ({ page }) => {
+  test("on the bundled demo data the Demo data badge shows (it floats: there is no strip to dock in)", async ({ page }) => {
     await page.goto("/staff?demo=1&offline=1");
     await page.getByRole("button", { name: /Rohan Iyer/ }).click();
     await expect(page).toHaveURL(/\/officer\/overview/);
-    await expect(page.locator(".cs-offline--docked")).toBeVisible();
-    await expect(page.locator(".cs-offline--floating")).toBeHidden();
+    await expect(page.locator(".cs-offline--floating")).toBeVisible();
+    await expect(page.locator(".cs-offline--docked")).toHaveCount(0);
 
     await page.goto("/workflow?offline=1");
     await expect(page.getByText("Demo data · no live updates")).toBeVisible();
     await expect(page.getByText(/not in the offline demo data|the server did not answer/i)).toHaveCount(0);
 
-    await page.getByRole("button", { name: "Open menu" }).click();
-    const badge = page.locator(".cs-offline--docked");
-    const coveredByDrawer = await badge.evaluate((el) => {
-      const r = el.getBoundingClientRect();
-      const top = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
-      return !el.contains(top);
-    });
-    expect(coveredByDrawer).toBe(true);
-    await page.keyboard.press("Escape");
 
     // Sign out Rohan before opening /staff?demo=1 for Dr. Meera Nair (otherwise StaffPage redirects back to /officer/overview).
     await page.getByRole("button", { name: /Rohan Iyer/i }).click();
