@@ -9,7 +9,7 @@ from sqlalchemy import DateTime, ForeignKey, Integer, String, Text, UniqueConstr
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Mapped, mapped_column
 
-from .core import Base, SessionLocal, User, audit, current_user, get_db
+from .core import STAFF_ROLES, Base, SessionLocal, User, audit, current_user, get_db
 from .intelligence import FEED, INDICATORS, indicators, news, refresh_public
 
 router = APIRouter(tags=["economic newsroom"])
@@ -194,8 +194,10 @@ def execute_refresh(job_id):
 
 @router.post("/newsroom/refresh", status_code=202)
 def schedule_refresh(tasks: BackgroundTasks, db=Depends(get_db), user=Depends(current_user)):
-    if user.role != "admin":
-        raise HTTPException(403, "An administrator must refresh the source snapshots")
+    # Bank staff (officer, supervisor, compliance, admin) may pull the latest official sources;
+    # the cooldown, the single active run and the audit entry below still apply to everyone.
+    if user.role not in STAFF_ROLES:
+        raise HTTPException(403, "Only bank staff can refresh the official sources")
     now = utcnow()
     db.execute(
         update(RefreshRun).where(RefreshRun.status == "running", RefreshRun.started_at < now - timedelta(minutes=10))

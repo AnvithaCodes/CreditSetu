@@ -111,7 +111,9 @@
 .reg-pdf { width: 100%; min-height: 22rem; margin-top: 0.7rem; border: 1px solid var(--border); border-radius: var(--radius-2); }
 .reg-chat { display: flex; flex-direction: column; gap: 0.75rem; }
 .reg-composer-row { display: flex; gap: 10px; align-items: flex-end; }
-.reg-composer-row textarea { flex: 1; border-radius: var(--control-radius); padding: 10px 12px; border: 1px solid var(--border-strong); resize: vertical; }
+/* The Textarea component wraps the field in a label: that wrapper takes the free width. */
+.reg-composer-row > :not(button) { flex: 1 1 auto; min-width: 0; }
+.reg-composer-row textarea { width: 100%; min-height: 3.25rem; box-sizing: border-box; border-radius: var(--control-radius); padding: 10px 12px; border: 1px solid var(--border-strong); resize: vertical; }
 .reg-composer-row button { padding: 10px 18px; white-space: nowrap; }
 .reg-filters-details summary { font-size: 13px; color: var(--ink-muted); }
 

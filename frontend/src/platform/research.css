@@ -143,6 +143,8 @@
 .published-research .table-wrap { overflow-x: auto; }
 .published-research table { width: 100%; border-collapse: collapse; font-size: 0.9rem; font-variant-numeric: tabular-nums; }
 .published-research th, .published-research td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--border); white-space: nowrap; }
+/* Numeric columns line up under their right-aligned headers (DataTable marks them .cs-table__num). */
+.published-research td.cs-table__num, .published-research th.cs-table__num { text-align: right; font-variant-numeric: tabular-nums; }
 .published-research th { font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.04em; color: var(--text-3); font-weight: 650; }
 .published-research td.num, .published-research th.num { text-align: right; }
 .published-research tr.highlight td { background: var(--brand-2); }
