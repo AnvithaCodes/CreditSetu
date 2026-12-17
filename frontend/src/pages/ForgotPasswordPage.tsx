@@ -43,7 +43,7 @@ export function ForgotPasswordPage() {
   }
 
   return (
-    <AuthLayout titleId="forgot-title" strip={t("auth.synthetic")}>
+    <AuthLayout titleId="forgot-title">
       <div className="cs-login__intro">
         <h2 className="cs-login__title" id="forgot-title">
           {t("auth.forgotTitle")}

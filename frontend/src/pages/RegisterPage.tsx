@@ -66,7 +66,7 @@ export function RegisterPage() {
   }
 
   return (
-    <AuthLayout titleId="register-title" strip={t("auth.synthetic")}>
+    <AuthLayout titleId="register-title">
       <div className="cs-login__intro">
         <p className="cs-eyebrow">{t("auth.stepOf", { n: step + 1, total: 2 })}</p>
         <h2 className="cs-login__title" id="register-title" ref={headingRef} tabIndex={-1}>

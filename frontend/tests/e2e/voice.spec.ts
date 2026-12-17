@@ -95,9 +95,8 @@ test("the applicant home is fully in Hindi, honesty rules intact", async ({ page
   await expect(page.locator(".cs-bandgauge__legend")).toContainText(hi.gauge.borderline);
   // Reasons come from the API's reason_key, so they are Hindi too.
   await expect(page.locator(".cs-tile--reasons")).toContainText(hi.reason.recharge_interval_cv.helps);
-  // Applicant nav and the synthetic-data strip follow the language; the strip stays visible.
+  // The applicant nav follows the language.
   await expect(page.getByRole("link", { name: hi.appNav.result }).first()).toBeVisible();
-  await expect(page.locator(".cs-demo-strip")).toHaveText(hi.appNav.strip);
   // Still a range, never one exact number.
   expect((await page.locator(".cs-bandgauge__numeral").first().textContent())?.replace(/\s+/g, "")).toMatch(
     /^\d+–\d+%$/,

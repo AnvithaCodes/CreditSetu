@@ -5,7 +5,7 @@ import { ArrowRight, BadgeCheck, Gauge, PlayCircle, RotateCcw, ShieldCheck, Smar
 import { useDemo } from "../demo/DemoTour";
 import { useAuth } from "../auth";
 import type { ClaimRow, ConstellationPoint, ModelCard } from "../api";
-import { BandGauge, Button, Pill, Skeleton, SyntheticStrip, VerdictChip } from "../components/ui";
+import { BandGauge, Button, Pill, Skeleton, VerdictChip } from "../components/ui";
 import { LanguageMenu } from "../components/chrome/LanguageMenu";
 import { SetuMark } from "../design/logo";
 import { ConstellationField } from "../components/chrome/ConstellationField";
@@ -65,9 +65,6 @@ export function LandingPage() {
 
   return (
     <div className="cs-landing cs-landing--bharat">
-      <SyntheticStrip className="cs-demo-strip cs-landing__strip" icon={false}>
-        {t("appNav.strip")}
-      </SyntheticStrip>
 
       <header className="cs-landing__bar">
         <Link className="cs-landing__brand" to="/" aria-label={t("landing.nav.home")}>

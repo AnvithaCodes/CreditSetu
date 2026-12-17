@@ -67,7 +67,6 @@ test("register -> welcome wizard -> home: a new applicant gets their own applica
 
   await expect(page).toHaveURL(/\/home$/);
   await expect(page.getByText("Sunita Devi").first()).toBeVisible();
-  await expect(page.locator(".cs-synthetic-strip, .cs-demo-strip").first()).toBeVisible();
 
   // The account and its application, as the API reports them (a ULID, never a number).
   const me = await page.evaluate(async () => (await fetch("/api/auth/me")).json());

@@ -25,7 +25,6 @@ export { Sparkline, type SparklineProps } from "./Sparkline";
 export { Stepper, type Step, type StepperProps } from "./Stepper";
 export { StepGoal, type StepGoalProps } from "./StepGoal";
 export { Switch, type SwitchProps } from "./Switch";
-export { SyntheticStrip, type SyntheticStripProps } from "./SyntheticStrip";
 export { RouteTabs, isRouteTabActive, type RouteTab, type RouteTabsProps } from "./RouteTabs";
 export { Tabs, type TabItem, type TabsProps } from "./Tabs";
 export { Textarea, type TextareaProps } from "./Textarea";

@@ -7,6 +7,7 @@ import { driftQuarters, reliabilityBins } from "../../lib/research";
 import { Crossfade, Stagger } from "../../motion";
 import { Experiments, RealData } from "../../platform/ResearchPage";
 import { ExplainabilitySection } from "./Explainability";
+import "../../platform/platform.css";
 import "../../platform/research.css";
 import { HealthStat, Means, NOT_SHOW, NotShow, ProvenancePanel, ResearchHeader, Section, useResearchData, type Mode } from "./shared";
 

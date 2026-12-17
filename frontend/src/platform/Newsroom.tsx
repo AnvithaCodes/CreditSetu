@@ -74,7 +74,9 @@ export default function Newsroom({ user }:{user?:User}) {
   const [view,setView]=useState<View>("Latest updates");
   const feed=useResource<Feed>(view==="Latest updates"||view==="Watchlists"?"/newsroom/feed":null);
   const datasets=useResource<Dataset[]>(view==="Indicator explorer"?"/indicators":null);
-  const health=useResource<Health>(user?.role==="admin"?"/newsroom/source-health":null);
+  // Bank staff may pull the latest official sources (the API enforces the same rule and a cooldown).
+  const canRefresh=["officer","supervisor","compliance","admin"].includes(user?.role??"");
+  const health=useResource<Health>(canRefresh?"/newsroom/source-health":null);
   const bookmarks=useResource<Article[]>(hasWorkspace&&(view==="Latest updates"||view==="Watchlists")?"/newsroom/bookmarks":null);
   const lists=useResource<Watchlist[]>(hasWorkspace&&view==="Watchlists"?"/newsroom/watchlists":null);
   const [error,setError]=useState("");
@@ -124,10 +126,11 @@ export default function Newsroom({ user }:{user?:User}) {
           <Select label="Topic" value={topic} onChange={e=>setTopic(e.target.value)} options={topics.map(t=>({value:t,label:pretty(t)}))}/>
           {hasWorkspace&&<Button size="sm" variant="secondary" onClick={()=>{setSavedOnly(!savedOnly);setTopic("all");}}>{savedOnly?"Show all notices":"Show bookmarks"}</Button>}
           {text&&<Button size="sm" variant="secondary" onClick={()=>setText("")}>Clear watchlist filter ({text})</Button>}
-          {user?.role==="admin"&&<Button size="sm" disabled={saving||Boolean(activeJob)} onClick={()=>void action(async()=>{
+          {canRefresh&&<Button size="sm" disabled={saving||Boolean(activeJob)} onClick={()=>void action(async()=>{
             const job=await call<Job>("/newsroom/refresh","POST");setRequest(job);feed.reload();health.reload();
-          })}>{activeJob?"Refresh running…":"Refresh now"}</Button>}
+          })}>{activeJob?"Refreshing…":"Refresh now"}</Button>}
         </div>
+        {!canRefresh&&user?.role==="researcher"&&<p className="plat-muted">The notices are a saved snapshot of the official RBI feed. A bank staff account (officer or administrator) can refresh it to today&apos;s notices.</p>}
         <Status busy={feed.busy||bookmarks.busy} error={feed.error||bookmarks.error}/>
         <p className="plat-muted">Snapshot retrieved {stamp(feed.data?.retrieved)} · {visible.length} matching notices</p>
         <div className="plat-feed">

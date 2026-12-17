@@ -26,7 +26,6 @@ import {
   Drawer,
   Popover,
   Switch,
-  SyntheticStrip,
   type CommandItem,
 } from "../ui";
 import { prefetchResult, ScreenFallback } from "../../routes";
@@ -296,9 +295,6 @@ function ApplicantChrome({ prefs }: { prefs: Preferences }) {
           </div>
         </header>
 
-        <SyntheticStrip className="cs-demo-strip" icon={false}>
-          {t("appNav.strip")}
-        </SyntheticStrip>
 
         <main className="cs-app__main cs-workspace__main" id="main" tabIndex={-1}>
           <div className="cs-page-frame">
@@ -520,9 +516,6 @@ function WorkspaceChrome({ role, prefs }: { role: Role; prefs: Preferences }) {
           </div>
         </header>
 
-        <SyntheticStrip className="cs-demo-strip" icon={false}>
-          Demo: synthetic data
-        </SyntheticStrip>
 
         <main className="cs-app__main cs-workspace__main" id="main" tabIndex={-1}>
           <div className="cs-page-frame">

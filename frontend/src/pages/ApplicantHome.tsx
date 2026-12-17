@@ -291,7 +291,6 @@ export function ApplicantHome() {
                 <BadgeCheck aria-hidden="true" focusable="false" size={16} />
                 {t("home.passport")}
               </Link>
-              <Pill>{t("home.synthetic")}</Pill>
             </div>
           </div>
           <PageArt kind="street" />
