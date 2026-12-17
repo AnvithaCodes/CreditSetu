@@ -273,6 +273,13 @@ export function ApplicationInputs({ features: given }: { features: object }) {
         <h2 className="cs-tile__title" id="result-inputs">
           {t("application.title")}
         </h2>
+        <CardListen
+          id="result-inputs"
+          text={readAlong([
+            `${t("application.title")}.`,
+            ...rows.map((k) => `${t(`feature.${k}`)}: ${formatFeature(k, features[k] as number)}.`),
+          ])}
+        />
       </div>
       <p className="cs-tile__note">{t("application.note")}</p>
       <dl className="cs-result__inputs-list">
