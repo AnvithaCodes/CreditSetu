@@ -183,26 +183,28 @@ test.describe("Android app, phone screen", () => {
     await expect(page.getByText("Demo data · no live updates")).toBeVisible();
     await expect(page.getByText(/not in the offline demo data|the server did not answer/i)).toHaveCount(0);
 
+    // The floating badge steps aside while the drawer is open.
+    await page.getByRole("button", { name: "Open menu" }).click();
+    await expect(page.locator(".cs-offline--floating")).toBeHidden();
+    await page.keyboard.press("Escape");
+
 
     // Sign out Rohan before opening /staff?demo=1 for Dr. Meera Nair (otherwise StaffPage redirects back to /officer/overview).
     await page.getByRole("button", { name: /Rohan Iyer/i }).click();
     await page.getByRole("menuitem", { name: "Sign out" }).click();
     await expect(page).toHaveURL(/\/staff/);
 
-    // Researcher model page offline: no 503 toast for /api/research/comprehension, and the open user menu sits above the docked badge.
+    // Researcher model page offline: no 503 toast for /api/research/comprehension, and the badge steps aside for the open user menu.
     await page.goto("/staff?demo=1&offline=1");
     await page.getByRole("button", { name: /Dr\. Meera Nair/ }).click();
     await expect(page).toHaveURL(/\/research\/model/);
     await expect(page.getByText("Model card")).toBeVisible();
     await expect(page.getByText(/the server did not answer|not in the offline demo data/i)).toHaveCount(0);
 
+    await expect(page.locator(".cs-offline--floating")).toBeVisible();
     await page.getByRole("button", { name: /Dr\. Meera Nair/i }).click();
     await expect(page.locator(".cs-menu")).toBeVisible();
-    const coveredByMenu = await badge.evaluate((el) => {
-      const r = el.getBoundingClientRect();
-      const top = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
-      return !el.contains(top);
-    });
-    expect(coveredByMenu).toBe(true);
+    // The floating badge steps aside while a menu is open, so it never covers the menu.
+    await expect(page.locator(".cs-offline--floating")).toBeHidden();
   });
 });
