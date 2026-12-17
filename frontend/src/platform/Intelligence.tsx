@@ -4,7 +4,7 @@ import { Editor, GridTable, Page, Panel, Status, call, money, pretty, useResourc
 import { Button } from "../components/ui";
 import { useThemePalette } from "./themePalette";
 
-type Scheme = {id:string;name:string;floor:number;ceiling:number;prior:boolean;matches:boolean;source:string};
+type Scheme = {id:string;name:string;floor:number;ceiling:number;prior:boolean;matches:boolean;source:string;reason?:string|null;above_published_limit?:boolean};
 type Saved = Scheme & {amount:number;repaid_tarun:boolean;stage:string;note:string;updated_at:string};
 
 export function Financing({enterprise}:{enterprise?:number}) {
@@ -14,16 +14,22 @@ export function Financing({enterprise}:{enterprise?:number}) {
   const items=useResource<Scheme[]>("/schemes?amount="+criteria.amount+"&repaid_tarun="+criteria.repaid_tarun);
   const endpoint=enterprise ? "/enterprises/"+enterprise+"/financing-options" : null;
   const saved=useResource<Saved[]>(endpoint);
+  // The newest loan application of this enterprise, so the amount to check can come from it.
+  const applications=useResource<{id:number;title:string;requested_amount:number}[]>(enterprise ? "/workflows?enterprise_id="+enterprise : null);
+  const latestApplication=applications.data?.find(a=>a.requested_amount>0);
   const option=items.data?.find(s=>s.id===selection) || saved.data?.find(s=>s.id===selection);
   const previous=saved.data?.find(s=>s.id===selection);
   const bands=items.data?.map(s=>({...s, range:[s.floor,s.ceiling]})) || [];
 
-  return <Page title="Financing discovery" description="Compare published PMMY bands, track lender follow-ups and check the official conditions. Lenders make the eligibility decision.">
+  return <Page title="Financing discovery" description="Compare the published PMMY bands, track lender follow-ups and check the official conditions. This is a screen of published rules, not an application or a lender decision.">
     <div className="plat-split"><Panel title="Match a financing band"><Editor fields={[
       {name:"amount",label:"Amount sought (₹)",type:"number",min:1,max:100000000,step:1,initial:criteria.amount},
       {name:"repaid_tarun",label:"A previous Tarun loan was successfully repaid",type:"checkbox"},
     ]} reset={false} button="Check published bands" submit={async v=>{C(v as typeof criteria);S("");}}/>
-    <Status error={items.error} busy={items.busy}/></Panel>
+    {latestApplication&&<p className="plat-muted">Your latest application, {latestApplication.title}, asks for {money(latestApplication.requested_amount)}.{" "}
+      <Button size="sm" variant="secondary" onClick={()=>{C({...criteria,amount:Math.round(latestApplication.requested_amount)});S("");}}>Check that amount</Button></p>}
+    <Status error={items.error} busy={items.busy}/>
+    {items.data?.[0]?.above_published_limit&&<p role="status" className="plat-error">This amount is above the highest published PMMY limit of {money(2000000)}, so no band covers it.</p>}</Panel>
     <Panel title="Published amount ranges">
       <div className="plat-chart"><ResponsiveContainer><BarChart data={bands} layout="vertical" margin={{right:24}}>
         <CartesianGrid horizontal={false}/><XAxis type="number" tickFormatter={v=>v/100000+"L"} domain={[0,2000000]}/>
@@ -37,6 +43,7 @@ export function Financing({enterprise}:{enterprise?:number}) {
     <div className="plat-kpis">{items.data?.map(s=><section key={s.id} className="plat-panel"><h2>{s.name}</h2>
       <p>{s.floor ? "Above "+money(s.floor)+" to " : "Up to "}{money(s.ceiling)}</p>
       {s.prior&&<p>Previous Tarun repayment required.</p>}<span className={"plat-pill "+(s.matches?"matched":"")}>{s.matches?"Matches selected conditions":"Outside selected conditions"}</span>
+      {!s.matches&&s.reason&&<p className="plat-muted">{s.reason}</p>}
       <div className="plat-links"><a href={s.source} target="_blank" rel="noreferrer">Official scheme details ↗</a>
         {endpoint&&<Button size="sm" variant="secondary" onClick={()=>S(s.id)}>Shortlist</Button>}</div></section>)}</div>
     {endpoint&&<Panel title="Enterprise financing shortlist"><Status busy={saved.busy} error={saved.error}/>

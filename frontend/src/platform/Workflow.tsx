@@ -2,27 +2,62 @@ import { apiWebSocketUrl } from "../lib/apiUrl";
 import { tokenMode } from "../lib/platform";
 import { accessToken } from "../lib/tokenStore";
 import { Link, useSearchParams } from "react-router-dom";
-import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { getDemoStatus, subscribeDemoStatus } from "../demo/offline";
 import { Background, Controls, ReactFlow, MarkerType, Position, applyNodeChanges } from "@xyflow/react";
-import type { Connection, Node, Edge } from "@xyflow/react";
+import type { Connection, Node, Edge, ReactFlowInstance } from "@xyflow/react";
 import "@xyflow/react/dist/style.css";
 import { call, Editor, EnterpriseCombobox, GridTable, Page, Panel, percent, pretty, Status, useResource } from "./client";
-import { Button, Tabs } from "../components/ui";
+import { Button, Select, Tabs } from "../components/ui";
 import type { Enterprise, Row, User } from "./client";
 import { useThemePalette } from "./themePalette";
 import EvidenceFiles from "./EvidenceFiles";
 import DocumentScreening from "./DocumentScreening";
 
-type Task = { id:number; title:string; description:string; status:string; ready:boolean; estimated_duration:number;
+type Task = { id:number; title:string; task_type?:string; description:string; status:string; ready:boolean; estimated_duration:number;
   assigned_officer_id:number|null; x:number; y:number };
 type Person = {id:number;display_name:string;role:string};
 type Review = {id:number;task_id:number;reviewer_id:number;responded_at?:string;body?:string};
 type WorkflowState = {id:number;title:string;version:number;status:string;tasks:Task[];edges:{id:number;source:number;target:number;active?:boolean}[];
   implicit_dependencies?:{source:number;target:number}[];
   critical_path:number[];estimated_duration:number;progress:number;people:Person[];
-  messages:{id:number;body:string;author_id:number}[];events:{version:number;op?:string;event_type?:string}[];peer_reviews:Review[]};
+  messages:{id:number;body:string;author_id:number;author_name?:string|null;task_title?:string|null}[];
+  events:{version:number;op?:string;event_type?:string;actor_id?:number;actor_name?:string|null;task_title?:string|null}[];peer_reviews:Review[]};
 const statuses = ["pending", "in_progress", "awaiting_evidence", "awaiting_review", "completed", "skipped", "cancelled"];
+
+type TimelineEvent = WorkflowState["events"][number];
+/** Consecutive layout moves (dragging boxes on the graph) are one line, not one per revision. */
+export function timeline(events:TimelineEvent[]) {
+  const out:{key:string;text:string}[] = [];
+  let run:TimelineEvent[] = [];
+  const flush = () => {
+    if (!run.length) return;
+    const first = run[run.length-1].version, last = run[0].version;
+    out.push({key:"layout-"+last, text:"Graph layout rearranged · "+(first===last?"rev "+last:"revs "+first+"–"+last)});
+    run = [];
+  };
+  for (const e of events) {
+    if ((e.op || e.event_type) === "layout") { run.push(e); continue; }
+    flush();
+    const who = e.actor_name ? " · " + e.actor_name : "";
+    const what = e.task_title ? " · " + e.task_title : "";
+    out.push({key:String(e.version), text:pretty(e.op || e.event_type || "Updated") + what + who + " · rev " + e.version});
+  }
+  flush();
+  return out;
+}
+
+/** Says who may act on a task, mirroring the server's rules, so a button that would fail is explained first. */
+function whoActs(task:Task, user:User) {
+  const supervisor = ["supervisor","admin"].includes(user.role);
+  if (task.task_type === "decision" || task.task_type === "supervisor")
+    return supervisor ? "You can complete this task: decisions need a supervisor or administrator." : "Only a supervisor or administrator can complete this decision task. You can prepare the evidence and comment.";
+  if (task.task_type === "compliance")
+    return ["compliance","supervisor","admin"].includes(user.role) ? "You can complete this compliance review." : "Only a compliance officer, supervisor or administrator can complete this task.";
+  if (supervisor) return "As a supervisor you can edit, reassign and complete any task.";
+  return task.assigned_officer_id == null || task.assigned_officer_id === user.id
+    ? "You can work on this task." : "This task is assigned to another officer. Only they or a supervisor can edit it.";
+}
 
 export default function Workflow({ enterprise, user, enterprises = [], onSelectEnterprise }: {enterprise:number;user:User;enterprises?:Enterprise[];onSelectEnterprise?:(id:number)=>void}) {
   const palette = useThemePalette();
@@ -98,6 +133,20 @@ export default function Workflow({ enterprise, user, enterprises = [], onSelectE
     selected:t.id === (task?.id ?? selection), className:snapshot?.critical_path?.includes(t.id) ? "critical-node" : "" })), [snapshot, selection, task?.id]);
   const [canvasNodes, updateNodes] = useState<Node[]>([]);
   useEffect(()=>updateNodes(nodes),[nodes]);
+  // Fit the whole graph whenever its frame changes size (the panel beside it settles after its data
+  // loads) or a task is added, so no box is cut off at the edges.
+  const flowFrame = useRef<HTMLDivElement>(null);
+  const [flow, setFlow] = useState<ReactFlowInstance>();
+  const taskCount = canvasNodes.length;
+  useEffect(() => {
+    const frame = flowFrame.current;
+    if (!flow || !frame || typeof ResizeObserver === "undefined") return;
+    const fit = () => { void flow.fitView({ padding: 0.15, minZoom: 0.2 }); };
+    const watcher = new ResizeObserver(fit);
+    watcher.observe(frame);
+    fit();
+    return () => watcher.disconnect();
+  }, [flow, taskCount]);
   const explicit = snapshot?.edges || [];
   const dependencies = [
     ...explicit.map(edge => ({...edge,id:String(edge.id)})),
@@ -111,12 +160,18 @@ export default function Workflow({ enterprise, user, enterprises = [], onSelectE
     style:{stroke:"var(--dag-edge)",strokeWidth:3,strokeDasharray:edge.id.startsWith("implicit-")||edge.active===false?"6 4":undefined,opacity:edge.active===false?.45:1},
   }));
   const changeSelection = (next:number) => setSelection(next);
+  // The task-scoped tabs act on one task; choose it here as well as on the graph, table or board.
+  const taskPicker = snapshot?.tasks?.length ? <Select label="Task" value={String(task?.id ?? "")}
+    onChange={e => changeSelection(Number(e.target.value))}
+    options={snapshot.tasks.map(t => ({ value: String(t.id), label: t.title + " · " + pretty(t.status) }))} /> : null;
   function connect(c: Connection) {
     if (c.source && c.target) void mutate({op:"add_edge",source:+c.source,target:+c.target}).catch(() => {});
   }
   const allTabs = ["Graph", "Task table", "Stage board", "Activity", "Task & Peer Review", "Disclosure Screening", "Evidence Files"];
 
-  return <Page title="Credit workflow" description="Review dependencies, assignments and evidence from one shared application record.">
+  return <Page title={editable ? "Credit workflow" : "Loan applications"} description={editable
+    ? "Review dependencies, assignments and evidence from one shared application record."
+    : "Apply for a loan for your enterprise and follow its review. Submitting sends it to the bank's review team; you see the status here."}>
     <Status error={error} />
 
     {/* Top bar: Searchable Enterprise Combobox + Subtabs right at the top */}
@@ -150,13 +205,13 @@ export default function Workflow({ enterprise, user, enterprises = [], onSelectE
             <Panel title={snapshot.title}>
               {!editable ? <p>Application status: {pretty(snapshot.status)}.</p> : (
                 <>
-                  <div className="plat-flow">
-                    <ReactFlow colorMode="light" nodes={canvasNodes} edges={edges} fitView onNodesChange={changes=>updateNodes(current=>applyNodeChanges(changes,current))}
+                  <div className="plat-flow" ref={flowFrame}>
+                    {canvasNodes.length > 0 && <ReactFlow key={snapshot.id} colorMode="light" nodes={canvasNodes} edges={edges} fitView fitViewOptions={{ padding: 0.15, minZoom: 0.2 }} minZoom={0.2} onInit={setFlow} onNodesChange={changes=>updateNodes(current=>applyNodeChanges(changes,current))}
                       onNodeClick={(_, node) => changeSelection(+node.id)} onConnect={connect}
                       onNodeDragStop={(_, node) => {void mutate({op:"layout",task_id:+node.id,x:node.position.x,y:node.position.y}).catch(() => {});}}
                       onEdgesDelete={removed => {const edge=removed[0];if(edge)void mutate({op:"remove_edge",edge_id:+edge.id}).catch(() => {});}}>
                       <Background color={palette.border || "var(--border)"} /><Controls position="top-left" showZoom showFitView showInteractive />
-                    </ReactFlow>
+                    </ReactFlow>}
                   </div>
                   <div className="plat-split" style={{ marginTop: 14 }}>
                     <div><h3>Add review task (node)</h3><Editor fields={[{name:"title",label:"Task name"},{name:"estimated_duration",label:"Estimated hours",type:"number",min:1,initial:1}]}
@@ -178,11 +233,13 @@ export default function Workflow({ enterprise, user, enterprises = [], onSelectE
           <Panel title="Submit an application"><Editor fields={[
             {name:"title",label:"Application title"}, {name:"requested_amount",label:"Requested amount (₹)",type:"number",min:1,optional:true},
             {name:"tenure_months",label:"Term (months)",type:"number",min:1,step:1,optional:true},
-            {name:"assessment_id",label:"Linked assessment",optional:true,initial:linkedAssessment||undefined,
-              options:(assessments.data||[]).map(a=>({value:a.id,label:"Assessment #"+a.id+" · "+(a.sample_label||"manual")}))},
+            // A saved credit-score run for this enterprise (made on Lending → Assessment). Shown only
+            // when one exists: an applicant cannot create one, so an empty list would just confuse.
+            ...(assessments.data?.length ? [{name:"assessment_id",label:"Linked credit assessment",optional:true,initial:linkedAssessment||undefined,
+              options:assessments.data.map(a=>({value:a.id,label:"Assessment #"+a.id+" · "+(a.sample_label||"manual")}))}] : []),
             {name:"purpose",label:"Purpose",optional:true},
             ...(templates.data?.length ? [{name:"template_id",label:"Workflow template",optional:true,options:templates.data.map(t=>({value:t.id,label:t.name+" · "+t.version}))}] : []),
-          ]} key={(assessments.data?.length||0)+":"+linkedAssessment} button="Submit workflow" submit={async values => {
+          ]} key={(assessments.data?.length||0)+":"+linkedAssessment} button={editable ? "Submit workflow" : "Submit application"} submit={async values => {
             const next = await call<WorkflowState>("/workflows", "POST", {enterprise_id:enterprise,...values,submission_key:crypto.randomUUID()});
             setId(next.id); listing.reload();
           }} /></Panel>
@@ -206,14 +263,16 @@ export default function Workflow({ enterprise, user, enterprises = [], onSelectE
           <div key={s}><h3>{pretty(s)}</h3>{snapshot.tasks.filter(t=>t.status===s).map(t=><button key={t.id} onClick={()=>changeSelection(t.id)}>{t.title}</button>)}</div>)}</div>}
 
         {view === "Activity" && <div className="plat-split"><div><h3>Messages</h3>
-          {snapshot.messages?.map(m=><p key={m.id}>{m.body} <small>· member {m.author_id}</small></p>)}
+          {snapshot.messages?.map(m=><p key={m.id}>{m.body} <small>· {m.author_name || "Account "+m.author_id}{m.task_title?" · on "+m.task_title:""}</small></p>)}
           <Editor fields={[{name:"body",label:"Review comment"}]} button="Post comment" submit={async v=>{await mutate({op:"comment",...v});}} /></div>
-          <div><h3>Execution events</h3>{snapshot.events?.map(e=><p key={e.version}>{pretty(e.op || e.event_type || "Updated")} · rev {e.version}</p>)}</div></div>}
+          <div><h3>Execution events</h3>{timeline(snapshot.events||[]).map(e=><p key={e.key}>{e.text}</p>)}</div></div>}
 
         {view === "Task & Peer Review" && (
           <>
+            {taskPicker}
             {task && <div className="plat-inspect">
               <h3>{task.title}</h3>
+              <p className="plat-muted" role="note">{whoActs(task, user)}</p>
               <Link to={"/regulatory?task="+task.id}>Inspect legal evidence for this task ↗</Link>
               {findings.data?.map(f=><div className="plat-source" key={f.id}><a href={f.source_url} target="_blank" rel="noreferrer">{f.source_label}</a><p>{f.note}</p></div>)}
               <Editor key={task.id + ":" + snapshot.version} fields={[
@@ -236,12 +295,12 @@ export default function Workflow({ enterprise, user, enterprises = [], onSelectE
         )}
 
         {view === "Disclosure Screening" && (
-          task ? <DocumentScreening key={"screen:"+task.id} task={task.id} canRecord={["supervisor","compliance","admin"].includes(user.role)} onRecord={findings.reload}/>
+          task ? <>{taskPicker}<DocumentScreening key={"screen:"+task.id} task={task.id} canRecord={["supervisor","compliance","admin"].includes(user.role)} onRecord={findings.reload}/></>
                : <p className="plat-empty">Select a task node on the DAG to screen disclosures against RBI clauses.</p>
         )}
 
         {view === "Evidence Files" && (
-          task ? <EvidenceFiles key={task.id} enterprise={enterprise} relation="task" recordId={task.id}/>
+          task ? <>{taskPicker}<EvidenceFiles key={task.id} enterprise={enterprise} relation="task" recordId={task.id}/></>
                : <p className="plat-empty">Select a task node on the DAG to upload or inspect private evidence files.</p>
         )}
       </Panel>

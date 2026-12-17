@@ -9,7 +9,7 @@ from pydantic import BaseModel, Field
 from sqlalchemy import ForeignKey, LargeBinary, String, Text, select
 from sqlalchemy.orm import Mapped, mapped_column
 
-from .core import Base, Enterprise, User, accessible_enterprises, audit, can_access, current_user, get_db
+from .core import STAFF_ROLES, Base, Enterprise, User, accessible_enterprises, audit, can_access, current_user, get_db
 from .registry import Cohort, Invoice, Payable, Transaction
 from .workflow import LoanApplication, Task, Workflow
 
@@ -151,8 +151,24 @@ def cohort_member(db, user, cohort, enterprise_id):
         raise HTTPException(404,"Cohort not found")
 
 
-def notes_view(x):
-    return {name:getattr(x,name) for name in ("id","cohort_id","enterprise_id","author_id","kind","note","created_at")}
+def notes_view(x, names=None):
+    row = {name:getattr(x,name) for name in ("id","cohort_id","enterprise_id","author_id","kind","note","created_at")}
+    if names is not None:
+        # The review table names the enterprise and the author instead of showing record numbers.
+        row["enterprise"] = names["enterprises"].get(x.enterprise_id, f"Enterprise {x.enterprise_id}")
+        row["author"] = names["people"].get(x.author_id, f"Account {x.author_id}")
+    return row
+
+
+def note_names(db, rows):
+    enterprise_ids = {r.enterprise_id for r in rows}
+    people_ids = {r.author_id for r in rows}
+    return {
+        "enterprises": {e.id: e.name for e in db.scalars(select(Enterprise).where(Enterprise.id.in_(enterprise_ids)))}
+        if enterprise_ids else {},
+        "people": {u.id: u.display_name for u in db.scalars(select(User).where(User.id.in_(people_ids)))}
+        if people_ids else {},
+    }
 
 
 @router.get("/cohort-reviews")
@@ -164,7 +180,9 @@ def cohort_reviews(cohort_id: int | None = None, db=Depends(get_db), user=Depend
     grants = select(CohortGrant.cohort_id).where(CohortGrant.reviewer_id == user.id)
     owned = select(Cohort.id).where(Cohort.owner_id == user.id)
     statement = statement.where((CohortNote.cohort_id.in_(grants)) | (CohortNote.cohort_id.in_(owned)))
-    return [notes_view(row) for row in db.scalars(statement.order_by(CohortNote.id.desc()).limit(150))]
+    rows = list(db.scalars(statement.order_by(CohortNote.id.desc()).limit(150)))
+    names = note_names(db, rows)
+    return [notes_view(row, names) for row in rows]
 
 
 @router.post("/cohort-reviews/{cohort_id}", status_code=201)
@@ -175,10 +193,20 @@ def add_note(cohort_id: int, payload: NoteRequest, db=Depends(get_db), user=Depe
     db.flush()
     audit(db,user,"posted","cohort_note",row.id,row.enterprise_id)
     db.commit()
-    return notes_view(row)
+    return notes_view(row, note_names(db, [row]))
 
 class GrantRequest(BaseModel):
     reviewer_id: int = Field(gt=0)
+
+
+@router.get("/cohort-reviews/reviewers")
+def cohort_reviewers(db=Depends(get_db), user=Depends(current_user)):
+    """Colleagues a cohort can be shared with, by name: active staff other than the caller."""
+    if user.role not in STAFF_ROLES:
+        raise HTTPException(403, "Only bank staff share cohort reviews")
+    rows = db.scalars(select(User).where(User.active.is_(True), User.role.in_(STAFF_ROLES), User.id != user.id)
+                      .order_by(User.display_name).limit(200))
+    return [{"id": u.id, "display_name": u.display_name, "role": u.role} for u in rows]
 
 
 @router.get("/cohort-reviews/shared")

@@ -24,7 +24,7 @@ from starlette.concurrency import run_in_threadpool
 from src import security
 
 from .core import (
-    Base, EnterpriseMember, SessionLocal, User, audit, authenticate_connection, can_access, check_origin,
+    Base, EnterpriseMember, SessionLocal, User, assign_review_team, audit, authenticate_connection, can_access, check_origin,
     current_user, get_db,
 )
 
@@ -32,6 +32,8 @@ router = APIRouter(tags=["review workflows"])
 websocket_router = APIRouter(tags=["review workflow updates"])
 STAFF = {"officer", "supervisor", "compliance", "admin"}
 SUPERVISORS = {"supervisor", "admin"}
+ROLE_NAMES = {"officer": "Loan officer", "supervisor": "Supervisor", "compliance": "Compliance officer",
+              "admin": "Administrator", "applicant": "Applicant"}
 TERMINAL = {"completed", "skipped", "cancelled"}
 MAX_TASKS = 80
 MAX_EDGES = 200
@@ -533,6 +535,17 @@ def graph_snapshot(db: Session, workflow: Workflow, app: LoanApplication, user: 
                         .order_by(WorkflowEvent.version.desc()).limit(40)).all()
     reviews = db.scalars(select(PeerReview).where(PeerReview.workflow_id == workflow.id)
                          .order_by(PeerReview.id.desc()).limit(100)).all()
+    # Messages and events name the person, not an account number, so the Activity tab reads as
+    # a conversation and a timeline ("Meera Nair, Officer"), whoever wrote it.
+    people_ids = {m.author_id for m in messages} | {e.actor_id for e in events}
+    names = {u.id: f"{u.display_name}, {ROLE_NAMES.get(u.role, u.role)}" for u in db.scalars(
+        select(User).where(User.id.in_(people_ids)))} if people_ids else {}
+    titles = {t.id: t.title for t in tasks}
+
+    def event_task(detail):
+        task_id = detail.get("task_id") if isinstance(detail, dict) else None
+        return titles.get(task_id) if isinstance(task_id, int) else None
+
     return {
         **data, "internal": True, "tasks": tasks_out,
         "edges": [{"id": e.id, "source": e.source, "target": e.target,
@@ -547,10 +560,12 @@ def graph_snapshot(db: Session, workflow: Workflow, app: LoanApplication, user: 
                    for u in staff_people(db, app.enterprise_id)],
         "messages": [
             {"id": m.id, "task_id": m.task_id, "parent_id": m.parent_id, "author_id": m.author_id,
+             "author_name": names.get(m.author_id), "task_title": titles.get(m.task_id),
              "body": m.body, "created_at": iso(m.created_at)} for m in reversed(messages)
         ],
         "events": [
-            {"version": e.version, "actor_id": e.actor_id, "op": e.operation, "detail": e.detail,
+            {"version": e.version, "actor_id": e.actor_id, "actor_name": names.get(e.actor_id),
+             "task_title": event_task(e.detail), "op": e.operation, "detail": e.detail,
              "created_at": iso(e.created_at)} for e in events
         ],
         "peer_reviews": [
@@ -647,6 +662,9 @@ def create_workflow(data: ApplicationInput, db: Session = Depends(get_db), user:
                 created_by=user.id,
             ))
         record_event(db, user, workflow, application, "submit", {})
+        if user.role == "applicant":
+            # Staff only see enterprises they belong to; a new application must reach the review team.
+            assign_review_team(db, data.enterprise_id, user)
         db.flush()
         result = graph_snapshot(db, workflow, application, user)
         db.commit()

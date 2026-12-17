@@ -3,8 +3,8 @@
     "id": "FP.CPI.TOTL.ZG",
     "title": "Consumer price inflation (annual %)",
     "url": "https://api.worldbank.org/v2/country/IND/indicator/FP.CPI.TOTL.ZG?format=json&date=2000:2026&per_page=100",
-    "retrieved": "2026-11-27T08:11:02.425278+00:00",
-    "sha256": "de7e4903967664f845eb5dca650138dc9f9af570f167ee0c499110cdd0ffb296",
+    "retrieved": "2026-12-17T21:04:08.503016+00:00",
+    "sha256": "00660cebb821efef45b1ed4ce461ba9074b46768089658b4442fdd3549e98037",
     "points": [
       {
         "period": "2000",
@@ -116,8 +116,8 @@
     "id": "NY.GDP.MKTP.KD.ZG",
     "title": "Real GDP growth (annual %)",
     "url": "https://api.worldbank.org/v2/country/IND/indicator/NY.GDP.MKTP.KD.ZG?format=json&date=2000:2026&per_page=100",
-    "retrieved": "2026-11-27T08:11:02.425278+00:00",
-    "sha256": "41d48c3ccc690e9ba960b27f89503bf6d828eca88bb62b9282f0ff3863ab4f90",
+    "retrieved": "2026-12-17T21:04:08.503016+00:00",
+    "sha256": "91d4ceffcd0b240672839ab90743a3058202015031c4de4933f0d55583129db9",
     "points": [
       {
         "period": "2000",
@@ -209,19 +209,19 @@
       },
       {
         "period": "2022",
-        "value": 7.6093649776932
+        "value": 7.85399867475213
       },
       {
         "period": "2023",
-        "value": 7.210224629335
+        "value": 7.32458491438675
       },
       {
         "period": "2024",
-        "value": 7.09927893176518
+        "value": 7.19386279098725
       },
       {
         "period": "2025",
-        "value": 7.56666179284244
+        "value": 7.81882437165595
       }
     ]
   },
@@ -229,8 +229,8 @@
     "id": "FS.AST.PRVT.GD.ZS",
     "title": "Domestic credit to private sector (% of GDP)",
     "url": "https://api.worldbank.org/v2/country/IND/indicator/FS.AST.PRVT.GD.ZS?format=json&date=2000:2026&per_page=100",
-    "retrieved": "2026-11-27T08:11:02.425278+00:00",
-    "sha256": "b0e661bc8e67a6bbdf34885cd7fa41cec89a0b84662c303c3590be80a15f9d1b",
+    "retrieved": "2026-12-17T21:04:08.503016+00:00",
+    "sha256": "a14076dc3f56ad81d20730c92cb489acf205f89aa70bda0fd5121d3f72026013",
     "points": [
       {
         "period": "2000",
@@ -322,19 +322,19 @@
       },
       {
         "period": "2022",
-        "value": 38.1859763563586
+        "value": 38.0993631877543
       },
       {
         "period": "2023",
-        "value": 40.8940758962905
+        "value": 40.7683588632278
       },
       {
         "period": "2024",
-        "value": 41.6079694330612
+        "value": 41.6194638518181
       },
       {
         "period": "2025",
-        "value": 44.0305399373406
+        "value": 44.0437493892962
       }
     ]
   }

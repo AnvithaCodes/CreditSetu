@@ -1,0 +1,59 @@
+[
+  {
+    "reference": "DEMO-DASH",
+    "inputs": {
+      "recharge_interval_cv": 0.08,
+      "transaction_frequency": 3.0,
+      "transaction_amount_stability": 0.7,
+      "inventory_turnover_sim": 1.5,
+      "digital_engagement_score": 0.02,
+      "loan_amount_requested": 55000.0,
+      "business_vintage_months": 3.0
+    },
+    "decision": "REFER",
+    "probability": 0.7503,
+    "thresholds": {
+      "approve": 0.7566,
+      "refer": 0.7491
+    },
+    "model_version": "cs-v2-isotonic-crossfit-bef6533e-241df2"
+  },
+  {
+    "reference": "DEMO-APPROVE",
+    "inputs": {
+      "recharge_interval_cv": 0.11,
+      "transaction_frequency": 35.0,
+      "transaction_amount_stability": 0.47,
+      "inventory_turnover_sim": 7.6,
+      "digital_engagement_score": 0.44,
+      "loan_amount_requested": 42000.0,
+      "business_vintage_months": 224.0
+    },
+    "decision": "APPROVE",
+    "probability": 0.843,
+    "thresholds": {
+      "approve": 0.7566,
+      "refer": 0.7491
+    },
+    "model_version": "cs-v2-isotonic-crossfit-bef6533e-241df2"
+  },
+  {
+    "reference": "DEMO-DECLINE",
+    "inputs": {
+      "recharge_interval_cv": 1.13,
+      "transaction_frequency": 18.7,
+      "transaction_amount_stability": 1.18,
+      "inventory_turnover_sim": 9.7,
+      "digital_engagement_score": 0.04,
+      "loan_amount_requested": 57500.0,
+      "business_vintage_months": 56.0
+    },
+    "decision": "REJECT",
+    "probability": 0.6545,
+    "thresholds": {
+      "approve": 0.7566,
+      "refer": 0.7491
+    },
+    "model_version": "cs-v2-isotonic-crossfit-bef6533e-241df2"
+  }
+]

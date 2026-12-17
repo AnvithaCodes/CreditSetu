@@ -39,6 +39,10 @@ import { HubTabs, SimpleSidebarNav } from "./SimpleNav";
 import { ASK_SETU_EVENT, AskSetu } from "./AskSetu";
 import { LanguageMenu } from "./LanguageMenu";
 
+const PLATFORM_ROLE_LABEL: Record<string, string> = {
+  officer: "Loan officer", supervisor: "Supervisor", compliance: "Compliance officer", admin: "Administrator",
+};
+
 // Loaded when needed, not with the shell: the demo QR (and its encoder) opens in a dialog,
 // speech is only cancelled once something spoke, and a #anchor pulse needs a hash.
 const QrCard = lazy(() => import("../../demo/QrCard").then((mod) => ({ default: mod.QrCard })));
@@ -733,7 +737,12 @@ function AvatarMenu() {
 
   const displayName = session?.name ?? "Guest";
   const role = session?.role;
-  const roleLabel = role ? ROLE_LABEL[role] : "No role selected";
+  // Staff share the desktop role "officer"; their platform role (loan officer, supervisor,
+  // compliance officer, administrator) is what decides what they can do, so show that.
+  const platformRole = usePlatformAccess()?.data?.role;
+  const roleLabel = role === "officer" && platformRole && PLATFORM_ROLE_LABEL[platformRole]
+    ? PLATFORM_ROLE_LABEL[platformRole]
+    : role ? ROLE_LABEL[role] : "No role selected";
 
   useEffect(() => {
     if (!open) return;

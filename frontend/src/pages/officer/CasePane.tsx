@@ -643,6 +643,7 @@ export function CasePane({ id, onClose, onChanged }: CasePaneProps) {
     try {
       await api.override(id, override, reason.trim());
       setDetail(await api.applicant(id));
+      onChanged?.();   // the queue row shows the officer's decision beside the model's
       setToast(`Override recorded: ${DECISION_TEXT[override]}.`);
       setOverride(null);
       setReason("");

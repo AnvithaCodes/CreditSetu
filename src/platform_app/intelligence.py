@@ -8,6 +8,10 @@ import os
 from pathlib import Path
 import re
 from tempfile import NamedTemporaryFile
+import socket
+import time
+from concurrent.futures import ThreadPoolExecutor
+from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
 from xml.etree import ElementTree
 
@@ -40,16 +44,60 @@ SCHEMES = [
     {"id": "tarun", "name": "PMMY Tarun", "ceiling": 1000000, "floor": 500000, "prior": False},
     {"id": "tarun-plus", "name": "PMMY Tarun Plus", "ceiling": 2000000, "floor": 1000000, "prior": True},
 ]
-SCHEME_SOURCE = "https://www.pib.gov.in/PressNoteDetails.aspx?ModuleId=3&NoteId=158056"
+# Ministry of Finance, "Pradhan Mantri Mudra Yojana: Loan limit raised to Rs 20 lakh from Rs 10 lakh",
+# PIB, 29 October 2024 (limit effective 24 October 2024). Shishu up to Rs 50,000; Kishor above Rs 50,000
+# and up to Rs 5 lakh; Tarun above Rs 5 lakh and up to Rs 10 lakh; Tarun Plus above Rs 10 lakh and up to
+# Rs 20 lakh for entrepreneurs who have successfully repaid a previous Tarun loan. Checked 2026-12-17.
+SCHEME_SOURCE = "https://www.pib.gov.in/PressReleasePage.aspx?PRID=2069170"
+HIGHEST_PUBLISHED_LIMIT = 2_000_000
 
 
-def fetch(url, limit=8_000_000):
-    request = Request(url, headers={"User-Agent": "CreditSetu academic demo/1.0"})
-    with urlopen(request, timeout=14) as response:
-        raw = response.read(limit + 1)
-        if len(raw) > limit:
-            raise ValueError("Source exceeded download limit")
-        return raw
+# An honest agent that names the project, plus the Accept headers a feed reader sends. A refused
+# request is reported as refused; the fetch never disguises itself as a browser.
+HONEST_HEADERS = {"User-Agent": "CreditSetu academic demo/1.0 (+https://github.com/AnvithaCodes/CreditSetu)",
+                  "Accept": "application/rss+xml, application/xml, application/json, text/xml;q=0.9, */*;q=0.5",
+                  "Accept-Language": "en-IN,en;q=0.8"}
+FETCH_TIMEOUT = 12
+RETRY_PAUSE = 1.5
+
+
+def plain_error(exc):
+    """A short, human sentence for a failed download (shown to staff, never a stack trace)."""
+    if isinstance(exc, HTTPError):
+        hint = {403: "the site refused the request (403)", 404: "the address was not found (404)",
+                429: "the site is rate limiting requests (429)"}.get(exc.code, f"the site answered HTTP {exc.code}")
+        return hint[0].upper() + hint[1:] if hint else f"HTTP {exc.code}"
+    if isinstance(exc, (TimeoutError, socket.timeout)):
+        return f"No answer within {FETCH_TIMEOUT} seconds"
+    if isinstance(exc, URLError):
+        reason = exc.reason
+        if isinstance(reason, (TimeoutError, socket.timeout)):
+            return f"No answer within {FETCH_TIMEOUT} seconds"
+        return f"The server could not be reached ({reason})"
+    if isinstance(exc, ElementTree.ParseError):
+        return "The answer was not a valid RSS document"
+    return str(exc) or exc.__class__.__name__
+
+
+def fetch(url, limit=8_000_000, retries=1):
+    """Download one public URL; after a refusal or a timeout, wait briefly and try once more."""
+    last = None
+    for attempt, headers in enumerate([HONEST_HEADERS] * (1 + max(0, retries))):
+        if attempt:
+            time.sleep(RETRY_PAUSE)
+        try:
+            with urlopen(Request(url, headers=headers), timeout=FETCH_TIMEOUT) as response:
+                raw = response.read(limit + 1)
+            if len(raw) > limit:
+                raise ValueError("Source exceeded download limit")
+            return raw
+        except HTTPError as exc:
+            last = exc
+            if exc.code in (404, 410):
+                break
+        except (URLError, OSError) as exc:
+            last = exc
+    raise last
 
 
 def store(name, payload):
@@ -64,38 +112,81 @@ def read(name, default):
     return json.loads(path.read_text(encoding="utf-8")) if path.exists() else default
 
 
-def refresh_public():
-    """Run as a CLI/scheduled job. Keep last good series if an upstream call fails."""
+def refresh_public(report=None):
+    """Run as a CLI/scheduled job. Keep last good series if an upstream call fails.
+
+    Returns a list of failure sentences (empty on full success). When `report` is a list, one
+    entry per source is appended: {id, name, ok, attempted_at, error}. The same report is saved
+    to refresh_status.json so the newsroom can show the last attempt next to the last success.
+    """
     prior = read("economic.json", {})
     now = datetime.now(timezone.utc).isoformat()
     failures = []
+    results = report if report is not None else []
+
+    def note(source_id, name, error=None):
+        results.append({"id": source_id, "name": name, "ok": error is None,
+                        "attempted_at": datetime.now(timezone.utc).isoformat(), "error": error})
+        if error:
+            failures.append(f"{name}: {error}")
+
+    urls = {code: f"https://api.worldbank.org/v2/country/IND/indicator/{code}?format=json&date=2000:2026&per_page=100"
+            for code in INDICATORS}
+    # The four downloads are independent, so they run side by side: one slow or blocked host
+    # cannot hold up the others, and a total outage costs one timeout, not four.
+    with ThreadPoolExecutor(max_workers=4) as pool:
+        pending = {code: pool.submit(fetch, url) for code, url in urls.items()}
+        pending["rbi-feed"] = pool.submit(fetch, FEED)
+        downloads = {}
+        for key, future in pending.items():
+            try:
+                downloads[key] = (future.result(), None)
+            except (ValueError, OSError, TypeError) as exc:
+                downloads[key] = (None, exc)
     for code, label in INDICATORS.items():
-        url = f"https://api.worldbank.org/v2/country/IND/indicator/{code}?format=json&date=2000:2026&per_page=100"
+        url = urls[code]
+        raw, failure = downloads[code]
         try:
-            raw = fetch(url)
+            if failure is not None:
+                raise failure
             _, rows = json.loads(raw)
             points = sorted([{"period": row["date"], "value": row["value"]}
                              for row in rows if row["value"] is not None], key=lambda p: p["period"])
             if not points:
-                raise ValueError("No observations")
+                raise ValueError("No observations were returned")
             prior[code] = {"id": code, "title": label, "url": url, "retrieved": now,
                            "sha256": hashlib.sha256(raw).hexdigest(), "points": points}
-        except (ValueError, OSError, TypeError) as exc:
-            failures.append(f"{code}: {exc}")
-    store("economic.json", prior)
+            note(code, label)
+        except (ValueError, OSError, TypeError, KeyError) as exc:
+            note(code, label, plain_error(exc))
     try:
-        raw = fetch(FEED)
+        store("economic.json", prior)
+    except OSError as exc:
+        failures.append(f"Saving the indicator snapshot failed: {exc}")
+    try:
+        raw, failure = downloads["rbi-feed"]
+        if failure is not None:
+            raise failure
         root = ElementTree.fromstring(raw)
         entries = [{"title": item.findtext("title"), "url": item.findtext("link"),
                     "date": item.findtext("pubDate")} for item in root.findall(".//item")]
         entries = [entry for entry in entries if (entry["url"] or "").startswith("https://")
                    and re.match(r"https://([a-z0-9-]+\.)?rbi\.org\.in/", entry["url"])]
         if not entries:
-            raise ValueError("No official RSS entries")
+            raise ValueError("The feed contained no official notices")
         store("news.json", {"url": FEED, "retrieved": now, "entries": entries[:35]})
+        note("rbi-feed", "Reserve Bank of India notifications")
     except (OSError, ValueError, ElementTree.ParseError) as exc:
-        failures.append(f"RBI feed: {exc}")
+        note("rbi-feed", "Reserve Bank of India notifications", plain_error(exc))
+    try:
+        store("refresh_status.json", {"attempted_at": now, "sources": results})
+    except OSError:
+        pass
     return failures
+
+
+def last_refresh_report():
+    return read("refresh_status.json", {"attempted_at": None, "sources": []})
 
 
 @router.get("/indicators")
@@ -108,13 +199,29 @@ def news():
     return read("news.json", {"url": FEED, "entries": [], "retrieved": None})
 
 
+def _scheme_reason(rule, amount, repaid_tarun):
+    """Why a band does not apply, in a sentence (None when it does)."""
+    if amount <= rule["floor"]:
+        return f"The amount is not above this band's lower limit of Rs {rule['floor']:,}."
+    if amount > rule["ceiling"]:
+        return f"The amount is above this band's upper limit of Rs {rule['ceiling']:,}."
+    if rule["prior"] and not repaid_tarun:
+        return "This band is only for borrowers who successfully repaid a previous Tarun loan."
+    return None
+
+
 @router.get("/schemes")
 def schemes(amount: int = 50000, repaid_tarun: bool = False):
+    """Published PMMY bands for an amount. A band covers floor < amount <= ceiling, so each
+    amount falls in exactly one band; amounts above the highest published limit match none."""
     if not 1 <= amount <= 100_000_000:
         raise HTTPException(422, "Enter a positive amount in INR")
-    return [{"source": SCHEME_SOURCE, **rule,
-             "matches": rule["floor"] < amount <= rule["ceiling"] and (not rule["prior"] or repaid_tarun)}
-            for rule in SCHEMES]
+    out = []
+    for rule in SCHEMES:
+        reason = _scheme_reason(rule, amount, repaid_tarun)
+        out.append({"source": SCHEME_SOURCE, **rule, "matches": reason is None, "reason": reason,
+                    "above_published_limit": amount > HIGHEST_PUBLISHED_LIMIT})
+    return out
 
 
 class Query(BaseModel):

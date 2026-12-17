@@ -4,6 +4,7 @@ import type { FormEvent, ReactNode } from "react";
 import { useLocation } from "react-router-dom";
 import { Button, Checkbox, DataTable, Input, PageHeader, Select, type Column, type TableSort } from "../components/ui";
 import { platformEyebrow } from "./navigation";
+import { useAuth } from "../auth";
 import { downloadTextFile } from "../lib/nativeDownloads";
 
 // The fetch layer lives in ./api (no UI), so the app shell can use it without this module.
@@ -107,7 +108,8 @@ export function Page({ title, description, eyebrow, actions, children }: {
 }) {
   const label = usePlatformText();
   const { pathname } = useLocation();
-  const section = eyebrow ?? platformEyebrow(pathname);
+  const { session } = useAuth();
+  const section = eyebrow ?? platformEyebrow(pathname, session?.role);
   return <>
     <PageHeader eyebrow={section ? label(section) : undefined} title={label(title)} subtitle={label(description)} actions={actions} />
     <div className="plat-sections">{children}</div>

@@ -1,0 +1,7 @@
+Each row of transactions_invalid_examples.csv fails for one reason (import it AFTER sri_lakshmi_bundle.csv):
+  line 2: date in the future
+  line 3: amount is zero
+  line 4: kind is not income, expense or transfer
+  line 5: date before the account was opened (2026-04-01)
+  line 6: identical to an entry already imported
+  line 7: no account with this name in the enterprise

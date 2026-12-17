@@ -155,6 +155,8 @@ export interface ApplicantSummary {
     top_k_stability?: number | null;
     source?: Source | null;
   } | null;
+  /** The officer's latest override of the latest score; the model's decision above is unchanged. */
+  override?: { decision: Decision; at: string; actor: string } | null;
 }
 
 export interface ApplicantDetail {

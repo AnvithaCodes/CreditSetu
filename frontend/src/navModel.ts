@@ -120,8 +120,12 @@ const HUBS = {
   business: {
     ...hub("business", "My business", Landmark, [
       tab("/registry", "Registry"),
+      // The owner submits and follows loan applications here; staff review them under Lending.
+      tab("/workflow", "Applications"),
       // One Financing page: loans and repayments, and the Mudra schemes, as its two tabs.
       tab("/portfolio", "Financing", { also: ["/financing"] }),
+      // Grievances about a decision or data use, and consent to the lending policies.
+      tab("/governance", "Requests"),
       tab("/economy", "Economic newsroom"),
     ], ["/registry/new"]),
     menu: true,
@@ -182,8 +186,10 @@ export function activeEntry(entries: NavEntry[], pathname: string): NavEntry | u
 }
 
 /** Hub label for a path, whatever the role (Platform page eyebrows). */
-export function hubLabel(pathname: string): string | undefined {
-  for (const role of Object.keys(ROLE_ENTRIES) as Role[]) {
+export function hubLabel(pathname: string, only?: Role): string | undefined {
+  // With a role, only that role's hubs count: /economy is "My business" for an applicant but
+  // "Regulatory and news" for staff.
+  for (const role of (only ? [only] : Object.keys(ROLE_ENTRIES)) as Role[]) {
     const entry = activeEntry(ROLE_ENTRIES[role], pathname);
     if (entry && entry.tabs.length) return entry.label;
   }

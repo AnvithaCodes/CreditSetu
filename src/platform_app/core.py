@@ -19,6 +19,7 @@ from sqlalchemy import (
     String,
     create_engine,
     event,
+    func,
     select,
 )
 from sqlalchemy.exc import IntegrityError
@@ -528,6 +529,35 @@ def assign_member(
             if not db.get(EnterpriseMember, (enterprise_id, staff.id)):
                 raise
     return {"id": staff.id, "display_name": staff.display_name, "role": staff.role}
+
+
+def assign_review_team(db, enterprise_id: int, actor: User) -> list[int]:
+    """Give the bank's review staff access to an enterprise that has just applied for credit.
+
+    Staff only see enterprises they are members of, so a new application would otherwise be
+    invisible to every officer. The team is every active supervisor and compliance officer
+    (they oversee all cases) plus the one officer who currently holds the fewest enterprises.
+    Idempotent; each new membership is audited. Returns the user ids that were newly added.
+    """
+    def active(role):
+        return list(db.scalars(select(User).where(User.active.is_(True), User.role == role).order_by(User.id)))
+
+    load = dict(db.execute(
+        select(EnterpriseMember.user_id, func.count()).group_by(EnterpriseMember.user_id)
+    ).all())
+    officers = sorted(active("officer"), key=lambda u: (load.get(u.id, 0), u.id))
+    team = active("supervisor") + active("compliance") + officers[:1]
+    existing = set(db.scalars(select(EnterpriseMember.user_id).where(EnterpriseMember.enterprise_id == enterprise_id)))
+    if existing & {u.id for u in officers}:
+        team = [u for u in team if u.role != "officer"]  # an officer is already on the case
+    added = []
+    for person in team:
+        if person.id in existing:
+            continue
+        db.add(EnterpriseMember(enterprise_id=enterprise_id, user_id=person.id))
+        audit(db, actor, "assigned", "member", person.id, enterprise_id)
+        added.append(person.id)
+    return added
 
 
 @router.get("/enterprises/{enterprise_id}/members")

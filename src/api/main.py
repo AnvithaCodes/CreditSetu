@@ -32,8 +32,8 @@ from src.api.service import ModelNotTrainedError, get_service
 from src.db.session import init_db
 from src.simulator import simulator
 from src.platform_app import (
-    admin, compliance, core, document_review, financing, geography, intelligence,
-    legal_chat, model_lab, newsroom, recovery, registry, science, scoring, translation, workflow, workspace_records,
+    admin, compliance, core, document_review, financing, geography, importer, intelligence,
+    legal_chat, model_lab, newsroom, recovery, registry, roles, science, scoring, translation, workflow, workspace_records,
 )
 
 
@@ -149,7 +149,7 @@ app.include_router(assistant_router.router, prefix="/api", dependencies=SIGNED_I
 app.include_router(demo.router, prefix="/api", dependencies=SIGNED_IN)
 for platform_module in (core, admin, financing, geography, intelligence, newsroom, model_lab,
                         science, workflow, compliance, document_review, legal_chat,
-                        workspace_records, scoring, translation, registry):
+                        workspace_records, scoring, translation, importer, registry, roles):
     app.include_router(platform_module.router, prefix="/api/platform", dependencies=SIGNED_IN)
 app.include_router(workflow.websocket_router, prefix="/api/platform")
 app.include_router(registry.public_router, prefix="/api/public")
