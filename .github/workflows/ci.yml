@@ -303,6 +303,17 @@ jobs:
       # differ from the Playwright container): the visual set plus the chart and gauge elements.
       - if: ${{ inputs.update_visual_baselines }}
         run: npx playwright test tests/e2e/visual.spec.ts tests/e2e/charts.spec.ts tests/e2e/gauge-popover.spec.ts --update-snapshots --workers=2
+      # Just the Linux baselines (a few MB) next to the full artifact below, which also carries
+      # the test traces: downloading only the baselines is much faster on a slow connection.
+      - uses: actions/upload-artifact@v4
+        if: ${{ inputs.update_visual_baselines }}
+        with:
+          name: visual-baselines
+          path: |
+            frontend/tests/e2e/visual.spec.ts-snapshots/*-linux.png
+            frontend/tests/e2e/charts.spec.ts-snapshots/*-linux.png
+            frontend/tests/e2e/gauge-popover.spec.ts-snapshots/*-linux.png
+          retention-days: 7
       - uses: actions/upload-artifact@v4
         if: always()
         with:

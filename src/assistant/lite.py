@@ -64,6 +64,12 @@ INTENT_WORDS: dict[str, tuple[str, ...]] = {
         "human review", "officer review", "talk to officer", "request review", "person to review",
         "अधिकारी समीक्षा", "व्यक्ति से जांच", "அதிகாரி", "అధికారి", "ಅಧಿಕಾರಿ", "अधिकारी",
     ),
+    "inputs": (
+        "loan amount", "how much loan", "how much did i", "amount i asked", "amount did i", "asked for",
+        "applied for", "my loan", "my application", "my details", "my inputs", "my data used",
+        "kitna loan", "kitne ka loan", "loan kitna", "maine kitna",
+        "कितना लोन", "कितना ऋण", "लोन राशि", "ऋण राशि", "किती कर्ज", "கடன் தொகை", "రుణ మొత్తం", "ಸಾಲದ ಮೊತ್ತ",
+    ),
     "likelihood": (
         "likelihood", "result", "results", "score", "range", "status", "decision", "parinaam", "natija", "sambhavna",
         "परिणाम", "नतीजा", "संभावना", "निकाल", "शक्यता", "முடிவு", "வாய்ப்பு", "ఫలిత", "అవకాశ", "ಫಲಿತಾಂಶ", "ಸಾಧ್ಯತೆ",
@@ -232,6 +238,19 @@ def build_template_fallback(tool_results: list[tuple[str, dict[str, Any]]], lang
                     parts.append(f"Your estimated repayment range is about {rng['low_pct']}% to {rng['high_pct']}% ({conf}% Wilson range from {rng['sample_size_n']} similar cases), and it {verdict_txt}. Policy thresholds sit at {th.get('refer_pct', '')}% review and {th.get('approve_pct', '')}% approval.")
             else:
                 parts.append(f"Your latest decision status is {res.get('decision', 'REFER')}. Policy thresholds sit at {th.get('refer_pct', '')}% review and {th.get('approve_pct', '')}% approval.")
+            if res.get("show_inputs") and res.get("application_inputs"):
+                inputs = res["application_inputs"]
+                loan = next((i for i in inputs if i["feature"] == "loan_amount_requested"), None)
+                if lang == "hi":
+                    head = f"आपके आवेदन में मांगी गई ऋण राशि {loan['display']} है।" if loan else "आपके आवेदन के इनपुट:"
+                elif lang == "hing":
+                    head = f"Aapke application mein maanga gaya loan amount {loan['display']} hai." if loan else "Aapke application ke inputs:"
+                else:
+                    head = f"Your application asked for a loan of {loan['display']}." if loan else "Your application's inputs:"
+                rest = [f"- {i['label']}: {i['display']}" for i in inputs if i["feature"] != "loan_amount_requested"]
+                note = ("These came from your connected data sources when the application started "
+                        "(synthetic data in this prototype).")
+                parts.append(head + "\n" + "\n".join(rest) + "\n" + note)
         elif name == "get_reasons" and res.get("reasons"):
             reasons = res["reasons"][:3]
             bullets = [f"- {r['label']} ({r['formatted_value']}): {r['reason']}" for r in reasons]
@@ -304,6 +323,12 @@ def run_lite_turn(message: str, ctx: ToolContext) -> tuple[str, list[tuple[str, 
     if any(w in norm for w in INTENT_WORDS["whatif"]):
         changes = _extract_whatif_changes(message)
         results.append(("run_whatif", tool_run_whatif(ctx, changes)))
+        return build_template_fallback(results, ctx.language), results, DEFAULT_SUGGESTIONS.get(ctx.language, DEFAULT_SUGGESTIONS["en"])
+
+    if any(w in norm for w in INTENT_WORDS["inputs"]):
+        res = tool_get_my_result(ctx)
+        res["show_inputs"] = True
+        results.append(("get_my_result", res))
         return build_template_fallback(results, ctx.language), results, DEFAULT_SUGGESTIONS.get(ctx.language, DEFAULT_SUGGESTIONS["en"])
 
     if any(w in norm for w in INTENT_WORDS["passport"]):

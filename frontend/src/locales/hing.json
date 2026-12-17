@@ -906,5 +906,9 @@
     "history": "Ab tak jo kuch hua",
     "empty": "Abhi tak kuch record nahi hua hai.",
     "error": "History abhi load nahi ho saki."
+  },
+  "application": {
+    "title": "Aapka application",
+    "note": "Aapne kya maanga aur model ne kaun se inputs use kiye — aapke connected data sources se (is prototype mein synthetic data)."
   }
 }
