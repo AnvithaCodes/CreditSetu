@@ -110,7 +110,7 @@ test("signed out, / is the landing: greeting, hero, live counters from the API, 
   await expect(page.locator("html")).toHaveAttribute("data-theme", "day"); // day-first (Bharat palette)
   await expect(page.locator(".cs-landing__namaste")).toHaveText("Namaste");
   await expect(page.getByRole("heading", { level: 1, name: "Fair credit, explained in your language" })).toBeVisible();
-  await expect(page.locator(".cs-landing__strip")).toHaveText("Demo: synthetic data");
+  await expect(page.locator(".cs-demo-strip")).toHaveCount(0); // the "Demo: synthetic data" strip was removed
   // Honest badges: the SDG target and the RBI principles, as a research prototype.
   const badges = page.getByRole("list", { name: "Commitments" });
   await expect(badges).toContainText("UN SDG 9.3");
@@ -405,7 +405,7 @@ test("the landing paints before the bundle runs (build-time prerender), only on 
   await page.goto("/", { waitUntil: "commit" });
   await expect(page.getByRole("heading", { level: 1, name: "Fair credit, explained in your language" })).toBeVisible();
   await expect(page.locator("html")).toHaveAttribute("data-theme", "day");
-  await expect(page.locator(".cs-landing__strip")).toHaveText("Demo: synthetic data");
+  await expect(page.locator(".cs-demo-strip")).toHaveCount(0); // the "Demo: synthetic data" strip was removed
   await expect(counter(page, "Decisions scored")).toHaveAttribute("data-state", "loading"); // no JS yet
   release();
   // React renders the same page over it: one landing, now live.

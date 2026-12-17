@@ -393,7 +393,6 @@ test("review mode: j/k, 1/2/3 with a reason template, u undoes, the ring tracks 
 
   const review = page.getByRole("dialog", { name: "Review mode" });
   await expect(review).toBeVisible();
-  await expect(review.locator(".cs-demo-strip")).toBeVisible(); // the synthetic strip stays
   const ring = review.locator(".cs-ring");
   await expect(ring).toHaveAttribute("data-total", "3");
   await expect(ring).toHaveAttribute("data-done", "0");

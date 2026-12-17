@@ -11571,7 +11571,7 @@ body:has([aria-modal="true"], [role="menu"], .cs-cmd__panel, .cs-review) .cs-off
 
 .cs-landing--bharat .cs-landing__bar {
   position: sticky;
-  top: 36px;                       /* under the sticky demo strip (36px) */
+  top: 0;
   z-index: 19;
   max-width: none;
   padding: var(--space-3) max(var(--space-6), calc((100% - 1280px) / 2 + var(--space-6)));

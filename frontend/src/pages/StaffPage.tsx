@@ -77,7 +77,7 @@ export function StaffPage() {
   }
 
   return (
-    <AuthLayout titleId="staff-title" strip="Demo: synthetic data. No real bank data is read.">
+    <AuthLayout titleId="staff-title">
       <div className="cs-login__intro">
         <p className="cs-eyebrow">Bank staff</p>
         <h2 className="cs-login__title" id="staff-title">

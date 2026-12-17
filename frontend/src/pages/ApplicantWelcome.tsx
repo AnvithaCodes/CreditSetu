@@ -15,8 +15,7 @@ import {
   LanguageTile,
   Pill,
   Switch,
-  SyntheticStrip,
-} from "../components/ui";
+  } from "../components/ui";
 import { Pictogram } from "../design/pictograms";
 import { SetuMark } from "../design/logo";
 import { LANGUAGES, type LangCode } from "../i18n";
@@ -148,9 +147,6 @@ export function ApplicantWelcome() {
         <Pill>{t("wizard.setup")}</Pill>
       </header>
 
-      <SyntheticStrip className="cs-demo-strip" icon={false}>
-        {t("appNav.strip")}
-      </SyntheticStrip>
 
       <main className="cs-wizard__main">
         <section className="cs-wizard__panel" aria-labelledby="wizard-title">

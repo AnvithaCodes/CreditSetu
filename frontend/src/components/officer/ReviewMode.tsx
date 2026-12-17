@@ -3,8 +3,7 @@ import { ChevronDown, ChevronUp, X } from "lucide-react";
 import { api, formatFeature, pct, type ApplicantDetail, type ApplicantSummary } from "../../api";
 import { ACTION_LABEL, type OfficerAction, type Pending } from "../../lib/officer";
 import { m, presets, useReducedMotionSafe, Crossfade } from "../../motion";
-import { useTranslation } from "react-i18next";
-import { Badge, Button, Skeleton, SyntheticStrip, WaterfallChart } from "../ui";
+import { Badge, Button, Skeleton, WaterfallChart } from "../ui";
 import { ProgressRing } from "./ProgressRing";
 import { ReasonPicker } from "./ReasonPicker";
 import type { OfficerTask } from "./useDeferredActions";
@@ -29,7 +28,6 @@ export interface ReviewModeProps {
  * action inside its 10 s window; Esc leaves. The ring shows how much of the backlog is done.
  */
 export function ReviewMode({ cases, pending, acted, onAct, onUndoLast, onExit }: ReviewModeProps) {
-  const { t } = useTranslation();
   const [index, setIndex] = useState(0);
   const [picking, setPicking] = useState<OfficerAction | null>(null);
   const [detail, setDetail] = useState<{ id: string; value: ApplicantDetail | null; error?: string } | null>(null);
@@ -126,9 +124,6 @@ export function ReviewMode({ cases, pending, acted, onAct, onUndoLast, onExit }:
       animate="shown"
       exit="exit"
     >
-      <SyntheticStrip className="cs-demo-strip" icon={false}>
-        {t("appNav.strip")}
-      </SyntheticStrip>
       <header className="cs-review__head">
         <div>
           <p className="cs-eyebrow">Officer · Review mode</p>

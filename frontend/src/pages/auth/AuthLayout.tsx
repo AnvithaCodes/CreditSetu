@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { ArrowLeft, BadgeCheck, Scale, ScrollText } from "lucide-react";
-import { Pill, SyntheticStrip } from "../../components/ui";
+import { Pill } from "../../components/ui";
 import { SetuMark } from "../../design/logo";
 import { AuroraBackdrop } from "../../brand/AuroraBackdrop";
 import { HeroShowcase } from "../../brand/HeroShowcase";
@@ -28,9 +28,9 @@ export function destinationFor(session: Session): string {
 /**
  * The sign-in pages (/login, /register, /staff): left, the promise and a SAMPLE Credit
  * Passport with live public figures; right, a glass card with the page's form. The figures
- * come from the public API (no account needed); the synthetic-data strip is always shown.
+ * come from the public API (no account needed).
  */
-export function AuthLayout({ titleId, children, strip }: { titleId: string; children: ReactNode; strip: string }) {
+export function AuthLayout({ titleId, children }: { titleId: string; children: ReactNode }) {
   const { theme } = useTheme();
   const data = useLandingData();
   return (
@@ -75,9 +75,6 @@ export function AuthLayout({ titleId, children, strip }: { titleId: string; chil
       <section className="cs-login__panel" aria-labelledby={titleId}>
         <div className="cs-login__card cs-glass">
           {children}
-          <SyntheticStrip className="cs-demo-strip cs-login__strip" icon={false}>
-            {strip}
-          </SyntheticStrip>
         </div>
       </section>
     </div>

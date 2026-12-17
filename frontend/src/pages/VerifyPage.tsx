@@ -3,7 +3,7 @@ import { Link, useNavigate, useParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { AlertTriangle, ArrowLeft, CheckCircle2, Search, ShieldAlert, ShieldCheck } from "lucide-react";
 import { api, ApiError, pct, type PublicPassportVerification } from "../api";
-import { Button, EmptyState, Pill, Skeleton, SyntheticStrip } from "../components/ui";
+import { Button, EmptyState, Pill, Skeleton } from "../components/ui";
 import { SetuMark } from "../design/logo";
 import { useTheme } from "../theme";
 
@@ -120,9 +120,6 @@ export function VerifyPage() {
 
   return (
     <div className="cs-verify-page">
-      <SyntheticStrip className="cs-demo-strip" icon={false}>
-        {t("appNav.strip")}
-      </SyntheticStrip>
 
       <header className="cs-verify-page__bar">
         <Link className="cs-landing__brand" to="/">

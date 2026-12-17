@@ -25,7 +25,6 @@ import {
   Stepper,
   StepGoal,
   Switch,
-  SyntheticStrip,
   Tabs,
   Toast,
   Tooltip,
@@ -209,11 +208,6 @@ function ComponentGallery({
 
   return (
     <>
-      <section className="cs-section">
-        <h3 className="cs-section__title">Synthetic data strip · 36px</h3>
-        <SyntheticStrip />
-      </section>
-
       <section className="cs-section">
         <h3 className="cs-section__title">Button</h3>
         <div className="cs-row">

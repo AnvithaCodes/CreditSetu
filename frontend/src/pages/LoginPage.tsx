@@ -60,7 +60,7 @@ export function LoginPage() {
   }
 
   return (
-    <AuthLayout titleId="login-title" strip={t("auth.synthetic")}>
+    <AuthLayout titleId="login-title">
       <div className="cs-login__intro">
         <h2 className="cs-login__title" id="login-title">
           {t("auth.signInTitle")}
