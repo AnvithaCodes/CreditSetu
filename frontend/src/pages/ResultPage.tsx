@@ -3,6 +3,8 @@ import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
 import { ArrowLeft, ArrowRight, BadgeCheck, MessageSquareText, RotateCcw } from "lucide-react";
 import { api, ApiError, formatFeature } from "../api";
+import { LoanSwitcher } from "../components/applicant/LoanSwitcher";
+import { loanCacheKey, useSelectedLoan } from "../lib/selectedLoan";
 import { useAuth } from "../auth";
 import { BandGauge, Button, EmptyState, Pill, Skeleton } from "../components/ui";
 import { APPLICANT_GAUGE, reasonText, VERDICT_LABEL, VERDICT_SUMMARY, verdictFor } from "../lib/dashboard";
@@ -31,7 +33,9 @@ export function ResultPage() {
   const { t } = useTranslation();
   const { session } = useAuth();
   const identity = (session?.id ?? null);
-  const initial = cachedApplication(identity);
+  const [loan] = useSelectedLoan(identity);
+  const cacheKey = loanCacheKey(identity, loan);
+  const initial = cachedApplication(cacheKey);
   const [data, setData] = useState<MyApplication | null>(initial);
   const [phase, setPhase] = useState<Phase>(initial ? "ready" : "loading");
   const [error, setError] = useState("");
@@ -46,9 +50,9 @@ export function ResultPage() {
       return;
     }
     try {
-      const [detail, card] = await Promise.all([api.myApplicant(), api.modelCard()]);
+      const [detail, card] = await Promise.all([api.myApplicant(loan), api.modelCard()]);
       const next = { detail, card };
-      cacheApplication(identity, next);
+      cacheApplication(cacheKey, next);
       setData(next);
       setStale(false);
       setPhase(detail.history.length ? "ready" : "empty");
@@ -61,7 +65,7 @@ export function ResultPage() {
         setPhase((current) => (current === "ready" ? current : "error"));
       }
     }
-  }, [identity, t]);
+  }, [identity, loan, cacheKey, t]);
 
   useEffect(() => {
     void load();
@@ -92,6 +96,7 @@ export function ResultPage() {
         <p className="cs-eyebrow">{t("home.eyebrow")}</p>
         <h1>{t("result.title")}</h1>
         <p className="cs-lede">{t("result.lede")}</p>
+        <LoanSwitcher />
       </div>
       <PageArt kind="result" />
     </header>

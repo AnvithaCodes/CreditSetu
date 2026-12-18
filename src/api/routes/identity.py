@@ -2,7 +2,7 @@
 
 import hashlib
 
-from fastapi import APIRouter, Depends, HTTPException, Path
+from fastapi import APIRouter, Depends, HTTPException, Path, Query
 from pydantic import BaseModel, ConfigDict
 from sqlalchemy.orm import Session
 
@@ -27,9 +27,12 @@ ME_DOC = ("The signed-in applicant's newest application (an applicant account on
 ME_RESPONSES = {401: UNAUTHENTICATED, 403: FORBIDDEN, 404: {"description": "No application yet"}}
 
 
-def my_applicant(db: Session, user: User) -> Applicant:
-    a = (db.query(Applicant).filter(Applicant.user_id == user.id)
-         .order_by(Applicant.id.desc()).first())
+def my_applicant(db: Session, user: User, case: str | None = None) -> Applicant:
+    """The newest application, or with `case` the named one (only ever one of the user's own)."""
+    q = db.query(Applicant).filter(Applicant.user_id == user.id)
+    if case:
+        q = q.filter(Applicant.public_id == case)
+    a = q.order_by(Applicant.id.desc()).first()
     if a is None:
         raise HTTPException(404, "You have no application yet")
     return a
@@ -82,17 +85,36 @@ def start_application(req: StartApplication, user: User = Depends(require("appli
 
 @router.get("/me/applicant", response_model=ApplicantDetail,
             summary="My own application", description=ME_DOC, responses=ME_RESPONSES)
-def get_my_applicant(user: User = Depends(require("applicant")), db: Session = Depends(get_db)):
-    return applicant_detail(my_applicant(db, user))
+def get_my_applicant(case: str | None = Query(None, max_length=64, description="One of my applications (default: the newest)"),
+                     user: User = Depends(require("applicant")), db: Session = Depends(get_db)):
+    return applicant_detail(my_applicant(db, user, case))
+
+
+@router.get("/me/applications", summary="All my loan applications, newest first",
+            description="Applicant accounts only: one row per application with its latest decision, "
+                        "for switching between loans on My result, Improve and Credit Passport.",
+            responses={401: UNAUTHENTICATED, 403: FORBIDDEN})
+def my_applications(user: User = Depends(require("applicant")), db: Session = Depends(get_db)):
+    rows = (db.query(Applicant).filter(Applicant.user_id == user.id)
+            .order_by(Applicant.id.desc()).all())
+    out = []
+    for a in rows:
+        last = a.score_logs[-1] if a.score_logs else None
+        out.append({"applicant_id": a.public_id, "reference": a.reference,
+                    "loan_amount_requested": a.loan_amount_requested, "created_at": a.created_at,
+                    "decision": last.decision if last else None,
+                    "scored_at": last.scored_at if last else None})
+    return out
 
 
 @router.get("/me/passport", response_model=CreditPassport,
             summary="My Credit Passport",
             description=ME_DOC + " 409 while the application has no decision yet.",
             responses={**ME_RESPONSES, 409: {"description": "No recorded decision yet"}})
-def my_passport(user: User = Depends(require("applicant")), db: Session = Depends(get_db),
+def my_passport(case: str | None = Query(None, max_length=64, description="One of my applications (default: the newest)"),
+                user: User = Depends(require("applicant")), db: Session = Depends(get_db),
                 svc: ScoringService = Depends(get_service)):
-    a = my_applicant(db, user)
+    a = my_applicant(db, user, case)
     if not a.score_logs:
         raise HTTPException(409, "Your application has no recorded decision yet")
     bins = (svc.model_card().get("reliability") or {}).get("bins") or []

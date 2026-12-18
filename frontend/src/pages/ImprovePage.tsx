@@ -10,6 +10,7 @@ import { Button, Pill } from "../components/ui";
 import { buildLadder, featureEnds, featureLabel, LADDER_EMPTY, whatIfSentence } from "../lib/dashboard";
 import { readAlong } from "../lib/speech";
 import { estimateRange } from "../lib/stats";
+import { LoanSwitcher } from "../components/applicant/LoanSwitcher";
 import { useMyApplication } from "../lib/useMyApplication";
 import { Stagger } from "../motion";
 
@@ -103,6 +104,7 @@ export function ImprovePage() {
 
   return (
     <ApplicantPageFrame art="improve" title={t("improve.title")} lede={t("improve.lede")} phase={phase} error={error} onRetry={reload} name={session?.name}>
+      <LoanSwitcher />
       {score && card && range ? (
         <Stagger className="cs-applicant-page__grid cs-improve" count={4}>
           <Stagger.Item as="section" className="cs-card cs-improve__gap" aria-labelledby="improve-gap">

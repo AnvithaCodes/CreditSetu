@@ -94,6 +94,14 @@ pre-selected as the cohort member in the review form.
 * **When an applicant submits**, every active supervisor and compliance officer, plus the loan
   officer with the fewest cases, is given access to that enterprise. The application reaches the
   review team without an administrator assigning it by hand, and each grant is audited.
+* **Scoring on submission.** The applicant's form asks for the amount (₹5,000 to ₹1,50,000, the
+  range the model covers), the term, the purpose and consent. With consent the request is scored
+  once by the served model: the amount comes from the form, the business age from the enterprise's
+  established date, digital transactions per month and amount variability from its business bank
+  and wallet records (transfers excluded; at least 10 transactions over about a month), and the
+  remaining three inputs from connected data sources (synthetic in this prototype). Every input is
+  stored with its source. The scored case appears in the officer queue and on the applicant's Home
+  and My result, and the workflow links to it. Without consent the application is filed unscored.
 * **Staff** see the 7 tabs and a status bar:
   * **Live connection / Reconnecting:** other reviewers' changes appear without reloading.
   * **Revision:** increases with every change. If two people edit at once, the second is asked to
@@ -116,8 +124,9 @@ pre-selected as the cohort member in the review form.
   Remove one by selecting the arrow and pressing Delete.
 * **Add review task (node):** a name and estimated hours. Specialised task types need a supervisor.
 * **Publish template version** (supervisor or administrator): saves this structure for future applications.
-* **Submit an application:** title, requested amount, term, linked assessment, purpose and an
-  optional template. **Application queue:** every application of the enterprise; click to open.
+* **Submit an application** (staff): title, requested amount, term, linked assessment, purpose and
+  an optional template. An application scored on submission shows a link to its case in the Queue.
+  **Application queue:** every application of the enterprise; click to open.
 
 ### Tab 2: Task table
 Task, status (**Ready** where work can start), assigned officer (or *Unassigned*) and hours.

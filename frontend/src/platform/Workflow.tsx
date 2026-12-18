@@ -22,7 +22,9 @@ type WorkflowState = {id:number;title:string;version:number;status:string;tasks:
   implicit_dependencies?:{source:number;target:number}[];
   critical_path:number[];estimated_duration:number;progress:number;people:Person[];
   messages:{id:number;body:string;author_id:number;author_name?:string|null;task_title?:string|null}[];
-  events:{version:number;op?:string;event_type?:string;actor_id?:number;actor_name?:string|null;task_title?:string|null}[];peer_reviews:Review[]};
+  events:{version:number;op?:string;event_type?:string;actor_id?:number;actor_name?:string|null;task_title?:string|null}[];peer_reviews:Review[];
+  /** The officer-queue case that scored this application on submission, if any. */
+  case_id?:string|null};
 const statuses = ["pending", "in_progress", "awaiting_evidence", "awaiting_review", "completed", "skipped", "cancelled"];
 
 type TimelineEvent = WorkflowState["events"][number];
@@ -48,6 +50,16 @@ export function timeline(events:TimelineEvent[]) {
 }
 
 /** Says who may act on a task, mirroring the server's rules, so a button that would fail is explained first. */
+/** What scoring a request returns (src/platform_app/loan_request.py). */
+type Scoring = { decision: "APPROVE" | "REFER" | "REJECT"; applicant_id: string; assessment_id: number;
+  input_sources: Record<string, string>; source_labels: Record<string, string>; notes: string[] };
+/** The applicant sees a direction, never a probability (as on Home and My result). */
+const ESTIMATE: Record<Scoring["decision"], string> = {
+  APPROVE: "Estimate: likely. An officer confirms the decision.",
+  REFER: "Estimate: too close to call. An officer will review your request.",
+  REJECT: "Estimate: unlikely for now. An officer still reads the reasons, and Improve shows what would help.",
+};
+
 function whoActs(task:Task, user:User) {
   const supervisor = ["supervisor","admin"].includes(user.role);
   if (task.task_type === "decision" || task.task_type === "supervisor")
@@ -73,6 +85,7 @@ export default function Workflow({ enterprise, user, enterprises = [], onSelectE
   const [selection, setSelection] = useState<number|undefined>(targetTask || undefined);
   const [view, setView] = useState("Graph");
   const [error, setError] = useState("");
+  const [scored, setScored] = useState<Scoring | null>(null);
   const [connected, setConnected] = useState(false);
   // On the bundled demo data there is no server to push updates; say so instead of "Reconnecting".
   const onFixtures = useSyncExternalStore(subscribeDemoStatus, getDemoStatus, getDemoStatus).fixtures;
@@ -203,7 +216,14 @@ export default function Workflow({ enterprise, user, enterprises = [], onSelectE
         <div>
           {snapshot ? (
             <Panel title={snapshot.title}>
-              {!editable ? <p>Application status: {pretty(snapshot.status)}.</p> : (
+              {!editable ? <>
+                <p>Application status: {pretty(snapshot.status)}.</p>
+                {snapshot.case_id
+                  ? <p>Your request was scored when you submitted it. <Link to="/result">See my result</Link> · <Link to="/tracking">Track the decision</Link></p>
+                  : <p className="plat-muted">This application was filed without consent to scoring, so it has no model estimate.</p>}
+              </> : (<>
+                {snapshot.case_id && <p className="plat-muted">Scored on submission. The model's decision and any override are on the case:{" "}
+                  <Link to={"/officer/queue?case=" + snapshot.case_id}>open it in the Queue</Link>.</p>}
                 <>
                   <div className="plat-flow" ref={flowFrame}>
                     {canvasNodes.length > 0 && <ReactFlow key={snapshot.id} colorMode="light" nodes={canvasNodes} edges={edges} fitView fitViewOptions={{ padding: 0.15, minZoom: 0.2 }} minZoom={0.2} onInit={setFlow} onNodesChange={changes=>updateNodes(current=>applyNodeChanges(changes,current))}
@@ -223,26 +243,50 @@ export default function Workflow({ enterprise, user, enterprises = [], onSelectE
                   </div>
                   {["admin","supervisor"].includes(user.role)&&<div style={{ marginTop: 12 }}><Editor fields={[{name:"name",label:"Name for template version"}]} button="Publish template version" submit={async v=>{await call("/workflow-templates","POST",{workflow_id:snapshot.id,...v});templates.reload();}}/></div>}
                 </>
-              )}
+              </>)}
             </Panel>
           ) : (
             <Panel title="Workflow DAG"><Status busy={listing.busy} error={listing.error}/><p className="plat-empty">Select or submit an application to view its DAG.</p></Panel>
           )}
         </div>
         <div>
-          <Panel title="Submit an application"><Editor fields={[
+          <Panel title={editable ? "Submit an application" : "Request a loan"}>
+            {!editable && <p className="plat-muted">The bank's model scores your request from the amount you enter and your
+              enterprise's own books, then sends it to the review team. The model covers loans of ₹5,000 to ₹1,50,000.</p>}
+            <Editor fields={editable ? [
             {name:"title",label:"Application title"}, {name:"requested_amount",label:"Requested amount (₹)",type:"number",min:1,optional:true},
             {name:"tenure_months",label:"Term (months)",type:"number",min:1,step:1,optional:true},
             // A saved credit-score run for this enterprise (made on Lending → Assessment). Shown only
-            // when one exists: an applicant cannot create one, so an empty list would just confuse.
+            // when one exists, so the list is never empty.
             ...(assessments.data?.length ? [{name:"assessment_id",label:"Linked credit assessment",optional:true,initial:linkedAssessment||undefined,
               options:assessments.data.map(a=>({value:a.id,label:"Assessment #"+a.id+" · "+(a.sample_label||"manual")}))}] : []),
             {name:"purpose",label:"Purpose",optional:true},
             ...(templates.data?.length ? [{name:"template_id",label:"Workflow template",optional:true,options:templates.data.map(t=>({value:t.id,label:t.name+" · "+t.version}))}] : []),
-          ]} key={(assessments.data?.length||0)+":"+linkedAssessment} button={editable ? "Submit workflow" : "Submit application"} submit={async values => {
-            const next = await call<WorkflowState>("/workflows", "POST", {enterprise_id:enterprise,...values,submission_key:crypto.randomUUID()});
-            setId(next.id); listing.reload();
-          }} /></Panel>
+          ] : [
+            // The owner's own request: every detail the decision rests on is entered here.
+            {name:"title",label:"What is the loan for? (short title)"},
+            {name:"requested_amount",label:"Loan amount (₹)",type:"number",min:5000,max:150000,step:500},
+            {name:"tenure_months",label:"Term (months)",type:"number",min:1,max:60,step:1,initial:12},
+            {name:"purpose",label:"Purpose"},
+            {name:"consent_decision",label:"I agree that my enterprise's records and connected data may be used for this credit decision",type:"checkbox"},
+            {name:"consent_review",label:"A person at the bank may review the model's reasons",type:"checkbox",initial:true},
+          ]} key={(assessments.data?.length||0)+":"+linkedAssessment+":"+editable} button={editable ? "Submit workflow" : "Submit application"} submit={async values => {
+            const {consent_decision, consent_review, ...rest} = values;
+            if (!editable && !consent_decision) throw new Error("Tick the consent box: the request cannot be scored without your consent.");
+            const body = editable ? rest : {...rest, consent:{decision:true, human_review:Boolean(consent_review), research:false}};
+            const next = await call<WorkflowState & {scoring?: Scoring}>("/workflows", "POST", {enterprise_id:enterprise,...body,submission_key:crypto.randomUUID()});
+            setScored(next.scoring ?? null);
+            setId(next.id); listing.reload(); assessments.reload();
+          }} />
+            {scored && <div className="plat-source" role="status">
+              <p><strong>Scored and sent to the bank.</strong> {ESTIMATE[scored.decision]}</p>
+              <p className="plat-muted">How it was scored: amount from your application; business age from your
+                enterprise profile; activity from {scored.input_sources.transaction_frequency === "enterprise_books"
+                  ? "your enterprise's bank and wallet records" : "connected data sources"}; the rest from connected data sources.</p>
+              {scored.notes.map(n => <p key={n} className="plat-muted">{n}</p>)}
+              <Link to="/result">See my result →</Link>
+            </div>}
+          </Panel>
           <Panel title="Application queue">
             <Status busy={listing.busy} error={listing.error} />
             {!listing.data?.length && <p className="plat-empty">Submit an application to create its review workflow.</p>}

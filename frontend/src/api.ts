@@ -20,6 +20,16 @@ export const FEATURE_KEYS = [
 export type FeatureKey = (typeof FEATURE_KEYS)[number];
 export type Features = Record<FeatureKey, number> & { age?: number | null };
 
+/** One of the signed-in applicant's loan applications (GET /me/applications). */
+export interface MyLoan {
+  applicant_id: string;
+  reference: string | null;
+  loan_amount_requested: number;
+  created_at: string;
+  decision: Decision | null;
+  scored_at: string | null;
+}
+
 export interface Contribution {
   feature: FeatureKey;
   label: string;
@@ -901,8 +911,12 @@ export const api = {
   applicant: (id: string) => request<ApplicantDetail>(`/applicants/${id}`),
   passport: (id: string) => request<CreditPassport>(`/applicants/${id}/passport`),
   /** The signed-in applicant's own (newest) application; 404 before the welcome wizard made one. */
-  myApplicant: () => request<ApplicantDetail>("/me/applicant"),
-  myPassport: () => request<CreditPassport>("/me/passport"),
+  myApplicant: (loan?: string | null) =>
+    request<ApplicantDetail>(loan ? `/me/applicant?case=${encodeURIComponent(loan)}` : "/me/applicant"),
+  myPassport: (loan?: string | null) =>
+    request<CreditPassport>(loan ? `/me/passport?case=${encodeURIComponent(loan)}` : "/me/passport"),
+  /** Every loan application of the signed-in applicant, newest first (for the loan switcher). */
+  myApplications: () => request<MyLoan[]>("/me/applications"),
   recordConsent: (applicantId: string, purposes: ConsentPurposes) =>
     request<ConsentEventOut>(`/applicants/${applicantId}/consent`, post(purposes)),
   /** The welcome wizard: a new account's first application, from its connected (synthetic)
@@ -922,6 +936,9 @@ export const api = {
   recordTeachback: (payload: TeachbackRequest) => request<TeachbackResponse>("/me/teachback", post(payload)),
   comprehensionReport: () => request<ComprehensionSummary>("/research/comprehension", undefined, { silent: true }),
   rescore: (id: string) => request<ScoreResponse>(`/applicants/${id}/rescore`, { method: "POST" }),
+  /** Officers only: correct the model inputs of a case and score it again (ledgered). */
+  editInputs: (id: string, features: Features, reason: string) =>
+    request<ScoreResponse>(`/applicants/${id}/inputs`, post({ features, reason })),
   /** The signed-in officer is recorded as the actor (the server ignores any other). */
   override: (id: string, decision: Decision, reason: string) =>
     request<AuditEventOut>(`/applicants/${id}/override`, post({ decision, reason })),

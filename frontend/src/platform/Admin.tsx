@@ -393,7 +393,7 @@ export default function Admin() {
           options={groups.flatMap(group => (catalogue.data ?? []).filter(row => row.group === group).map(row => ({
             value: row.id, group, label: row.title + (row.count !== undefined ? ` (${row.count})` : ""),
           })))} />
-        <Link to="/governance">Governance and staff</Link>
+        <Link to="/officer/settings">Staff and access</Link>
         <Link to="/economy">Public data sources</Link>
       </div>}
       {catalogue.data && (

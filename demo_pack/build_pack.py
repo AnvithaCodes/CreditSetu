@@ -313,15 +313,18 @@ def sheets(ents: list[story.Enterprise], totals: dict, runs: list[dict], files: 
         ("h", "5. Evidence (1 min, files)"),
         ("p", f"Enterprise Registry → Files: upload <b>evidence/{sl.key}_sales_invoice.pdf</b> and "
               "<b>images/sri_lakshmi_signboard.png</b>. Each shows its size and SHA-256 fingerprint."),
-        ("h", "6. Apply for a loan (1 min, form)"),
-        ("p", "My business → <b>Applications</b> → Submit an application: title 'Diwali stock top-up', amount 75000, "
-              "term 12, purpose 'Festival stock' → <b>Submit application</b>. It appears in the queue as Submitted, and "
-              "the bank's supervisor, compliance officer and one loan officer now see Sri Lakshmi."),
+        ("h", "6. Request a loan (1 min, form)"),
+        ("p", "My business → <b>Applications</b> → Request a loan: title 'Diwali stock top-up', amount 75000 (the model "
+              "covers ₹5,000 to ₹1,50,000), term 12, purpose 'Festival stock', tick the consent box → <b>Submit application</b>. "
+              "Expected: 'Scored and sent to the bank' with an estimate, and how it was scored: amount from the form, business "
+              "age from the profile, activity from the bank and wallet records you imported. My result now shows this request "
+              "(loan asked for ₹75,000), the request is in the officer Queue, and the bank's supervisor, compliance officer "
+              "and one loan officer can see Sri Lakshmi."),
         ("h", "7. Requests and consent (1 min, form)"),
         ("p", "My business → <b>Requests</b>: subject 'Score explanation', detail 'Please explain why my application was "
               "referred.' → Submit grievance. In Policies and consent pick the policy, tick Grant consent, record it."),
         ("h", "8. Result, Improve, Passport, Ask Setu (2 min)"),
-        ("p", "My result shows Asha's refer decision and 'Your application' (loan asked for: Rs 55,000). Open Improve and "
+        ("p", "My result shows the latest scored request: after step 6 that is 'Diwali stock top-up' (loan asked for: Rs 75,000); before it, Asha's seeded refer case (Rs 55,000). Open Improve and "
               "Credit Passport. Ask Setu: 'How much loan did I ask for?' and 'What must a Key Fact Statement include?'."),
         ("box", ("What can go wrong", [
             "Preview says 'an account called ... already exists': the bundle was imported before. That is the duplicate check working.",
@@ -336,8 +339,9 @@ def sheets(ents: list[story.Enterprise], totals: dict, runs: list[dict], files: 
               "<b>Admin (AD-100)</b>, <b>Supervisor (SP-101)</b>, <b>Compliance (CM-102)</b>. The strip at the top of each "
               "workspace page says what the role can and cannot do. Do the applicant sheet first. Time budget: 12 minutes."),
         ("h", "1. Loan officer: the case arrived (1 min)"),
-        ("p", "Lending → Registry: Sri Lakshmi Kirana Stores is in the Enterprise list without anyone assigning it. "
-              "Lending → Command centre shows the same totals as the applicant saw."),
+        ("p", "Queue: 'Diwali stock top-up · Sri Lakshmi Kirana Stores' is at the top with the model's decision. "
+              "Lending → Registry: Sri Lakshmi is in the Enterprise list without anyone assigning it. Lending → Workflow → "
+              "the application shows 'open it in the Queue', which opens the same case."),
         ("h", "2. Loan officer: queue and override (2 min, form)"),
         ("p", "Queue → open Asha's referred case (DEMO-DASH). Override with a reason, e.g. 'Regular UPI receipts for 9 "
               "months; recommend approve with a smaller limit'. An override without a reason is refused."),
@@ -409,7 +413,7 @@ def sheets(ents: list[story.Enterprise], totals: dict, runs: list[dict], files: 
         ("table", (["Page", "What to type"], [
             ["Loans and repayments", "Repayment on the working-capital loan: 6800, today, reference UPI-DEMO-001"],
             ["Grievances", "Subject 'Score explanation'; detail 'Please explain why my application was referred.'"],
-            ["Credit workflow", "Application 'Diwali stock top-up', 75000, 12 months, purpose 'Festival stock'"],
+            ["Credit workflow", "Application 'Diwali stock top-up', 75000, 12 months, purpose 'Festival stock', consent ticked"],
             ["Review request", "Note (max 500 characters): 'Festival stock purchase; repayments are up to date.'"],
             ["Newsroom watchlist", "Name 'Lending rules', keyword 'digital lending', category lending"],
             ["Planning lab", "Loan 75000, 12% for 12 months, income and expense prefilled, revenue -0.2, expense 0.1"],

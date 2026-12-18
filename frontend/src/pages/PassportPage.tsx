@@ -12,6 +12,8 @@ import {
   type ModelCard,
   type PassportVerification,
 } from "../api";
+import { LoanSwitcher } from "../components/applicant/LoanSwitcher";
+import { useSelectedLoan } from "../lib/selectedLoan";
 import { useAuth } from "../auth";
 import { CardListen } from "../components/applicant/CardListen";
 import { FairnessReceipt } from "../components/applicant/FairnessReceipt";
@@ -86,6 +88,7 @@ export function PassportPage() {
   const { t } = useTranslation();
   const label = usePlatformText();
   const { session } = useAuth();
+  const [loan] = useSelectedLoan(session?.id ?? null);
   const [passport, setPassport] = useState<CreditPassport | null>(null);
   const [card, setCard] = useState<ModelCard | null>(null);
   const [error, setError] = useState("");
@@ -132,7 +135,7 @@ export function PassportPage() {
       setLoading(false);
       return;
     }
-    Promise.all([api.myPassport(), api.modelCard().catch(() => null)])
+    Promise.all([api.myPassport(loan), api.modelCard().catch(() => null)])
       .then(([next, nextCard]) => {
         if (!alive) return;
         setPassport(next);
@@ -149,7 +152,7 @@ export function PassportPage() {
     return () => {
       alive = false;
     };
-  }, [reloadKey, session]);
+  }, [reloadKey, session, loan]);
 
   function checkCode(code: string) {
     setCheck({ state: "checking" });
@@ -277,6 +280,7 @@ export function PassportPage() {
       ) : (
         <>
           {loading || error || !passport ? <h1 className="cs-sr-only">Credit Passport</h1> : null}
+          <LoanSwitcher />
 
           {loading ? (
             <div role="status" aria-label="Loading your passport">

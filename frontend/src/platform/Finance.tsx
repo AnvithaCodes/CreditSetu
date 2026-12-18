@@ -265,6 +265,7 @@ export function Registry({enterprise, enterprises = [], onSelectEnterprise, onCh
       </Panel>
     )}</div>}
       </>:null}))}/>
+    {collection==="debts"&&<ModelInputs enterprise={enterprise.id} key={records.data?.length}/>}
     {record&&["transactions","invoices","payables"].includes(collection)&&<EvidenceFiles enterprise={enterprise.id} relation={collection.slice(0,-1)} recordId={record.id}/>}
     {!readOnly && !["profile","files"].includes(collection) && <ImportCentre enterprise={enterprise.id} defaultKind={collection}
       onDone={()=>{records.reload();accounts.reload();onChange();}}/>}
@@ -332,3 +333,28 @@ export function Planning({enterprise}:{enterprise:number}) {
   </Page>;
 }
 
+
+
+type ModelInputRow={feature:string;label:string;value:number;min:number;max:number;source:string;source_label:string};
+type ModelInputsData={available:boolean;reason?:string;inputs:ModelInputRow[];notes?:string[];amount?:{min:number;max:number;note:string}};
+
+/** Read-only: what the credit model reads from this enterprise's records today. Nobody edits
+ *  these numbers here: the owner changes the records themselves, and an officer can correct a
+ *  scored case in the Queue. Debts (principal, rate) are kept for repayment tracking; the
+ *  model has no debt input, so they do not change the score. */
+function ModelInputs({enterprise}:{enterprise:number}){
+  const data=useResource<ModelInputsData>("/enterprises/"+enterprise+"/model-inputs");
+  const d=data.data;
+  return <Panel title="What the credit model reads from these records (read-only)">
+    <Status error={data.error} busy={data.busy}/>
+    {d&&!d.available&&<p className="plat-muted">{d.reason}</p>}
+    {d&&d.available&&<>
+      <Records name="model-inputs" columns={["input","value_now","model_range","comes_from"]} rows={[
+        ...d.inputs.map((r,i)=>({id:i+1,input:r.label,value_now:Number(r.value.toFixed(r.value>=100?0:3)),model_range:`${r.min}–${r.max}`,comes_from:r.source_label})),
+        ...(d.amount?[{id:d.inputs.length+1,input:"Loan amount requested",value_now:"—",model_range:`${money(d.amount.min)}–${money(d.amount.max)}`,comes_from:d.amount.note}]:[]),
+      ] as Row[]}/>
+      {d.notes?.map(n=><p key={n} className="plat-muted">{n}</p>)}
+      <p className="plat-muted">These update as you add bank and wallet transactions and keep the profile current. You cannot type them in: they are measured from your records. The debts above (principal, rate, monthly payment) track your repayments; the model has no debt input, so they do not change the score.</p>
+    </>}
+  </Panel>;
+}

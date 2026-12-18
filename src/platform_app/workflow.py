@@ -12,7 +12,7 @@ from typing import Annotated, Literal, Union
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, WebSocket, WebSocketDisconnect
-from pydantic import BaseModel, ConfigDict, Field, StringConstraints, model_validator
+from pydantic import BaseModel, ConfigDict, Field, StrictBool, StringConstraints, model_validator
 from sqlalchemy import (
     JSON, CheckConstraint, DateTime, Float, ForeignKey, ForeignKeyConstraint,
     Integer, Numeric, String, Text, UniqueConstraint, select, update,
@@ -23,6 +23,10 @@ from starlette.concurrency import run_in_threadpool
 
 from src import security
 
+from src.api.service import ScoringService, get_service as desktop_get_service
+from src.db.session import get_db as desktop_get_db
+
+from . import loan_request
 from .core import (
     Base, EnterpriseMember, SessionLocal, User, assign_review_team, audit, authenticate_connection, can_access, check_origin,
     current_user, get_db,
@@ -214,6 +218,13 @@ class AllocationInput(Payload):
     amount: Decimal = Field(gt=0, max_digits=14, decimal_places=2)
 
 
+class ScoringConsent(Payload):
+    # Strict, as in the applicant's own consent (src/api/schemas.py): "yes" or 1 is not consent.
+    decision: StrictBool               # use my data for this credit decision
+    human_review: StrictBool = True    # let a person review the model's reasons
+    research: StrictBool = False       # anonymised use to improve the model (optional)
+
+
 class ApplicationInput(Payload):
     enterprise_id: int = Field(gt=0)
     title: Title
@@ -227,6 +238,9 @@ class ApplicationInput(Payload):
     template_id: int | None = None
     assessment_id: int | None = None
     submission_key: UUID | None = None
+    # An applicant's explicit consent, given on the form: with it the request is scored by the
+    # served model and reaches the officer queue (see loan_request.py). Staff never send it.
+    consent: ScoringConsent | None = None
 
     @model_validator(mode="after")
     def ensure_allocations(self):
@@ -492,8 +506,18 @@ def summary(workflow: Workflow, app: LoanApplication) -> dict:
     }
 
 
+def scored_case(db: Session, app: LoanApplication) -> str | None:
+    """The officer-queue case that scored this application, when it was scored on submission."""
+    if app.assessment_id is None:
+        return None
+    from .registry import Assessment
+    assessment = db.get(Assessment, app.assessment_id)
+    return (assessment.result or {}).get("case_id") if assessment else None
+
+
 def graph_snapshot(db: Session, workflow: Workflow, app: LoanApplication, user: User) -> dict:
     data = summary(workflow, app)
+    data["case_id"] = scored_case(db, app)
     data["allocations"] = [
         {"purpose": a.purpose, "amount": float(a.amount)} for a in db.scalars(
             select(FundAllocation).where(FundAllocation.application_id == app.id).order_by(FundAllocation.id)
@@ -613,7 +637,7 @@ def existing_submission(db: Session, user: User, data: ApplicationInput):
         "tenure_months": data.tenure_months, "purpose": data.purpose,
         "financing_category": data.financing_category, "justification": data.justification,
         "repayment_source": data.repayment_source, "template_id": data.template_id,
-        "assessment_id": data.assessment_id,
+        **({"assessment_id": data.assessment_id} if data.assessment_id is not None else {}),
     }.items()):
         raise HTTPException(409, "This submission key belongs to different application data")
     snapshot = graph_snapshot(db, workflow, app, user)
@@ -622,12 +646,31 @@ def existing_submission(db: Session, user: User, data: ApplicationInput):
     return snapshot
 
 
+@router.get("/enterprises/{enterprise_id}/model-inputs")
+def enterprise_model_inputs(enterprise_id: int, db: Session = Depends(get_db), user: User = Depends(current_user),
+                            desktop_db: Session = Depends(desktop_get_db)):
+    """Read-only: the model inputs this enterprise's records produce. Nobody edits them here;
+    the owner changes the underlying records, an officer corrects a scored case in the Queue."""
+    return loan_request.model_inputs(db, desktop_db, can_access(db, user, enterprise_id))
+
+
 @router.post("/workflows", status_code=201)
-def create_workflow(data: ApplicationInput, db: Session = Depends(get_db), user: User = Depends(current_user)):
-    can_access(db, user, data.enterprise_id)
+def create_workflow(data: ApplicationInput, db: Session = Depends(get_db), user: User = Depends(current_user),
+                    desktop_db: Session = Depends(desktop_get_db),
+                    service: ScoringService = Depends(desktop_get_service)):
+    enterprise = can_access(db, user, data.enterprise_id)
     retry = existing_submission(db, user, data)
     if retry is not None:
         return retry
+    scoring = data.consent is not None
+    if scoring:
+        # Checked before anything is written, so a refused request leaves no half-made application.
+        if user.role != "applicant":
+            raise HTTPException(422, "Only the business owner gives consent to score their own request")
+        if not data.consent.decision:
+            raise HTTPException(422, "Consent to use your data for this credit decision is needed to score the request")
+        loan_request.check_amount(data.requested_amount)
+        loan_request.desktop_account(db, desktop_db, user)
     template = None
     if data.template_id is not None:
         template = db.get(WorkflowTemplate, data.template_id)
@@ -639,7 +682,7 @@ def create_workflow(data: ApplicationInput, db: Session = Depends(get_db), user:
         if assessment is None or assessment.enterprise_id != data.enterprise_id:
             raise HTTPException(404, "Assessment not found")
     application = LoanApplication(
-        **data.model_dump(exclude={"template_id", "allocations", "submission_key"}),
+        **data.model_dump(exclude={"template_id", "allocations", "submission_key", "consent"}),
         submission_key=str(data.submission_key) if data.submission_key is not None else None,
         created_by=user.id,
     )
@@ -668,13 +711,16 @@ def create_workflow(data: ApplicationInput, db: Session = Depends(get_db), user:
         db.flush()
         result = graph_snapshot(db, workflow, application, user)
         db.commit()
-        return result
     except IntegrityError as exc:
         db.rollback()
         retry = existing_submission(db, user, data)
         if retry is not None:
             return retry
         raise HTTPException(409, "Application conflicts with existing records") from exc
+    if not scoring:
+        return result
+    scored = loan_request.score_request(db, desktop_db, service, user, enterprise, application, data.consent)
+    return {**graph_snapshot(db, workflow, application, user), "scoring": scored}
 
 
 @router.get("/workflows/{workflow_id}")
