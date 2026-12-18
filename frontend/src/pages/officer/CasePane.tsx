@@ -29,6 +29,7 @@ import { useAuth } from "../../auth";
 import { ConstellationMap } from "../../components/applicant/ConstellationMap";
 import type { Constellation, WhatIfResponse } from "../../api";
 import { shortId } from "../../lib/ids";
+import { InputsEditor } from "./InputsEditor";
 import { recourseText } from "../../lib/recourse";
 
 const TONE: Record<Decision, "approve" | "refer" | "reject"> = {
@@ -696,6 +697,18 @@ export function CasePane({ id, onClose, onChanged }: CasePaneProps) {
               </Button>
             </div>
           </header>
+
+          {session?.role === "officer" ? (
+            <InputsEditor
+              key={detail.history.length}
+              detail={detail}
+              onScored={(message) => {
+                void api.applicant(id).then(setDetail);
+                onChanged?.();
+                setToast(message);
+              }}
+            />
+          ) : null}
 
           <Tabs
             label="Case detail"

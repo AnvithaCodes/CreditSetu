@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { api, ApiError } from "../api";
 import { useAuth } from "../auth";
 import { cacheApplication, cachedApplication, type MyApplication } from "./myApplication";
+import { loanCacheKey, useSelectedLoan } from "./selectedLoan";
 
 export type AppPhase = "loading" | "ready" | "empty" | "unlinked" | "error";
 
@@ -14,7 +15,9 @@ export function useMyApplication() {
   const { session } = useAuth();
   // The cache key: the signed-in account (the API itself decides whose application "me" is).
   const identity = session?.id ?? null;
-  const initial = cachedApplication(identity);
+  const [loan] = useSelectedLoan(identity);
+  const cacheKey = loanCacheKey(identity, loan);
+  const initial = cachedApplication(cacheKey);
   const [data, setData] = useState<MyApplication | null>(initial);
   const [phase, setPhase] = useState<AppPhase>(initial ? (initial.detail.history.length ? "ready" : "empty") : "loading");
   const [error, setError] = useState("");
@@ -26,11 +29,11 @@ export function useMyApplication() {
       return;
     }
     let alive = true;
-    Promise.all([api.myApplicant(), api.modelCard()]).then(
+    Promise.all([api.myApplicant(loan), api.modelCard()]).then(
       ([detail, card]) => {
         if (!alive) return;
         const next = { detail, card };
-        cacheApplication(identity, next);
+        cacheApplication(cacheKey, next);
         setData(next);
         setPhase(detail.history.length ? "ready" : "empty");
       },
@@ -46,7 +49,7 @@ export function useMyApplication() {
     return () => {
       alive = false;
     };
-  }, [identity, nonce]);
+  }, [identity, loan, cacheKey, nonce]);
 
   const reload = useCallback(() => {
     setPhase((current) => (current === "ready" ? current : "loading"));

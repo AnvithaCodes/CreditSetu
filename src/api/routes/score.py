@@ -2,6 +2,7 @@ from datetime import datetime, timezone
 from statistics import median
 
 from fastapi import APIRouter, Depends, HTTPException, Query
+from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy import func
 from sqlalchemy.orm import Session, selectinload
 
@@ -368,6 +369,48 @@ def rescore(applicant_id: str, db: Session = Depends(get_db),
     if not consent_in_force(a):
         raise HTTPException(409, "The applicant has withdrawn consent to use their data for "
                                  "decisions; record a new consent before rescoring")
+    result = svc.score(_features(a))
+    log = persist_score(db, a, result, source=a.source or "live")
+    return _with_similarity(log_to_response(log), result)
+
+
+class InputsEdit(BaseModel):
+    """An officer's correction of the model inputs: the full set, and why."""
+    model_config = ConfigDict(extra="forbid")
+    features: ApplicantFeatures
+    reason: str = Field(..., min_length=3, max_length=500)
+
+
+@router.post("/applicants/{applicant_id}/inputs", response_model=ScoreResponse,
+             summary="Correct the model inputs and re-score (officers only)",
+             responses={**NOT_YOURS, 409: {"description": "The applicant withdrew consent for automated decisions"}})
+def edit_inputs(applicant_id: str, req: InputsEdit, db: Session = Depends(get_db),
+                svc: ScoringService = Depends(get_service), user: User = Depends(require("officer"))):
+    """The officer corrects what the model reads (e.g. a mistyped amount or a verified
+    turnover) and the case is scored again at once. The earlier decision and its inputs stay
+    in the score log; a ledger note records who changed what, from what, and why. Applicants
+    cannot call this: their inputs come from their own records."""
+    a = applicant_for(applicant_id, user, db)
+    if not consent_in_force(a):
+        raise HTTPException(409, "The applicant has withdrawn consent to use their data for "
+                                 "decisions; record a new consent before rescoring")
+    new = req.features.model_dump(exclude={"age"})
+    before = _features(a)
+    changed = {f: {"from": before[f], "to": new[f]} for f in new if before.get(f) != new[f]}
+    for f, v in new.items():
+        setattr(a, f, v)
+    latest = a.score_logs[-1] if a.score_logs else None
+    ev = AuditEvent(
+        applicant=a, actor=_actor(user), kind="note", decision=None,
+        reason=f"Inputs corrected: {req.reason.strip()}",
+        model_version=latest.model_version if latest else svc.version,
+        approve_threshold=latest.approve_threshold if latest else svc.thresholds["approve"],
+        refer_threshold=latest.refer_threshold if latest else svc.thresholds["refer"],
+        detail={"action": "edit_inputs", "changed": changed},
+    )
+    with ledger_lock:
+        db.add(ev)
+        db.commit()
     result = svc.score(_features(a))
     log = persist_score(db, a, result, source=a.source or "live")
     return _with_similarity(log_to_response(log), result)
